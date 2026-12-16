@@ -259,7 +259,12 @@ function withHeld(score: LiveScore, state: LiveState): LiveScore {
 function jumpTookBack(state: LiveState): LiveState {
   const gone = new Set(state.pending ?? []);
   const marks = Object.fromEntries(Object.entries(state.marks).filter(([id]) => !gone.has(id)));
-  return { ...state, marks, held: (state.held ?? []).filter((id) => !gone.has(id)), pending: undefined };
+  return { ...state, marks, held: heldLeft((state.held ?? []).filter((id) => !gone.has(id))), pending: undefined };
+}
+
+/** None left is none at all, as before any was kept: a resume that replays the take ends where it was (RECITE-5). */
+function heldLeft(held: readonly string[]): readonly string[] | undefined {
+  return held.length ? held : undefined;
 }
 
 export function applyEvent(state: LiveState, raw: LiveEvent): LiveState {
@@ -340,7 +345,7 @@ function applyNow(state: LiveState, raw: LiveEvent): LiveState {
     case 'mark': {
       if (state.status === 'done' || state.dismissed.includes(e.mark.id) || beforeStart(e.mark, state.start)) return state;
       // A kept take-back sent again as a mark (RECITE-33) is the checker's to count again.
-      const held = state.held?.includes(e.mark.id) ? { held: state.held.filter((id) => id !== e.mark.id) } : {};
+      const held = state.held?.includes(e.mark.id) ? { held: heldLeft(state.held.filter((id) => id !== e.mark.id)) } : {};
       return { ...state, ...held, marks: { ...state.marks, [e.mark.id]: e.mark } };
     }
     case 'unmark': {

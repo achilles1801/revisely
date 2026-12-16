@@ -48,6 +48,7 @@ import {
   type LiveState,
 } from '../../../src/lib/reciteLive/state';
 import { setFixedStaysForTests } from '../../../src/lib/release/fixedStaysMistake';
+import { checkerWord } from '../../../src/lib/reciteLive/markPlace';
 import { isATake, LONG_AYAH_WORDS, reachedWord, recitedEnough } from '../../../src/lib/reciteLive/takeEnough';
 import { AT_LAG, clipRange, endsPhrase, LEAD, MAX_SECONDS, phraseOf, SHORT_WORDS, TAIL, WORDS_AFTER, WORDS_BEFORE } from '../../../src/lib/reciteLive/phrase';
 import { pagesReached, perPageLabel, PER_PAGE_FROM } from '../../../src/lib/reciteLive/score';
@@ -1381,7 +1382,12 @@ describe('[RECITE-14] a mark shown during the take stays after Stop', () => {
           const finalKept = finalMarks.filter((m) => !s.dismissed.includes(m.id) && !(start != null && m.kind === 'skipped' && m.w < start));
           for (const m of finalKept) expect(done.marks[m.id]).toBeTruthy();
           const judged = new Set(finalKept.map((m) => m.w));
-          const kept = Object.values(s.marks).filter((m) => !judged.has(m.w) && !finalKept.some((f) => f.id === m.id) && !s.dismissed.includes(m.id));
+          // A mark kept though the checker took it back as said right (RECITE-33, on in the store app since 1.0.5) is left
+          // by another mark on its word; only one of its own kind there replaces it.
+          const again = new Set(finalKept.map((m) => `${checkerWord(m)}:${m.kind}`));
+          const held = new Set(s.held ?? []);
+          const replaced = (m: Mark) => (held.has(m.id) ? again.has(`${checkerWord(m)}:${m.kind}`) : judged.has(m.w));
+          const kept = Object.values(s.marks).filter((m) => !replaced(m) && !finalKept.some((f) => f.id === m.id) && !s.dismissed.includes(m.id));
           for (const m of kept) expect(done.marks[m.id]).toEqual(m);
           expect(Object.keys(done.marks).length).toBe(new Set([...finalKept.map((m) => m.id), ...kept.map((m) => m.id)]).size);
           // The score counts what was kept as it was shown.
@@ -1405,9 +1411,19 @@ describe('[RECITE-14] a checker from protocol 8 keeps the live marks in its fina
         const score = scoreOf(finalMarks, to - from, true);
         const done = applyEvent(s, { type: 'done', result: finalOf(finalMarks, from, to - 1, t.lock, score) });
         const start = done.start;
-        const expected = finalMarks.filter((m) => !s.dismissed.includes(m.id) && !(start != null && m.kind === 'skipped' && m.w < start));
-        expect(Object.keys(done.marks).sort()).toEqual([...new Set(expected.map((m) => m.id))].sort());
-        expect(done.score).toEqual(score);
+        const goes = (m: Mark) => s.dismissed.includes(m.id) || (start != null && m.kind === 'skipped' && m.w < start);
+        const expected = finalMarks.filter((m) => !goes(m));
+        // A mark kept though the checker took it back as said right (RECITE-33, on in the store app since 1.0.5) is never
+        // in its final answer: it stays too, unless the answer marks its word again with its own kind (then it's there once).
+        const again = new Set(expected.map((m) => `${checkerWord(m)}:${m.kind}`));
+        const held = (s.held ?? [])
+          .map((id) => s.marks[id])
+          .filter((m): m is Mark => !!m && !goes(m) && !expected.some((f) => f.id === m.id) && !again.has(`${checkerWord(m)}:${m.kind}`));
+        expect(Object.keys(done.marks).sort()).toEqual([...new Set([...expected, ...held].map((m) => m.id))].sort());
+        // Its score stands, with each kept take-back that counts counted as it was shown.
+        const extra = held.filter((m) => countsAsMistake(m) && !isUnclear(m)).length;
+        if (!held.length) expect(done.score).toEqual(score);
+        else expect(done.score!.mistakes).toBe(score.mistakes + extra);
       }),
       { numRuns: runs(200) },
     );
