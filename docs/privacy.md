@@ -6,7 +6,7 @@ permalink: /privacy/
 # Privacy Policy for Revisely
 
 **Effective date: 2026-05-11**
-**Last updated: 2026-11-21**
+**Last updated: 2026-12-16**
 
 Revisely is run by **Revisely LLC**, a Texas limited liability company, which is responsible for your personal data (the "controller" under the EU and UK GDPR). This policy covers the Revisely app and our website, revisely.app. Questions or requests: `support@revisely.app`.
 
@@ -30,8 +30,8 @@ In short: we collect what the app needs to work, we don't sell your data or show
 
 Some details:
 - **Recordings** can be opened only by your account. We never listen to them. Deleting one in the app deletes it from the backup too.
-- **Recite** sends your recitation's audio, encrypted, to our checker on Google Cloud. It finds your mistakes in memory and never stores the audio (held at most 2 minutes if the connection drops). No one listens to it, and it trains nothing. Only the results are saved, as text: where you recited, your score and each mistake.
-- **On your phone only:** the Qibla compass, prayer times and their notifications use your location on your phone and send nothing to us. Searching by voice recognises your words on your phone; that audio isn't kept or sent.
+- **Recite** follows your recitation and finds your mistakes on your phone. As it marks a mistake, a short clip of that word, usually a few seconds, is sent encrypted to our checker on Google Cloud for a second check; offline, the phone's check stands. On phones that can't run it, Recite sends your recitation's audio to the checker instead. Either way the checker works in memory and never stores the audio (held at most 2 minutes if the connection drops). No one listens to it, and it trains nothing. Only the results are saved, as text: where you recited, your score and each mistake. The first time, Recite downloads its recitation model to your phone through your signed-in account.
+- **On your phone only:** the Qibla compass, prayer times and their notifications use your location on your phone and send nothing to us. Searching by voice recognises your words on your phone; that audio isn't kept or sent. So do Recite's following along and its first check, on phones that run it.
 - **Open Door:** only the Revisely team reads an application. Once it's decided, the answers are deleted and only the outcome stays.
 - **Premium:** we keep a record of where your Premium came from and until when. Nothing is sold, so it holds no payment details.
 - **Crash reports** (and problem reports, which add what you write, an optional screenshot and the app's recent screens and actions) carry your account's internal ID, never your name, email or IP address.
