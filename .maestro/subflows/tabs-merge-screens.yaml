@@ -119,11 +119,13 @@ appId: com.revisionbuddy.app
     env:
       ID: back
       OPENS: activity-sections-list
+# Not centred: without Weak spots' row the tab is shorter than the screen, so Edit sections can't reach the middle. Maestro
+# then swipes, about 3 s each on iOS, until its fifth try lets it through: 14.4 s in light, past the 15 s wait in dark
+# (#1440's run 49738042605, 09-activity-dark on both tries).
 - scrollUntilVisible:
     element:
       id: activity-edit-sections
     direction: DOWN
-    centerElement: true
     timeout: 15000
 - assertNotVisible:
     id: insights-row-weak
