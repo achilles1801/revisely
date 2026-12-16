@@ -61,7 +61,7 @@ import type { OutboxEntry } from '../../lib/offline/ops';
 import { pendingEntries } from '../../lib/offline/outbox';
 import { currentAccount, queueChange } from '../../lib/offline/queue';
 import { sittingToRevise } from '../../lib/activityAdd';
-import { planDuePages } from '../../lib/carryOver';
+import { carriedPagesFor, planDuePages } from '../../lib/carryOver';
 import { creditIndex, creditWindow } from '../../lib/aheadCredit';
 import { manualRevisionItem } from '../../lib/manualRevision';
 import { sittingToReviseText } from '../../lib/sitting';
@@ -995,7 +995,13 @@ export function DayBlocks({
   ]);
   // The day's plan: its session's; or, with none (done ahead whole, or partly and then not opened), the schedule's, as the
   // streak reads it. None after today.
-  const plan = revised.assigned.length > 0 ? revised.assigned : aheadHere.size > 0 && user && day <= today ? planDuePages(user, day, revisable) : [];
+  const ownPlan = revised.assigned.length > 0 ? revised.assigned : aheadHere.size > 0 && user && day <= today ? planDuePages(user, day, revisable) : [];
+  // Today with pages added from earlier days (CARRY-2, CARRY-3): they come first, and the day counts them as Home's ring and its
+  // session do, "2 of 10", those caught up among them revised (ACT-32). Its own plan alone read "0 of 1" over Al-Fajr while every
+  // page revised went to the line under it (Majd's Dev, Dec 15 2026: "i revised another page and today's journal didn't update").
+  const carried = user && day === today ? [...carriedPagesFor(user, day)] : [];
+  const plan = carried.length > 0 ? [...new Set([...carried, ...ownPlan])] : ownPlan;
+  const caughtUpHere = carried.length > 0 ? revised.credits.filter((c) => c.countsFor < day).flatMap((c) => c.pages) : [];
   const namedPages = plan.length > 0 ? plan : revised.revised;
   const assignedSurahs =
     namedPages.length === 0
@@ -1005,7 +1011,7 @@ export function DayBlocks({
         : fewSurahs(namedPages, partialPages);
   // A day that is over with pages left says how many, in the surahs' place (mock d2: "Juz 27 · 9 min ·
   // 14 not revised"); today, the strip shows what is left.
-  const revisedSet = new Set([...revised.revised, ...aheadHere]);
+  const revisedSet = new Set([...revised.revised, ...aheadHere, ...caughtUpHere]);
   // "18 of 20": of the pages assigned, those revised. A page added by hand that wasn't assigned shows in
   // the counts below, not in this figure (it read "22 of 20", Nov 2026).
   const assignedDone = plan.filter((p) => revisedSet.has(p)).length;
@@ -1019,7 +1025,7 @@ export function DayBlocks({
     smartTracking ? new Set(plan.filter((p) => (ratingByPage.get(p) ?? 4) <= 2)) : new Set<number>(),
   );
   // Strength, of the pages revised for the day (the plan's revised ahead too, ACT-8): the counts add up to the strip.
-  const strengthOf = [...new Set([...revised.revised, ...plan.filter((p) => aheadHere.has(p))])];
+  const strengthOf = [...new Set([...revised.revised, ...caughtUpHere, ...plan.filter((p) => aheadHere.has(p))])];
   const revisedSubline =
     left > 0
       ? subline([revised.juzLabel, revised.minutes != null ? formatMinutesLong(revised.minutes) : null, t('activity.day.notRevisedCount', { n: left })])

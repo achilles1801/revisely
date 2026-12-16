@@ -2199,9 +2199,11 @@ International", "The Clear Quran®") and in `lib/quranenc`.
   (AHEAD-4): a page memorized in between moves it a day on, and that day still reads done. A month older than Activity's
   read is read with the week before it, so its first days have the pages revised ahead for them.
   Today with pages added from earlier days (CARRY-2, CARRY-3) counts them as Home's ring does: they are its session's pages,
-  and those revised count, "1 of 10" in the week, Month and the day's card as on Home (Dec 15 2026: Home said "1 of 10
-  pages" while Activity said "0 of 1 revised" over the page just caught up, its ring empty). They stay credited to the days
-  they were missed for the streak (SESS-7).
+  and those revised count, "1 of 10" in the week, Month, the day's card and today's page (its Revised block and strip) as on
+  Home (Dec 15 2026: Home said "1 of 10 pages" while Activity said "0 of 1 revised" over the page just caught up, its ring
+  empty, and today's page "Revised · Al-Fajr · 0 of 1" with every page revised only in the line under it: "i revised another
+  page and today's journal didn't update"). They stay credited to the days they were missed for the streak (SESS-7), and
+  that line still says so ("Catch-up for Monday 14 December: …").
 - **ACT-33.** Revised elsewhere picks from a search and the thirty juz (Majd, Nov 23 2026: "no one wants
   to scroll down and find a specific page especially if a user is a hafiz"). Nothing is chosen at first. The search stays
   above the grid; typing swaps the grid for the surahs and juz it finds, and one surah found brings the juz that hold it.

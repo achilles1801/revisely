@@ -1,11 +1,12 @@
 // Today with yesterday's leftovers added to it: Activity's day card counts today as Home's ring does (ACT-32, CARRY-2). Before the
 // fix the card counted today's own plan alone: on Majd's Revisely Dev (Tue 15 December 2026) Home said "1 of 10 pages" and
-// Activity, at the same moment, "0 of 1 revised" over the page he had just caught up, with an empty ring.
+// Activity, at the same moment, "0 of 1 revised" over the page he had just caught up, with an empty ring; today's page, "Revised ·
+// Al-Fajr · 0 of 1", the pages he revised only in the line under it ("i revised another page and today's journal didn't update").
 //
 // The "partial-today" test scenario, loaded on Thursday 5 November 2026 at noon in Chicago (D): Juz 29–30 (562–604), five a day
 // from D−5; D−5 to D−2 done; D−1 left at 582–584 of 582–586; today 587–591 with 587 and 588 revised.
 
-import { flatText, Home, activityStack } from '../harness/screens';
+import { ActivityDayView, flatText, Home, activityStack } from '../harness/screens';
 import { scenarioPhone } from '../harness/testScenario';
 import type { Booted, OpenApp } from '../harness/phone';
 
@@ -40,8 +41,8 @@ function homeSays(app: OpenApp): string | null {
   return n && of ? `${n} of ${of}` : null;
 }
 
-it('[ACT-32] [CARRY-2] [SESS-7] today with yesterday’s leftovers added: Activity’s card counts it as Home’s ring does, the page caught up and the pages added included', async () => {
-  const { phone, app: loaded } = await scenarioPhone('partial-today');
+it('[ACT-32] [CARRY-2] [SESS-7] today with yesterday’s leftovers added: Activity’s card and today’s page count it as Home’s ring does, the page caught up and the pages added included', async () => {
+  const { phone, app: loaded, D } = await scenarioPhone('partial-today');
   await loaded.close();
   const app = await phone.open(devPhone);
   const home = new Home(app);
@@ -82,5 +83,13 @@ it('[ACT-32] [CARRY-2] [SESS-7] today with yesterday’s leftovers added: Activi
   await app.until(() => text(app, 'preview-ring-figure') === `${onHome} revised`, `today’s card saying “${onHome} revised”, as Home does`, 10_000).catch(() => {
     throw new Error(`Activity says “${text(app, 'preview-ring-figure')}”, Home “${onHome}”`);
   });
+
+  // Today's page: its Revised block, the same figure (the page caught up is still named for yesterday in the line under it).
+  await new ActivityDayView(app).open(D);
+  const revisedHeader = () => app.screen.queryAllByLabelText(/^Revised, \d+ of \d+$/)[0]?.props.accessibilityLabel as string | undefined;
+  await app.until(() => revisedHeader() === `Revised, ${onHome}`, `today’s page saying “${onHome}”, as Home does`, 10_000).catch(() => {
+    throw new Error(`Today’s page says “${revisedHeader()}”, Home “${onHome}”`);
+  });
+  expect(shows(app, 'activity-credit')).toBe(true);
   await app.close();
 });
