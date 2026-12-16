@@ -200,7 +200,7 @@ export function Sheet({
   // E2E builds: what the slide does, for a sheet that ends up out of place (saySheet).
   const sheetRef = useRef<View>(null);
   const slideStart = useRef(0);
-  if (e2eSheet && (shown || turn)) e2eSheet(testID, `render turn=${turn} shown=${shown} kb=${keyboardHeight} js=${jsValue(progress)}`);
+  if (e2eSheet && (shown || turn)) e2eSheet(testID, `render turn=${turn} shown=${shown} kb=${keyboardHeight} js=${jsValue(progress)}`); // i18n-ignore (E2E log)
   useEffect(() => {
     if (!e2eSheet || !keyboard) return;
     const events = ['keyboardWillShow', 'keyboardDidShow', 'keyboardWillChangeFrame', 'keyboardDidChangeFrame', 'keyboardWillHide', 'keyboardDidHide'] as const;
@@ -213,7 +213,7 @@ export function Sheet({
   }, [keyboard, testID, progress]);
   const measure = useCallback(
     (when: string) =>
-      sheetRef.current?.measureInWindow((x, y, w, h) => e2eSheet?.(testID, `measured ${when}: y=${Math.round(y)} h=${Math.round(h)} js=${jsValue(progress)}`)),
+      sheetRef.current?.measureInWindow((x, y, w, h) => e2eSheet?.(testID, `measured ${when}: y=${Math.round(y)} h=${Math.round(h)} js=${jsValue(progress)}`)), // i18n-ignore (E2E log)
     [testID, progress],
   );
 
@@ -282,7 +282,7 @@ export function Sheet({
       drag.value = 0;
       setShown(true);
       slideStart.current = Date.now();
-      e2eSheet?.(testID, `slide in start js=${jsValue(progress)}`);
+      e2eSheet?.(testID, `slide in start js=${jsValue(progress)}`); // i18n-ignore (E2E log)
       Animated.timing(progress, {
         toValue: 1,
         duration: 260,
@@ -291,21 +291,21 @@ export function Sheet({
       }).start(
         e2eSheet
           ? (result) => {
-              e2eSheet(testID, `slide in end finished=${result.finished} value=${(result as { value?: number }).value ?? '?'} +${Date.now() - slideStart.current}ms js=${jsValue(progress)}`);
-              setTimeout(() => measure('300ms after the slide'), 300);
-              setTimeout(() => measure('2s after the slide'), 2000);
+              e2eSheet(testID, `slide in end finished=${result.finished} value=${(result as { value?: number }).value ?? '?'} +${Date.now() - slideStart.current}ms js=${jsValue(progress)}`); // i18n-ignore (E2E log)
+              setTimeout(() => measure('300ms after the slide'), 300); // i18n-ignore (E2E log)
+              setTimeout(() => measure('2s after the slide'), 2000); // i18n-ignore (E2E log)
             }
           : undefined,
       );
     } else if (shown) {
-      e2eSheet?.(testID, `slide out start js=${jsValue(progress)}`);
+      e2eSheet?.(testID, `slide out start js=${jsValue(progress)}`); // i18n-ignore (E2E log)
       Animated.timing(progress, {
         toValue: 0,
         duration: 180,
         easing: Easing.in(Easing.cubic),
         useNativeDriver: nativeSlide,
       }).start(({ finished }) => {
-        e2eSheet?.(testID, `slide out end finished=${finished}`);
+        e2eSheet?.(testID, `slide out end finished=${finished}`); // i18n-ignore (E2E log)
         // Reopened before it had gone: the opening animation took over. Any
         // other interruption still closes it, so no invisible sheet is left
         // holding the touches.
@@ -351,7 +351,7 @@ export function Sheet({
           onLayout={(e) => {
             sheetHeight.value = e.nativeEvent.layout.height;
             const { y, height: h } = e.nativeEvent.layout;
-            e2eSheet?.(testID, `layout y=${Math.round(y)} h=${Math.round(h)} +${Date.now() - slideStart.current}ms js=${jsValue(progress)}`);
+            e2eSheet?.(testID, `layout y=${Math.round(y)} h=${Math.round(h)} +${Date.now() - slideStart.current}ms js=${jsValue(progress)}`); // i18n-ignore (E2E log)
           }}
           style={[
             styles.sheet,
