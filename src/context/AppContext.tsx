@@ -166,7 +166,9 @@ function firestoreSessionToLog(fsSession: FirestoreSession): RevisionLog {
     })),
     durationMinutes: fsSession.durationMinutes,
     ahead: fsSession.ahead ?? {},
-    ...(Array.isArray(fsSession.carriedPages) && fsSession.carriedPages.length > 0 ? { carriedPages: fsSession.carriedPages } : {}),
+    ...(Array.isArray(fsSession.carriedPages) && fsSession.carriedPages.length > 0
+      ? { carriedPages: fsSession.carriedPages }
+      : {}),
     ...(readsTimedPages() && fsSession.timedPages && fsSession.timedPages.length > 0
       ? { timedPages: fsSession.timedPages }
       : {}),
