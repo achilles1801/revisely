@@ -999,7 +999,9 @@ export function DayBlocks({
   // Today with pages added from earlier days (CARRY-2, CARRY-3): they come first, and the day counts them as Home's ring and its
   // session do, "2 of 10", those caught up among them revised (ACT-32). Its own plan alone read "0 of 1" over Al-Fajr while every
   // page revised went to the line under it (Majd's Dev, Dec 15 2026: "i revised another page and today's journal didn't update").
-  const carried = user && day === today ? [...carriedPagesFor(user, day)] : [];
+  // An earlier day's, as its session kept them (lib/carryOver): it reads the same the next day.
+  const carriedNow = user && day === today ? [...carriedPagesFor(user, day)] : [];
+  const carried = carriedNow.length > 0 ? carriedNow : ((logs ?? []).find((l) => l.date === day)?.carriedPages ?? []);
   const plan = carried.length > 0 ? [...new Set([...carried, ...ownPlan])] : ownPlan;
   const caughtUpHere = carried.length > 0 ? revised.credits.filter((c) => c.countsFor < day).flatMap((c) => c.pages) : [];
   const namedPages = plan.length > 0 ? plan : revised.revised;

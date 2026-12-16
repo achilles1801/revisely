@@ -7,7 +7,8 @@
 // from D−5; D−5 to D−2 done; D−1 left at 582–584 of 582–586; today 587–591 with 587 and 588 revised.
 
 import { ActivityDayView, flatText, Home, activityStack } from '../harness/screens';
-import { scenarioPhone } from '../harness/testScenario';
+import { setNow } from '../harness/clock';
+import { addDays, scenarioPhone } from '../harness/testScenario';
 import type { Booted, OpenApp } from '../harness/phone';
 
 jest.mock('../../../src/lib/release/homeV3', () => ({
@@ -42,7 +43,7 @@ function homeSays(app: OpenApp): string | null {
   return n && of ? `${n} of ${of}` : null;
 }
 
-it('[ACT-32] [CARRY-2] [SESS-7] today with yesterday’s leftovers added: Activity’s card and today’s page count it as Home’s ring does, the page caught up and the pages added included', async () => {
+it('[ACT-32] [CARRY-2] [SESS-7] today with yesterday’s leftovers added: Activity’s card and today’s page count it as Home’s ring does, the page caught up and the pages added included, and still the next day', async () => {
   const { phone, app: loaded, D } = await scenarioPhone('partial-today');
   await loaded.close();
   const app = await phone.open(devPhone);
@@ -94,5 +95,31 @@ it('[ACT-32] [CARRY-2] [SESS-7] today with yesterday’s leftovers added: Activi
     throw new Error(`Today’s page says “${revisedHeader()}”, Home “${onHome}”`);
   });
   expect(shows(app, 'activity-credit')).toBe(true);
+
+  // The pages added are kept with the day's session, so the day reads the same once it is over (the carry-over moves on).
+  await app.until(() => (app.app.logs.find((l) => l.date === D)?.carriedPages ?? []).length > 0, 'the pages added kept with the day');
+  await app.untilSynced();
   await app.close();
+
+  // The next day, at noon: the day before, in the week and on its own page, still says what Home said.
+  setNow(`${addDays(D, 1)} 12:00`);
+  const next = await phone.open(devPhone);
+  await new Home(next).ready();
+  const nav2 = next.mods.require<{ navigation: { current: any } }>('./navRef').navigation;
+  await next.act(async () => {
+    nav2.current.navigate('Activity');
+  });
+  await next.until(() => shows(next, `calendar-day-${D}`), 'the week, with yesterday');
+  await next.act(async () => {
+    next.mods.rtl.fireEvent.press(next.screen.getByTestId(`calendar-day-${D}`));
+  });
+  await next.until(() => text(next, 'preview-ring-figure') === `${onHome} revised`, `yesterday’s card saying “${onHome} revised”`, 10_000).catch(() => {
+    throw new Error(`The next day, yesterday’s card says “${text(next, 'preview-ring-figure')}”, Home said “${onHome}”`);
+  });
+  await new ActivityDayView(next).open(D);
+  const header2 = () => next.screen.queryAllByLabelText(/^Revised, \d+ of \d+$/)[0]?.props.accessibilityLabel as string | undefined;
+  await next.until(() => header2() === `Revised, ${onHome}`, `yesterday’s page saying “${onHome}”`, 10_000).catch(() => {
+    throw new Error(`The next day, yesterday’s page says “${header2()}”, Home said “${onHome}”`);
+  });
+  await next.close();
 });

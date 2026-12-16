@@ -23,6 +23,7 @@ import {
   timestampToISOString,
 } from '../lib/schedulePersistence';
 import { logger } from '../lib/logger';
+import { carriedPagesFor } from '../lib/carryOver';
 import { applyUpdateChannel } from '../lib/updateChannel';
 import { setStoreTester } from '../lib/updates/storeUpdates';
 import { reportMadeUnsure } from '../lib/askAuth';
@@ -165,6 +166,7 @@ function firestoreSessionToLog(fsSession: FirestoreSession): RevisionLog {
     })),
     durationMinutes: fsSession.durationMinutes,
     ahead: fsSession.ahead ?? {},
+    ...(Array.isArray(fsSession.carriedPages) && fsSession.carriedPages.length > 0 ? { carriedPages: fsSession.carriedPages } : {}),
     ...(readsTimedPages() && fsSession.timedPages && fsSession.timedPages.length > 0
       ? { timedPages: fsSession.timedPages }
       : {}),
@@ -920,6 +922,35 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const pages = useMemo(() => (viewPages ?? []).map(firestorePageToLocal), [viewPages]);
   const viewSessions = view?.sessions;
   const logs = useMemo(() => (viewSessions ?? []).map(firestoreSessionToLog), [viewSessions]);
+
+  // The pages added to a day from earlier days (CARRY-2, CARRY-3) kept with its session, so the day still reads as its session held
+  // it once the carry-over has moved on: "2 of 10" tomorrow too, not "0 of 1" (ACT-32; Majd's Dev, Dec 15 2026). A write of its own,
+  // never part of a session save: rules that don't know the field refuse it alone, and then it isn't tried again.
+  const carriedKept = useRef<string | null>(null);
+  useEffect(() => {
+    const day = user?.carryOver?.day;
+    if (!user || !day) return;
+    const log = logs.find((l) => l.date === day);
+    if (!log) return;
+    const want = [...carriedPagesFor(user, day)].sort((a, b) => a - b);
+    const have = [...(log.carriedPages ?? [])].sort((a, b) => a - b);
+    if (want.length === 0 || (want.length === have.length && want.every((p, i) => p === have[i]))) return;
+    const key = `${user.id}:${day}:${want.join(',')}`;
+    if (carriedKept.current === key) return;
+    carriedKept.current = key;
+    firestoreService.setSessionCarriedPages(day, want, user.id).then(
+      () => {
+        // Written: a later save that drops it writes it again.
+        if (carriedKept.current === key) carriedKept.current = null;
+      },
+      (err: unknown) => {
+        const refused = (err as { code?: string } | null)?.code === 'permission-denied';
+        logger.warn('Could not keep the pages added to the day with its session', err);
+        // Not there yet (the session is still on its way): tried again with the next change. Refused: not again.
+        if (!refused && carriedKept.current === key) carriedKept.current = null;
+      },
+    );
+  }, [user, logs]);
   const onboardingComplete = viewUser?.onboardingComplete === true;
 
   // Latest values for the mutations, which don't re-create on every change.

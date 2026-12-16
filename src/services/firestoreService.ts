@@ -700,6 +700,14 @@ export async function updateSession(sessionId: string, updates: UpdateSessionInp
   await updateDoc(getSessionRef(sessionId, userId), updateData);
 }
 
+/**
+ * Keeps the pages added to a day from earlier days with its session (ACT-32), on their own: a session save never carries them, so
+ * rules that don't know the field yet refuse this write alone.
+ */
+export async function setSessionCarriedPages(day: string, carriedPages: number[], userId: string): Promise<void> {
+  await updateDoc(getSessionRef(day, userId), { carriedPages, updatedAt: serverTimestamp() });
+}
+
 export async function getRecentSessions(limitCount: number = 30, userId?: string): Promise<FirestoreSession[]> {
   const q = query(getSessionsCollectionRef(userId), orderBy('date', 'desc'), limit(limitCount));
   const snapshot = await getDocs(q);

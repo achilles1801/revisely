@@ -213,6 +213,8 @@ service cloud.firestore {
         'pageSecs',
         // The timers run in it, each its own row in the day (ACT-64).
         'timed',
+        // The pages added to the day from earlier days, kept once its carry-over has moved on (ACT-32).
+        'carriedPages',
         'updatedAt'
       ];
     }
@@ -476,6 +478,10 @@ service cloud.firestore {
                          (!hasField('timed') ||
                           (incomingData().timed is list &&
                            incomingData().timed.size() <= 100)) &&
+                         // The pages added to the day from earlier days (ACT-32)
+                         (!hasField('carriedPages') ||
+                          (incomingData().carriedPages is list &&
+                           incomingData().carriedPages.size() <= 604)) &&
                          // Duration must be positive if set
                          (!hasField('durationMinutes') ||
                           incomingData().durationMinutes == null ||

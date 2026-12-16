@@ -203,6 +203,8 @@ export interface RevisionLog {
   pageSecs?: Record<string, number>;
   // The timers run in it, each its own row in the day (ACT-64, Revisely Dev).
   timed?: import('./firestore').TimedSitting[];
+  // The pages added to the day from earlier days (CARRY-2, CARRY-3), kept once its carry-over has moved on (ACT-32).
+  carriedPages?: number[];
 }
 
 // One day in the user's personal memorization/revision journal. Free-form text

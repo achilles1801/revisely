@@ -2203,7 +2203,9 @@ International", "The Clear Quran®") and in `lib/quranenc`.
   Home (Dec 15 2026: Home said "1 of 10 pages" while Activity said "0 of 1 revised" over the page just caught up, its ring
   empty, and today's page "Revised · Al-Fajr · 0 of 1" with every page revised only in the line under it: "i revised another
   page and today's journal didn't update"). They stay credited to the days they were missed for the streak (SESS-7), and
-  that line still says so ("Catch-up for Monday 14 December: …").
+  that line still says so ("Catch-up for Monday 14 December: …"). The day keeps them once it is over: its session holds them
+  (`carriedPages`, written apart from the session's own saves), so it reads "2 of 10" the next day too, not its own plan alone
+  (Dec 15 2026: the orchestrator's follow-up, "a past day keeps '2 of 10'").
 - **ACT-33.** Revised elsewhere picks from a search and the thirty juz (Majd, Nov 23 2026: "no one wants
   to scroll down and find a specific page especially if a user is a hafiz"). Nothing is chosen at first. The search stays
   above the grid; typing swaps the grid for the surahs and juz it finds, and one surah found brings the juz that hold it.
