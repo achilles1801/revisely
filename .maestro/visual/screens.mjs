@@ -46,6 +46,14 @@ const revoButton = {
   android: [{ x: 872, y: 1990, w: 208, h: 240, why: "Revo's button" }],
 };
 
+// The next prayer's time ("2:18 PM", after "Asr") where Android reads the emulator's position (subflows/location.yaml):
+// the app asks for coarse location only since 1.0.5 (ACCESS_FINE_LOCATION blocked), and Android moves a coarse position
+// by up to a couple of kilometres, so Chicago's Asr came out 2:17 PM in one run and 2:18 PM in the next (#1440, Dec 16 2026).
+// iOS and the account's own position (23's) don't move. `android`: the top of the prayer line.
+const prayerTimeFromDevice = (android) => ({
+  android: [{ x: 190, y: android, w: 156, h: 53, why: 'prayer time (coarse position)' }],
+});
+
 const merge = (...sets) => ({
   ios: sets.flatMap((s) => s.ios ?? []),
   android: sets.flatMap((s) => s.android ?? []),
@@ -58,12 +66,12 @@ export const SCREEN_MASKS = {
   '02-home-continue': merge(revoButton, sessionMinutes(1194, 1012), sessionMinutes(1308, 1112)),
   '02-home-done': merge(revoButton, sessionMinutes(1272, 1081)),
   '03-home-tomorrow': merge(revoButton, sessionMinutes(1272, 1081)),
-  '04-home-done': merge(revoButton, sessionMinutes(1392, 1186), {
+  '04-home-done': merge(revoButton, sessionMinutes(1392, 1186), prayerTimeFromDevice(279), {
     // The next prayer's countdown ("in 2h 15m"), right-aligned before its chevron.
     ios: [{ x: 880, y: 360, w: 242, h: 60, why: 'prayer countdown' }],
     android: [{ x: 800, y: 279, w: 205, h: 53, why: 'prayer countdown' }],
   }),
-  '06-home-offline': merge(revoButton, sessionMinutes(1272, 1186), sessionMinutes(1386, 1286), {
+  '06-home-offline': merge(revoButton, sessionMinutes(1272, 1186), sessionMinutes(1386, 1286), prayerTimeFromDevice(348), {
     // The next prayer's countdown, under the offline note: on Android the flow sets Chicago, so Home
     // has the prayer line; on iOS it sets no position and has none.
     android: [{ x: 800, y: 348, w: 205, h: 53, why: 'prayer countdown' }],

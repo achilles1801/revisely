@@ -4,7 +4,7 @@
 appId: com.revisionbuddy.app
 ---
 # Where the phone is, as each platform's 06-home-offline was approved: on Android in Chicago, so Home
-# has its next-prayer line (Asr 2:18 PM; the screen's masks expect it), and on iOS nowhere the app can
+# has its next-prayer line (Asr about 2:18 PM: a coarse position moves it a minute, so its time is masked), and on iOS nowhere the app can
 # see, so it has none. Both used to come from whatever ran before 06 in its job: Android's line from 04's
 # position, until 04 moved to another job (develop's run 42662769247); and once 06 set Chicago on both
 # (#490), iOS gained a line and 11 after it on Android inherited one (#217's run 42687083053). A flow
