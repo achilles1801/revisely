@@ -3,6 +3,10 @@ import { closeAllPhones } from './phone';
 import { restoreClock } from './clock';
 import { setOnline } from './netinfo';
 import { resetNotifications } from './notifications';
+import { runAnimationsOnFrameTime } from './animationFrames';
+
+// JS-driven animations run on frame time (harness/animationFrames), in screens rendered on their own too.
+runAnimationsOnFrameTime((path) => require(path));
 
 // The scenarios drive the store app as 1.0.5 ships it: every release switch as it is set. A file run as Revisely Dev
 // sets that variant itself.

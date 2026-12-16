@@ -18,6 +18,7 @@ import type { ReactElement } from 'react';
 import type { RevisionLog, User, UserPage } from '../../../src/types';
 import { sayEmulatorState } from './emulatorState';
 import { setOnline } from './netinfo';
+import { runAnimationsOnFrameTime } from './animationFrames';
 
 process.env.RNTL_SKIP_AUTO_CLEANUP = 'true';
 
@@ -174,6 +175,8 @@ export class OpenApp {
       const resolved = path.startsWith('src/') ? `../../../${path}` : path;
       return require(resolved) as T;
     };
+    // This cold start's React Native runs its JS-driven animations on frame time (harness/animationFrames).
+    runAnimationsOnFrameTime(req);
 
     // The phone's storage, as the app left it.
     const AsyncStorage = storageOf(req);

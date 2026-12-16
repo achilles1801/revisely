@@ -31,3 +31,12 @@ export function screenListeners({ route }: { route: { name: string } }) {
 export function sayModal(testID: string | undefined, what: 'shown' | 'dismissed' | 'replaced'): void {
   say(`sheet ${testID ?? '(no id)'} ${what}`);
 }
+
+/**
+ * What a sheet's slide does (v2/Sheet, E2E builds): when it starts and ends, the keyboard events it hears, its renders
+ * while shown, its layout, and where it measures once it has slid in. Written for the Note sheet that stayed under the
+ * keyboard on iOS (#1440, #1466, Dec 16 2026).
+ */
+export function saySheet(testID: string | undefined, what: string): void {
+  say(`sheet ${testID ?? '(no id)'} ${what}`);
+}

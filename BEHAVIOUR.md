@@ -972,7 +972,10 @@ current basic sounds". October 2026's version was removed for the voices it offe
   put its own bar with a Done above the number pad, and iOS 26 drew it see-through.)
   It always finishes opening: the keyboard coming up as the sheet slides in never leaves it at the start of its slide, under
   the keys, with the screen dimmed and nothing to tap. (Dec 16 2026, 1.0.5's iOS E2E, two runs in a row: the Note sheet's
-  second opening stayed out of sight under the keyboard, its typed note and Add with it.)
+  second opening stayed out of sight under the keyboard, its typed note and Add with it. Its first test, #1466's, pinned
+  the slide's node being made once, which was not the cause: 1 run in 8 still failed. E2E logs showed the keyboard's
+  resize landing after the native slide ended and before JS heard so, putting the view back at the slide's start; a
+  sheet with a text field now slides on the JS thread, 5 failed runs in 24 before and none in 24 after in that state.)
 - **SHEET-3.** Everything on a sheet can be reached, on an iPhone SE and at the largest text. The prayer sheet's times, and
   its Qibla, scroll above Done, with Calculation at their end; on every phone they sit 16 points from the sheet's edge,
   as on board A3. Jump to's note stops growing at 1.4 times the usual text, and its list gives way, so the tabs, some of

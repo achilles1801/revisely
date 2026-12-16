@@ -39,6 +39,11 @@ export const DISMISS_FALLBACK_MS = 1000;
 // other build drops this (the bundler inlines the variable).
 const e2eModal =
   process.env.EXPO_PUBLIC_E2E === '1' ? (require('../../lib/e2e/screens') as typeof import('../../lib/e2e/screens')).sayModal : undefined;
+// And what its slide does: start, end, keyboard events, renders, layout, where it measures (lib/e2e/screens' saySheet).
+const e2eSheet =
+  process.env.EXPO_PUBLIC_E2E === '1' ? (require('../../lib/e2e/screens') as typeof import('../../lib/e2e/screens')).saySheet : undefined;
+/** An Animated value's JS-side value (E2E logs only): with the native driver it stays at the start until the slide ends. */
+const jsValue = (value: Animated.Value) => Math.round((value as unknown as { __getValue(): number }).__getValue() * 1000) / 1000;
 
 /** A button in a sheet's header: text ("Cancel", "Save") or an icon (✕, ▶). */
 export interface SheetHeaderAction {
@@ -192,6 +197,26 @@ export function Sheet({
   visibleRef.current = turn;
   const reduceMotion = useReduceMotion();
 
+  // E2E builds: what the slide does, for a sheet that ends up out of place (saySheet).
+  const sheetRef = useRef<View>(null);
+  const slideStart = useRef(0);
+  if (e2eSheet && (shown || turn)) e2eSheet(testID, `render turn=${turn} shown=${shown} kb=${keyboardHeight} js=${jsValue(progress)}`); // i18n-ignore (E2E log)
+  useEffect(() => {
+    if (!e2eSheet || !keyboard) return;
+    const events = ['keyboardWillShow', 'keyboardDidShow', 'keyboardWillChangeFrame', 'keyboardDidChangeFrame', 'keyboardWillHide', 'keyboardDidHide'] as const;
+    const subs = events.map((name) =>
+      Keyboard.addListener(name, (e) =>
+        e2eSheet(testID, `${name} h=${e?.endCoordinates?.height ?? '?'} y=${e?.endCoordinates?.screenY ?? '?'} ms=${e?.duration ?? '?'} +${Date.now() - slideStart.current}ms js=${jsValue(progress)}`),
+      ),
+    );
+    return () => subs.forEach((s) => s.remove());
+  }, [keyboard, testID, progress]);
+  const measure = useCallback(
+    (when: string) =>
+      sheetRef.current?.measureInWindow((x, y, w, h) => e2eSheet?.(testID, `measured ${when}: y=${Math.round(y)} h=${Math.round(h)} js=${jsValue(progress)}`)), // i18n-ignore (E2E log)
+    [testID, progress],
+  );
+
   // Gone: the turn passes on and onHidden runs, once per close. A dismissal reported while the
   // sheet is wanted again is an old one (it was opened again before it had gone).
   const finishedRef = useRef(true);
@@ -239,6 +264,16 @@ export function Sheet({
     opacity: 1 - Math.min(1, drag.value / Math.max(1, sheetHeight.value)),
   }));
 
+  // A sheet with a text field slides on the JS thread, so its view's props always say where it is (SHEET-2). Its size
+  // changes as it slides in, with the keyboard (its maxHeight and foot, above). On iOS a view whose size changes takes its
+  // transform again from its props (RCTViewComponentView's updateLayoutMetrics). With the native driver, the keyboard's render
+  // could commit after the 260 ms slide had ended on the UI thread but before JS heard it ended (E2E logs: at +283 to +2893 ms,
+  // the value still 0 in JS): the resize put the view back at the slide's start, and the end's update no longer reaches a
+  // transform Animated has moved. JS measured the sheet in place (y 333) while the view sat 0.6 of the screen down, under the
+  // keys, the day dimmed and its Add out of reach (iOS E2E, 05-daily-log, 5 of 24 runs without this, none of 24 with it
+  // in that state, Dec 16 2026). The other sheets keep the native driver, smoother when the JS thread is busy: no keyboard resizes them as they slide.
+  const nativeSlide = !keyboard;
+
   useEffect(() => {
     if (turn) {
       // Reopened while going: this close is called off.
@@ -246,19 +281,31 @@ export function Sheet({
       setDismissing(false);
       drag.value = 0;
       setShown(true);
+      slideStart.current = Date.now();
+      e2eSheet?.(testID, `slide in start js=${jsValue(progress)}`); // i18n-ignore (E2E log)
       Animated.timing(progress, {
         toValue: 1,
         duration: 260,
         easing: Easing.out(Easing.cubic),
-        useNativeDriver: true,
-      }).start();
+        useNativeDriver: nativeSlide,
+      }).start(
+        e2eSheet
+          ? (result) => {
+              e2eSheet(testID, `slide in end finished=${result.finished} value=${(result as { value?: number }).value ?? '?'} +${Date.now() - slideStart.current}ms js=${jsValue(progress)}`); // i18n-ignore (E2E log)
+              setTimeout(() => measure('300ms after the slide'), 300); // i18n-ignore (E2E log)
+              setTimeout(() => measure('2s after the slide'), 2000); // i18n-ignore (E2E log)
+            }
+          : undefined,
+      );
     } else if (shown) {
+      e2eSheet?.(testID, `slide out start js=${jsValue(progress)}`); // i18n-ignore (E2E log)
       Animated.timing(progress, {
         toValue: 0,
         duration: 180,
         easing: Easing.in(Easing.cubic),
-        useNativeDriver: true,
+        useNativeDriver: nativeSlide,
       }).start(({ finished }) => {
+        e2eSheet?.(testID, `slide out end finished=${finished}`); // i18n-ignore (E2E log)
         // Reopened before it had gone: the opening animation took over. Any
         // other interruption still closes it, so no invisible sheet is left
         // holding the touches.
@@ -290,11 +337,7 @@ export function Sheet({
     return () => clearTimeout(timer);
   }, [dismissing, finish, testID]);
 
-  // One node for the sheet's whole life, never one per render (SHEET-2). React Native gives the view a new animated-props
-  // node whenever an animated value in its style is a new one, and a node attached as the native slide ends never hears
-  // that it ended: the view keeps the start of the slide. The keyboard re-renders the sheet just then (its height, above),
-  // so the Note sheet's second opening stayed 0.6 of the screen down, under the keys, with the backdrop dimmed over the
-  // day (#1440's iOS E2E, 05-daily-log, two runs in a row, Dec 16 2026).
+  // One node for the sheet's whole life: a new one each render gives the view a new animated-props node each time.
   const translateY = useMemo(() => progress.interpolate({ inputRange: [0, 1], outputRange: [height * 0.6, 0] }), [progress, height]);
   const hasHeader = !!(title || left || right);
 
@@ -302,10 +345,13 @@ export function Sheet({
     <View style={styles.bottom} pointerEvents="box-none">
       <Reanimated.View style={dragged}>
         <Animated.View
+          ref={sheetRef}
           accessibilityViewIsModal
           onAccessibilityEscape={onClose}
           onLayout={(e) => {
             sheetHeight.value = e.nativeEvent.layout.height;
+            const { y, height: h } = e.nativeEvent.layout;
+            e2eSheet?.(testID, `layout y=${Math.round(y)} h=${Math.round(h)} +${Date.now() - slideStart.current}ms js=${jsValue(progress)}`); // i18n-ignore (E2E log)
           }}
           style={[
             styles.sheet,
