@@ -98,6 +98,12 @@ export interface LiveState {
   held?: readonly string[];
   /** The take-backs in a row just received: a jump's own if the take locks somewhere else straight after (they go). */
   pending?: readonly string[];
+  /**
+   * The take-backs that went as the search's (taken back while the take looked for the reciter, or just before it locked
+   * somewhere else). A resume's re-check sends the take again from its start, search and all: their marks aren't shown
+   * again (`skipsReplayed`, RECITE-5).
+   */
+  searchTookBack?: readonly string[];
 }
 
 /** A mark taken off with "Not a mistake": the mark, and what it had counted in the score (taken off with it). */
@@ -274,7 +280,8 @@ function recount(state: LiveState): LiveState {
 function jumpTookBack(state: LiveState): LiveState {
   const gone = new Set(state.pending ?? []);
   const marks = Object.fromEntries(Object.entries(state.marks).filter(([id]) => !gone.has(id)));
-  return { ...state, marks, held: heldLeft((state.held ?? []).filter((id) => !gone.has(id))), pending: undefined };
+  const searchTookBack = [...(state.searchTookBack ?? []), ...[...gone].filter((id) => !state.searchTookBack?.includes(id))];
+  return { ...state, marks, held: heldLeft((state.held ?? []).filter((id) => !gone.has(id))), pending: undefined, searchTookBack };
 }
 
 /** None left is none at all, as before any was kept: a resume that replays the take ends where it was (RECITE-5). */
@@ -282,11 +289,30 @@ function heldLeft(held: readonly string[]): readonly string[] | undefined {
   return held.length ? held : undefined;
 }
 
+/**
+ * What a re-check sends again from the take's start (a resume the checker didn't hold: another instance, `ready.from`
+ * behind what the page shows): its cursor and what follows it, ignored until the re-check passes where the page was
+ * (the checker session's ask, Nov 20 2026). Marks still apply, by id.
+ */
+const REPLAYED = new Set<LiveEvent['type']>(['at', 'said', 'off', 'ayah', 'score', 'locked', 'word', 'unword']);
+
+/**
+ * Whether the take leaves out an event a resume's re-check sends again (components/reciteLive/useLiveRecitation, while
+ * it catches up on audio already checked): the cursor and what follows it (a `locked` once the take has its start), and a
+ * mark its search took back (RECITE-5). That mark went as the search's; sent again once the take is found, it would read
+ * as a word fixed on the spot (RECITE-33) and come back as a mistake. Live, the same word marked again is the reciter's.
+ */
+export function skipsReplayed(state: LiveState, e: LiveEvent): boolean {
+  if (REPLAYED.has(e.type)) return e.type !== 'locked' || state.start != null;
+  return e.type === 'mark' && !!state.searchTookBack?.includes(e.mark.id);
+}
+
 export function applyEvent(state: LiveState, raw: LiveEvent): LiveState {
   // A take whose summary shows what it found, unfinished: whatever the checker sends now waits, its late final answer
   // included (RECITE-11; Majd, Nov 30 2026: "a word marked wrong then gets corrected on its own later shows as a leak and
-  // fosters distrust to the user"). A heartbeat or a failure changes nothing anyway.
-  if (isUnfinished(state) && raw.type !== 'beat' && raw.type !== 'error') return { ...state, late: [...(state.late ?? []), raw] };
+  // fosters distrust to the user"). A heartbeat or a failure changes nothing: not even the take-backs just received
+  // (`pending`), which a late lock elsewhere still takes away when the summary opens again.
+  if (isUnfinished(state)) return raw.type === 'beat' || raw.type === 'error' ? state : { ...state, late: [...(state.late ?? []), raw] };
   return applyNow(state, raw);
 }
 
@@ -370,15 +396,17 @@ function applyNow(state: LiveState, raw: LiveEvent): LiveState {
       // A word fixed on the spot stays a mistake (RECITE-33; Majd, Dec 9 2026: "i think tarteel keeps it as a mistake even
       // if the user goes back in the same take to correct themselves"): taken back as the reciter went on, its mark stays,
       // shown and counted (`held`). Taken back while the take looks for the reciter, or just before it locks somewhere
-      // else (`pending`), it was that search's: those words were never said there, and it goes as before.
-      if (e.why === 'corrected' && !state.lost && !state.seeking && fixedStaysMistake()) {
+      // else (`pending`), it was that search's: those words were never said there, and it goes as before (remembered, for
+      // a resume's re-check: `skipsReplayed`).
+      const search = e.why === 'corrected' && (state.lost != null || state.seeking);
+      if (e.why === 'corrected' && !search && fixedStaysMistake()) {
         if (state.held?.includes(e.id)) return state; // a resume sends it again
         return { ...state, held: [...(state.held ?? []), e.id], pending: [...(state.pending ?? []), e.id] };
       }
       if (state.status === 'done') return state;
       const marks = { ...state.marks };
       delete marks[e.id];
-      return { ...state, marks };
+      return search && !state.searchTookBack?.includes(e.id) ? { ...state, marks, searchTookBack: [...(state.searchTookBack ?? []), e.id] } : { ...state, marks };
     }
     case 'off':
       // Only while reciting, once the reciter is found, and for a word not reached yet (a resume replays it).
