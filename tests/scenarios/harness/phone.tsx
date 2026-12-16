@@ -43,6 +43,8 @@ export interface AppValue {
   completeOnboarding: () => Promise<void>;
   resetOnboarding: () => Promise<void>;
   createDefaultUser: (overrides?: Partial<User>) => User;
+  /** The pages' states made again from the logs (AppContext's self-heal; pull to refresh does the same). */
+  refreshPageStates: () => Promise<void>;
   [key: string]: unknown;
 }
 
@@ -172,13 +174,6 @@ export class OpenApp {
       const resolved = path.startsWith('src/') ? `../../../${path}` : path;
       return require(resolved) as T;
     };
-
-    // The store app's screens before 1.0.5, in this cold start's own modules (as afterEnv sets for the test's): a file run
-    // as Revisely Dev keeps Dev's (lib/release/testing).
-    const releaseTesting = req<typeof import('../../../src/lib/release/testing')>('src/lib/release/testing');
-    releaseTesting.storeAppBefore105(true, { storeOnly: true });
-    releaseTesting.scenarioSwitchesOff();
-    req<typeof import('../../../src/lib/ramadanTheme')>('src/lib/ramadanTheme').__setRamadanReleasedForTests(false);
 
     // The phone's storage, as the app left it.
     const AsyncStorage = storageOf(req);

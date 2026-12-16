@@ -58,7 +58,8 @@ it('[ACT-13] a Revised add the server has taken stays on the day when a read com
   const app = await openToday();
   const release = await holdReadsAtNow(app);
   const add = new AddToDay(app);
-  await add.revisedElsewhere([6, 7]);
+  // Juz 1's second part in Revised elsewhere's picker (ACT-33): pages 6–10.
+  await add.revisedElsewhere({ juz: 1, part: 1 });
   await app.until(() => app.screen.queryByTestId('activity-block-revised') != null, 'the Revised block');
   await app.untilSynced();
   await app.idle(500);

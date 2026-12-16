@@ -23,7 +23,6 @@ const ago = (k: number) => new Date(Date.UTC(2026, 11, 6 - k)).toISOString().sli
 
 const stack = (mods: Booted): ReactElement => {
   const { React, require: req } = mods;
-  req<{ default: { expoConfig: { extra: Record<string, unknown> } } }>('expo-constants').default.expoConfig.extra.variant = 'dev';
   req<{ setPaceVariantForTests: (id: string | undefined) => void }>('src/lib/release/paceVariant').setPaceVariantForTests('one-number');
   const { NavigationContainer } = req<any>('@react-navigation/native');
   const { createNativeStackNavigator } = req<any>('@react-navigation/native-stack');

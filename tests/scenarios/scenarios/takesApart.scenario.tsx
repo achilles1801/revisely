@@ -1,8 +1,7 @@
 // Takes kept apart from recordings (BEHAVIOUR.md, RMEM-6; Majd, Nov 16 2026: "separate normal recordings from those
 // recorded with mistake detection because it's clobbering the journals"). The real day screen and All activity, on an
 // account whose takes are on the server, with this phone's files: one recording of the user's own, a take's audio, and
-// a take saved before as a plain recording. In Revisely Dev (the live check's gate: the Dev app, a tester, the
-// microphone stream).
+// a take saved before as a plain recording. The store app as 1.0.5 ships it, a tester with the microphone stream.
 
 import { setNow, setZone, ZONES } from '../harness/clock';
 import { newAccount, pagesRange } from '../harness/account';
@@ -11,7 +10,6 @@ import { OpenApp, Phone } from '../harness/phone';
 import { readerStack } from '../harness/screens';
 import type { TakeRecord } from '../../../src/lib/reciteMemory/record';
 
-jest.mock('../../../src/lib/variant', () => ({ ...jest.requireActual('../../../src/lib/variant'), isDevVariant: () => true }));
 jest.mock('../../../src/lib/recite/micSource', () => ({ ...jest.requireActual('../../../src/lib/recite/micSource'), isMicStreamAvailable: () => true }));
 jest.mock('../../../src/lib/reciteCheck/service', () => ({ ...jest.requireActual('../../../src/lib/reciteCheck/service'), warmUpReciteCheck: jest.fn() }));
 
@@ -81,7 +79,10 @@ it('[RMEM-6] a take is never a recording: the day’s Read and All activity’s 
   expect((await app.act(() => rec.listRecordings())).map((r) => r.id)).toEqual([mine]);
   expect((await app.act(() => rec.listRecordings('takes'))).map((r) => r.id).sort()).toEqual([audio, old].sort());
 
-  // Each take is a row of its own, with ▶ its audio (RMEM-5).
+  // Both takes are of one passage: one row (RMEM-10, as the store app ships it), "2 takes". Opened, each take is a row of
+  // its own, with ▶ its audio (RMEM-5).
+  expect(app.screen.queryAllByTestId('activity-take-head')).toHaveLength(0);
+  await tap(app, 'activity-passage-head');
   await app.until(() => app.screen.queryAllByTestId('activity-take-head').length === 2, 'the day’s two takes');
   expect(app.screen.getAllByTestId('activity-take-play')).toHaveLength(2);
 

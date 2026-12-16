@@ -1,6 +1,6 @@
 // A mark's card shows the line of the page its word is on and, under it, what was heard and what it should be (BEHAVIOUR.md,
 // RECITE-37; Majd, Nov 29 2026, of the card before: "the words r so compressed i can't even tell what the mistake is"). The
-// real session screen, opened from Home, in Revisely Dev and in the store app, which keeps the card it has, against the
+// real session screen, opened from Home, in Revisely Dev and in the store app, which has the same card from 1.0.5, against the
 // emulators. The checker is a stand-in at its socket, as in reciteCorrected.scenario; what it sends goes through the app's
 // own reading of it.
 
@@ -69,8 +69,8 @@ async function taking() {
 
   await session.tapPage();
   await app.until(() => app.screen.queryByTestId('recite-mic') != null, 'the mic in the controls');
-  // The mic's badge: the phone has heard that the account has Premium. In the store app a tap before it starts a take with no
-  // marks (RECITE-38), and there this screen is the first to ask (in Revisely Dev, Home has).
+  // The mic's badge: the phone has heard that the account has Premium (a tap before it waits for the answer, RECITE-38); in the
+  // store app this screen is the first to ask (in Revisely Dev, Home has).
   await app.until(() => app.screen.queryByTestId('recite-mic-badge-check') != null, 'the mic to mark mistakes');
   await app.act(async () => {
     fireEvent.press(mic());
@@ -191,19 +191,16 @@ it('[RECITE-37] a vowel heard as dropped has one name: a wrong haraka on the pag
   await app.close();
 });
 
-it('[RECITE-37] the store app keeps its card: the words around it, expected and as heard', async () => {
+it('[RECITE-37] the store app has the same card, as 1.0.5 ships it: the page’s line, and the one letter as heard and as it should be', async () => {
   mockDev = false;
   const { app, first, tap } = await taking();
   await say(app, { type: 'mark', mark: haraka(first) });
   await app.until(() => app.screen.queryByTestId('live-mark-harakat', hidden) != null, 'the mark on the page');
   await tap(first + 2);
-  expect(app.screen.getByText('Expected')).toBeTruthy();
-  expect(app.screen.getByText('As heard')).toBeTruthy();
-  expect(app.screen.queryByTestId('mark-side', hidden)).toBeNull();
-  expect(app.screen.queryByTestId('mark-line', hidden)).toBeNull();
-  // And the name that goes with it, for a vowel heard as dropped.
-  await say(app, { type: 'mark', mark: dropped(first) });
-  await app.until(() => app.screen.queryByTestId('live-mark-letter', hidden) != null, 'the second mark');
-  expect(app.screen.getByTestId('live-mark-letter', hidden).props.accessibilityLabel).toMatch(/^Wrong letter, /);
+  expect(texts(app, 'mark-side-label')).toEqual(['Heard', 'Should be']);
+  expect(texts(app, 'mark-side-name')).toEqual(['Damma', 'Kasra']);
+  expect(app.screen.queryByText('Expected')).toBeNull();
+  expect(app.screen.queryByText('As heard')).toBeNull();
+  expect(app.screen.queryByTestId('mark-line', hidden) ?? app.screen.queryByTestId('mark-line-words', hidden)).toBeTruthy();
   await app.close();
 });

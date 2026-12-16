@@ -23,7 +23,6 @@ async function tap(app: OpenApp, testID: string): Promise<void> {
 }
 /** Revisely Dev: the one Activity tab, where Consistency is gone. */
 function dev(mods: Booted, stack: (m: Booted) => ReactElement): ReactElement {
-  mods.require<{ default: { expoConfig: { extra: Record<string, unknown> } } }>('expo-constants').default.expoConfig.extra.variant = 'dev';
   mods.require<{ setActivityOneTabForTests: (on: boolean) => void }>('src/lib/release/activityOneTab').setActivityOneTabForTests(true);
   return stack(mods);
 }

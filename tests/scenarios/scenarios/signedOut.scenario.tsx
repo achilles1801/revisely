@@ -45,11 +45,11 @@ async function accountOnPhone(): Promise<Phone> {
 }
 
 function signInScreen(app: OpenApp): boolean {
-  return app.screen.queryByTestId('auth') != null && app.screen.queryByTestId('root-loading') == null;
+  return app.screen.queryByTestId('signin-welcome') != null && app.screen.queryByTestId('root-loading') == null;
 }
 
 function notice(app: OpenApp): string | null {
-  return app.screen.queryByTestId('auth-signed-out')?.props.children ?? null;
+  return app.screen.queryByTestId('signin-signed-out')?.props.children ?? null;
 }
 
 it('[AUTH-2] the saved sign-in was ended on the server: the phone opens on the sign-in screen, saying it was signed out, until it signs in again', async () => {

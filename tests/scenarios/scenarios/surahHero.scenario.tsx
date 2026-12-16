@@ -28,7 +28,6 @@ const MONDAY = '2026-11-02';
 /** Home, Activity's real section page, and stand-ins for the reader and Your surahs that say how they were opened. */
 function devStack(mods: Booted): ReactElement {
   const { React, require: req } = mods;
-  req<{ default: { expoConfig: { extra: Record<string, unknown> } } }>('expo-constants').default.expoConfig.extra.variant = 'dev';
   const { NavigationContainer } = req<any>('@react-navigation/native');
   const { createNativeStackNavigator } = req<any>('@react-navigation/native-stack');
   const { Text } = req<typeof import('react-native')>('react-native');
