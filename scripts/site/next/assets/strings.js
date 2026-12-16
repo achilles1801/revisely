@@ -47,7 +47,7 @@ window.RV_STRINGS = {
     'g.marks': 'Mark mistakes', 'r.check': 'Wrong and skipped words', 'r.hara': 'Harakat and letters',
     'g.revo': 'Revo', 'r.revoDay': 'Day in review',
     'g.more': 'Everything else', 'r.widgets': 'Widgets',
-    'p.get': 'Get Revisely', 'p.getSub': 'Free on iPhone. Android is coming to Google Play.',
+    'p.get': 'Get Revisely', 'p.getSub': 'Free on iPhone and Android.',
 
     'a.title.doc': 'Your account · Revisely',
     'a.title': 'Your account', 'a.lede': 'Sign in with the account you use in the Revisely app to see your plan and your Open Door application.',
@@ -168,7 +168,7 @@ window.RV_STRINGS = {
     'g.marks': 'تحديد الأخطاء', 'r.check': 'الكلمات الخاطئة والمنسية', 'r.hara': 'الحركات والحروف',
     'g.revo': 'Revo', 'r.revoDay': 'ملخّص اليوم',
     'g.more': 'كل ما سوى ذلك', 'r.widgets': 'الأدوات على الشاشة الرئيسية',
-    'p.get': 'احصل على ريفايزلي', 'p.getSub': 'مجاني على iPhone، ويصل قريبًا إلى Google Play لأجهزة Android.',
+    'p.get': 'احصل على ريفايزلي', 'p.getSub': 'مجاني على iPhone وAndroid.',
 
     'a.title.doc': 'حسابك · ريفايزلي',
     'a.title': 'حسابك', 'a.lede': 'سجّل الدخول بالحساب الذي تستخدمه في تطبيق ريفايزلي لترى خطتك وطلبك في الباب المفتوح.',
