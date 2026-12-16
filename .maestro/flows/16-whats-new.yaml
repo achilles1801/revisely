@@ -5,12 +5,12 @@
 # Settings → About → What's new replays the cards with a ✕; Settings → Testing → Show What's new at
 # launch runs it from the next launch as App Store users will see it. It resumes on the card it was
 # left on after a relaunch, Android's back goes to the card before, and after Done it doesn't come back.
-# The current release is 1.0.5 (mistake detection), five cards: the Recite moment (ReciteMoment: a take plays by
-# itself; Skip takes it to its end, its screenshot is that end), the marks, a mistake staying until it's said right, Gaps in Insights,
+# The current release is 1.0.5 (mistake detection), four cards: the Recite moment (ReciteMoment: a take plays by
+# itself; Skip takes it to its end, its screenshot is that end), the marks, a mistake staying until it's said right,
 # and Also new. The Recite cards need a phone that can run Recite (the microphone stream: both E2E builds have it).
-# A card's title reads "Step 1 of 5. <title>" to VoiceOver, and iOS matches that label: titles are
+# A card's title reads "Step 1 of 4. <title>" to VoiceOver, and iOS matches that label: titles are
 # matched by id, with .* before them.
-# Screenshots: the replay, each card of the run, Home after (w1–w7).
+# Screenshots: the replay, each card of the run, Home after (w1–w4, w6, w7).
 # Rules (BEHAVIOUR.md): NEW-2, NEW-3
 appId: com.revisionbuddy.app
 ---
@@ -143,15 +143,7 @@ appId: com.revisionbuddy.app
 - assertVisible:
     id: whats-new-title
     text: '.*Until it sticks'
-- tapOn:
-    id: whats-new-next
-- assertVisible:
-    id: whats-new-title
-    text: '.*Gaps, in Insights'
-- runFlow:
-    file: ../subflows/shot.yaml
-    env:
-      NAME: w5-gaps
+# No Gaps card: the one Activity tab has no Gaps (ACT-60; #1451). Shots keep their names (no w5).
 - tapOn:
     id: whats-new-next
 - assertVisible:
