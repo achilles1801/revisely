@@ -1,11 +1,20 @@
 import React from 'react';
-import { Platform, StyleSheet, Text, useWindowDimensions, type StyleProp, type TextStyle } from 'react-native';
+import { PixelRatio, Platform, StyleSheet, Text, useWindowDimensions, type StyleProp, type TextStyle } from 'react-native';
 import { AMIRI_PAUSE_MARK_ABOVE, AMIRI_SIDE_INK, amiriRoom, arabicFullV2 } from '../../../theme/v2';
 import { drawnArabic } from '../../../lib/recite/drawn';
 import { drawnSize } from '../../../lib/textScale';
 
-/** The size the letters are drawn at: the phone's text size, as far as the Text's cap. */
-const lettersAt = (size: number, scale: number, max = Infinity): number => Math.min(drawnSize(size, scale), size * max);
+/**
+ * The size the letters are drawn at: the phone's text size, as far as the Text's cap. Android draws them in whole pixels,
+ * rounded up (as lineHeightFor counts them): at the cap, 33 × 1.6 = 52.8 is drawn as 53.33 at density 1.5, and a pause mark
+ * reckoned from 52.8 lost its top 0.4 (WORD-3).
+ */
+const lettersAt = (size: number, scale: number, max = Infinity): number => {
+  const letters = Math.min(drawnSize(size, scale), size * max);
+  if (Platform.OS !== 'android') return letters;
+  const density = PixelRatio.get();
+  return Math.ceil(letters * density - 1e-6) / density;
+};
 
 /**
  * The room the ink past a line's two ends needs at each side: a mark over a narrow first letter, a last letter's tail. None on
