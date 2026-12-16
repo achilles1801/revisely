@@ -155,8 +155,18 @@ async function api(method, url, body) {
 
 const patch = (type, id, attributes) => api('PATCH', `/v1/${type}/${id}`, { data: { type, id, attributes } });
 
+/**
+ * The store app among the apps the filter returns. Apple's bundleId filter matches more than the exact id: since Revisely
+ * Dev (com.revisionbuddy.app.dev) exists it comes back first, and data[0] made every command act on the Dev app.
+ */
+function storeApp(apps, bundleId = BUNDLE_ID) {
+  const found = (apps || []).find((a) => a.attributes?.bundleId === bundleId);
+  if (!found) throw new Error(`No app with bundle id ${bundleId} (got ${(apps || []).map((a) => a.attributes?.bundleId).join(', ') || 'none'}).`);
+  return found;
+}
+
 async function app() {
-  return (await api('GET', `/v1/apps?filter[bundleId]=${BUNDLE_ID}`)).data[0];
+  return storeApp((await api('GET', `/v1/apps?filter[bundleId]=${BUNDLE_ID}`)).data);
 }
 
 async function editable(appId, versionString, locale = LOCALE) {
@@ -365,4 +375,4 @@ function main() {
 
 if (require.main === module) main();
 
-module.exports = { LIMITS, parseArgs, listingFile, readListing, checkLimits, whatsNewText, localePlan, describeChanges, checkAll };
+module.exports = { LIMITS, storeApp, parseArgs, listingFile, readListing, checkLimits, whatsNewText, localePlan, describeChanges, checkAll };
