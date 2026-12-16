@@ -1248,6 +1248,27 @@ describe('[RECITE-11] Stop always ends in a summary: what the take found, unfini
     );
   });
 
+  // The property's counterexample (seed 1370251548): a take stopped straight after a take-back kept (RECITE-33), so it
+  // was still the take-backs just received (`pending`). A heartbeat while the summary showed dropped them, so a late lock
+  // somewhere else (a find-again jump: those words were never said there) no longer took the mark away when the summary
+  // opened again, as it would have had it come in time.
+  it('a heartbeat while the summary shows leaves the take-backs just received to a late lock elsewhere', () => {
+    const page = 587;
+    const lock = 75710;
+    const mark: Mark = { id: '75712:word:0', w: 75712, ayah: [82, 1], kind: 'word', sure: 'clear' };
+    const take = { page, lock, before: [], after: [{ type: 'mark', mark }, { type: 'unmark', id: mark.id, why: 'corrected' }] as LiveEvent[] };
+    const settled = settleUnfinished(liveStopping(played(take)), 0);
+    expect(settled.pending).toEqual([mark.id]);
+    const held = fold(settled, [{ type: 'off', w: lock }, { type: 'beat', t: 1 }, { type: 'error', reason: 'offline' }]);
+    expect({ ...held, late: undefined }).toEqual({ ...settled, late: undefined });
+    const elsewhere = words.pageRange(page)[1] - 1;
+    const r = words.ref(elsewhere);
+    const jump: LiveEvent = { type: 'locked', w: elsewhere, s: r.sura, a: r.ayah };
+    const reopened = withLate(fold(settled, [{ type: 'beat', t: 1 }, jump]));
+    expect(reopened.marks[mark.id]).toBeUndefined();
+    expect(reopened).toEqual(withLate(fold(settled, [jump])));
+  });
+
   it('its record is unfinished, and an unfinished take never counts in a score or a passage’s progress', () => {
     fc.assert(
       fc.property(takeArb, fc.nat(600), (t, secs) => {

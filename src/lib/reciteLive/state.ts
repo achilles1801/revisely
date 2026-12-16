@@ -285,8 +285,9 @@ function heldLeft(held: readonly string[]): readonly string[] | undefined {
 export function applyEvent(state: LiveState, raw: LiveEvent): LiveState {
   // A take whose summary shows what it found, unfinished: whatever the checker sends now waits, its late final answer
   // included (RECITE-11; Majd, Nov 30 2026: "a word marked wrong then gets corrected on its own later shows as a leak and
-  // fosters distrust to the user"). A heartbeat or a failure changes nothing anyway.
-  if (isUnfinished(state) && raw.type !== 'beat' && raw.type !== 'error') return { ...state, late: [...(state.late ?? []), raw] };
+  // fosters distrust to the user"). A heartbeat or a failure changes nothing: not even the take-backs just received
+  // (`pending`), which a late lock elsewhere still takes away when the summary opens again.
+  if (isUnfinished(state)) return raw.type === 'beat' || raw.type === 'error' ? state : { ...state, late: [...(state.late ?? []), raw] };
   return applyNow(state, raw);
 }
 
