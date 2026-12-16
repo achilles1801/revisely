@@ -551,9 +551,17 @@ export function ActivityBlocksViews({ today, noteDays, noteOf, onAddNote, onOpen
   const revisable = useMemo(() => revisablePages(pages), [pages]);
   const planOf = useCallback((day: string): readonly number[] => (user && day <= today ? planDuePages(user, day, revisable) : []), [user, today, revisable]);
   const aheadWindow = user ? creditWindow(user, revisable.length) : 0;
-  // Today's pages added from earlier days (CARRY-2, CARRY-3): its figure counts them as Home's ring does, "1 of 10", not its own
-  // plan alone, "0 of 1" beside the page caught up (ACT-32; Majd's Dev, Dec 15 2026).
-  const carriedOn = useCallback((day: string): readonly number[] => (user && day === today ? [...carriedPagesFor(user, day)] : []), [user, today]);
+  // A day's pages added from earlier days (CARRY-2, CARRY-3): its figure counts them as Home's ring does, "1 of 10", not its own
+  // plan alone, "0 of 1" beside the page caught up (ACT-32; Majd's Dev, Dec 15 2026). Today's from the carry-over; an earlier
+  // day's as its session kept them, so it reads the same the next day.
+  const carriedOn = useCallback(
+    (day: string): readonly number[] => {
+      if (!user) return [];
+      const carried = day === today ? [...carriedPagesFor(user, day)] : [];
+      return carried.length > 0 ? carried : (logs.find((l) => l.date === day)?.carriedPages ?? []);
+    },
+    [user, today, logs],
+  );
   // Each day's memorizing minutes for its card (ACT-64): Memorized's and Worked on's, each moment once (Revisely Dev).
   const memorizingMinutes = useMemo(
     () => (memorizingEnabled() ? memorizingByDay(yearOfMemorizing, yearOfSessions, read) : undefined),

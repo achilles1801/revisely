@@ -186,6 +186,19 @@ describe('users/{userId}/sessions/{sessionId}', () => {
       await assertFails(updateDoc(doc(bob, `users/${ALICE}/sessions/2026-11-02`), { timed: [t('t1')], updatedAt: serverTimestamp() }));
     });
 
+    it('[ACT-32] the pages added to the day from earlier days, kept with it: a list of 604 at most, on their own', async () => {
+      const alice = env.authenticatedContext(ALICE).firestore();
+      const ref = doc(alice, `users/${ALICE}/sessions/2026-11-02`);
+      await assertSucceeds(setDoc(ref, full()));
+      await assertSucceeds(updateDoc(ref, { carriedPages: [584, 585, 586], updatedAt: serverTimestamp() }));
+      await assertSucceeds(updateDoc(ref, { carriedPages: [], updatedAt: serverTimestamp() }));
+      for (const carriedPages of [{ 584: true }, 'x', 3, null, Array.from({ length: 605 }, (_, i) => i)]) {
+        await assertFails(updateDoc(ref, { carriedPages, updatedAt: serverTimestamp() } as any));
+      }
+      const bob = env.authenticatedContext('bob').firestore();
+      await assertFails(updateDoc(doc(bob, `users/${ALICE}/sessions/2026-11-02`), { carriedPages: [584], updatedAt: serverTimestamp() }));
+    });
+
     it('rejects ahead credit that is not a map', async () => {
       const alice = env.authenticatedContext(ALICE).firestore();
       const ref = doc(alice, `users/${ALICE}/sessions/2026-11-02`);

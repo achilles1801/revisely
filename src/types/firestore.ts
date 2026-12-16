@@ -517,6 +517,11 @@ export interface FirestoreSession {
    * day ('YYYY-MM-DD') → page numbers. Those pages are also in pagesRevised.
    */
   ahead?: Record<string, number[]>;
+  /**
+   * The pages added to the day from earlier days (its carry-over, CARRY-2, CARRY-3), kept with it once the carry has moved on, so
+   * the day reads as its session held it, "2 of 10" (ACT-32). Written apart from the session's own saves (lib/carryOver).
+   */
+  carriedPages?: number[];
 
   // Computed on completion
   /** Percentage of assigned pages completed (0-100) */
