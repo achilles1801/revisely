@@ -99,7 +99,8 @@ retry is a warning on the run, and the job keeps its results as for a failure.
     screen was when the look began. In run 49809895910 a 14 s look began just before the Note sheet
     came. The sheet was presented at 13 s, behind the look (the + menu's dismissal went unreported
     meanwhile, so `v2/Sheet`'s fallback replaced it), and the 10 s wait failed with the sheet in place.
-    A sheet whose wait failed that way waits 30 s (`subflows/add-day-note.yaml`, 05-daily-log).
+    A sheet whose wait failed that way waits 60 s, twice the slowest look measured (`subflows/add-day-note.yaml`,
+    05-daily-log). A wait ends as soon as it's met, so a passing run costs nothing.
   - So a long screen is scrolled by counted swipes: `repeat` while the row isn't visible, `scroll`,
     at most so many times, then `scrollUntilVisible` only to centre it. Every Settings row goes
     through `subflows/settings-row.yaml` (by id) or `subflows/theme.yaml` (Theme has none).

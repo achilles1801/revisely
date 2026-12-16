@@ -56,7 +56,7 @@ appId: com.revisionbuddy.app
 - extendedWaitUntil:
     visible:
       id: add-note-sheet
-    timeout: 30000 # a slow look at the screen (subflows/add-day-note.yaml)
+    timeout: 60000 # a slow look at the screen (subflows/add-day-note.yaml)
 - waitForAnimationToEnd
 # The field has the focus as the sheet opens, with the note in it.
 - eraseText: 80
@@ -69,7 +69,7 @@ appId: com.revisionbuddy.app
 - extendedWaitUntil:
     notVisible:
       id: add-note-sheet
-    timeout: 30000
+    timeout: 60000
 - extendedWaitUntil:
     visible:
       id: day-note-.*

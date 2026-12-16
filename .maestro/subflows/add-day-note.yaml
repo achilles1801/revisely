@@ -4,18 +4,18 @@ appId: com.revisionbuddy.app
 ---
 - tapOn:
     id: day-add
-# 30 s, longer than one of Maestro's slowest looks at the screen (README, "Time limits"): the + menu, the sheet and
+# 60 s, twice the slowest look Maestro has taken at the screen (26.5 s) (README, "Time limits"): the + menu, the sheet and
 # its going each wait out a look that began before they came.
 - extendedWaitUntil:
     visible:
       id: activity-add-menu
-    timeout: 30000
+    timeout: 60000
 - tapOn:
     id: sheet-action-note
 - extendedWaitUntil:
     visible:
       id: add-note-sheet
-    timeout: 30000
+    timeout: 60000
 - waitForAnimationToEnd
 # The field takes focus as the sheet opens (a multiline field's testID doesn't reach iOS). Add once
 # the field holds all of TEXT (type.yaml).
@@ -28,4 +28,4 @@ appId: com.revisionbuddy.app
 - extendedWaitUntil:
     notVisible:
       id: add-note-sheet
-    timeout: 30000
+    timeout: 60000
