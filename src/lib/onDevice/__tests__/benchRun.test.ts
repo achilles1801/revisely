@@ -14,7 +14,7 @@ jest.mock('../../releaseInfo', () => ({ currentRelease: () => ({ version: '1.0.5
 jest.mock('../../recordingCloud', () => ({ authHeaders: jest.fn(), bucketName: jest.fn(), objectUrl: jest.fn() }));
 jest.mock('../../variant', () => ({ isDevVariant: () => true }));
 jest.mock('../../../../modules/recitation-audio', () => ({ __esModule: true, default: null }));
-jest.mock('../../../../modules-dev/recite-engine', () => ({ __esModule: true, default: null }));
+jest.mock('../../../../modules/recite-engine', () => ({ __esModule: true, default: null }));
 const mockSelfCheck = jest.fn();
 const mockStrict = jest.fn();
 jest.mock('../engine', () => ({ engineSelfCheck: () => mockSelfCheck(), engineTests: (...a: unknown[]) => mockStrict(...a) }));

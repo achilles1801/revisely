@@ -1,6 +1,7 @@
 // Android Auto Backup: what goes to the user's Google Drive backup. Everything the app keeps
 // goes, except what downloads again by itself: the offline mushaf's pages (135–191 MB a set),
-// the Arabic text and the translations. With them the app passes Android's 25 MB backup quota,
+// the Arabic text, the translations and Recite's pack for the phone (23–83 MB; in the store app
+// since 1.0.5, plugins/withReciteEngine). With them the app passes Android's 25 MB backup quota,
 // and an app over it isn't backed up at all, recordings and settings included.
 // iOS keeps the same folders out of iCloud backups (RecitationAudio.excludeFromBackup).
 //
@@ -15,7 +16,7 @@ const path = require('path');
 const { withAndroidManifest, withDangerousMod } = require('expo/config-plugins');
 
 /** Folders of the files directory left out of cloud backups. */
-const EXCLUDED_FOLDERS = ['mushaf', 'quran-text', 'translations'];
+const EXCLUDED_FOLDERS = ['mushaf', 'quran-text', 'translations', 'recite-pack'];
 
 const FULL_BACKUP_FILE = 'revisely_backup_rules';
 const DATA_EXTRACTION_FILE = 'revisely_data_extraction_rules';

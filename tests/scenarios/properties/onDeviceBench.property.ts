@@ -1,6 +1,6 @@
 // Revisely Dev's on-device bench (BEHAVIOUR.md ONDEV-1): what it reports for a run, and which files it trusts and
 // fetches. The screen and its run are src/screens/main/__tests__/OnDeviceBenchScreen.test.tsx; the native timing and
-// the check on the checker's vectors run on a phone (modules-dev/recite-engine).
+// the check on the checker's vectors run on a phone (modules/recite-engine).
 
 import fc from 'fast-check';
 import manifestJson from '../../../src/lib/onDevice/__tests__/bench.manifest.json';

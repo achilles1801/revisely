@@ -332,19 +332,21 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
 export const NEW_GUIDE_SECTIONS: readonly GuideSection[] = [
   {
     title: 'Recite and Mark mistakes',
-    covers: ['RECITE-1', 'RECITE-2', 'RECITE-3', 'RECITE-4', 'RECITE-5', 'RECITE-6', 'RECITE-8', 'RECITE-9', 'RECITE-14', 'RECITE-31', 'RECITE-32', 'SEARCH-4', 'PREM-1', 'READ-2'],
+    covers: ['RECITE-1', 'RECITE-2', 'RECITE-3', 'RECITE-4', 'RECITE-5', 'RECITE-6', 'RECITE-8', 'RECITE-9', 'RECITE-14', 'RECITE-31', 'RECITE-32', 'SEARCH-4', 'PREM-1', 'READ-2', 'ONDEV-3', 'ONDEV-4', 'ONDEV-6', 'SET-5'],
     routes: ['QuranReader', 'ActiveRevision', 'Settings'],
     text: lines(
-      '- Who has it: an iPhone, or Android from version 1.0.5, with the Madani 1405 mushaf (Settings → Mushaf and Recite → “Mushaf”): the reader’s bar and a session’s have a mic and an eye in place of the record button. It needs the internet: Revisely’s server checks the recitation; nobody listens.',
+      '- Who has it: an iPhone, or Android from version 1.0.5, with the Madani 1405 mushaf (Settings → Mushaf and Recite → “Mushaf”): the reader’s bar and a session’s have a mic and an eye in place of the record button. Takes are checked on the phone once Settings → Downloads and storage → “Recite on the phone” has downloaded, else on the server; nobody listens.',
       '- The mic: tap it to start a take. Hold it for “Record” (“Just record your recitation”), “Recite” (“The page follows you”) with the “Mark mistakes” switch under it (on from the start), and “Test me”. Recite follows them on the page; Mark mistakes marks wrong, skipped and added words and haraka and letter slips as they recite (tajweed isn’t marked yet).',
       '- Premium early access: Mark mistakes and Test me are Premium, free for everyone who signs up during early access (no end date yet); every account that got it then keeps it for life once Premium is paid. Settings → your name → “Premium” says so; an account without it gets it from “Get Premium” in Mark mistakes’ intro. Not a trial: nothing is charged and there are no prices.',
       '- A take starts anywhere: “Listening…” until it finds where they are (the page, then the whole Qur’an); then a grey band and a grey box on the word follow them, and the page turns. Never found: nothing is marked. In the bar: “Pause”, “Resume”, Stop (then “Checking…”) and ✕; a tap on the page hides the controls.',
       '- Marks are highlights behind the word: red for a wrong, skipped or extra word; amber for a haraka or letter slip, and for “Not clear” (not heard clearly; never counted); the first amber mark says so once in the bar. Restarting an ayah is never marked. Tap one: “Expected” and what was heard, “Not a mistake”, “Hear it”, “Your recitation” (their voice) and “Similar phrases”.',
       '- After Stop, “Your recitation”: the score by the page, each mark (a tap shows it), a row when they went on with a similar ayah ("You continued with «…» in Luqman (31:6), a similar ayah"), “Recite the mistakes again” (one take over just that stretch, then "Before: …"), “Ask Revo about this take”, “Recite again” and “Done”.',
+      '- At Stop the phone checks again a mark it held back while they recited; it goes in the summary only if it passes.',
       '- The eye (“Hide the page”) covers the ayahs, not surah names or the basmala; words appear as recited. ‹ (“Show the next word”) and ‹‹ (“Show the whole ayah”) peek (grey, never counted). Another word said turns the next one’s cover red: a hint, never a mark.',
       '- “Test me”: five random places in what they’ve memorized (“Everything you’ve memorized” or one juz), each hidden but for an ayah’s first two words; then "4 of 5 continued cleanly" and “Test me again”. With nothing memorized: “Mark what you’ve memorized first”. In the reader only.',
       '- In a session a take never marks a page revised (only swiping off it or “Pages” does). A voice search that finds one place opens the reader at the ayah, highlighted, nothing listening; Back returns to the search.',
       '- Not yet: Recite with the Madani 1441 print or offline, tajweed marks, a teacher hearing the takes.',
+      '- Settings → About → “Licences”: the recitation model’s licence (Quran Muaalem License).',
     ),
   },
   {
@@ -439,6 +441,14 @@ export const NEW_GUIDE_SECTIONS: readonly GuideSection[] = [
     text: lines(
       '- Settings → Appearance → “Ramadan theme”: Auto (two weeks before to three days after Eid), On or Off. Decoration only, never on a page, session or take.',
       '- Insights: Ramadan row and page; the end card says the day. Khatmah by Eid: pages left ÷ days left; openPage at the first page not yet.',
+    ),
+  },
+  {
+    title: 'The app in Arabic',
+    covers: ['LANG-6'],
+    routes: ['Settings'],
+    text: lines(
+      '- Settings → Appearance → “Language”: “Phone’s language”, English or العربية (Arabic). It restarts Revisely (“Restart” or “Not now”). In Arabic, Revo answers in Arabic too. Untranslated text shows in English. In Arabic the mushaf turns as a printed one does.',
     ),
   },
   {
@@ -572,6 +582,16 @@ export const NEW_GUIDE_SECTIONS: readonly GuideSection[] = [
       '- “Test me” here is one spot test: a random verse, the page hidden but for it. How far, where from and “Show progress” are in Settings → Mushaf and Recite → Spot tests; it finishes a surah ending near. Its bar says “Starting…” then “Listening…” until it finds them, then the test’s length. It ends with “Hasbuk”, or “Stopped early”.',
     ),
   },
+  {
+    // 1.0.5's native batch (Majd, Dec 15 2026: the photo picker and the speech module reach the store app).
+    title: 'Revo’s mic and the account picture',
+    covers: ['ACCOUNT-8'],
+    routes: ['Settings'],
+    text: lines(
+      '- Revo’s mic (field empty): tap and speak; the words appear as heard, in the app’s language (Arabic or English). A pause or Stop ends it; nothing is sent until send. Refused: allow speech recognition in the phone’s Settings → Revisely.',
+      '- Tap the picture on Account: “Choose a photo”, “Take a photo”, “Use your Google photo” (a Google account’s), or “Remove photo” (the first letter). Only the account sees it.',
+    ),
+  },
 ];
 
 export const DEV_GUIDE_SECTIONS: readonly GuideSection[] = [
@@ -579,18 +599,15 @@ export const DEV_GUIDE_SECTIONS: readonly GuideSection[] = [
     // Mistake detection reached the store app with 1.0.5 (its lines are in GUIDE_SECTIONS). Strict stays Revisely Dev's
     // until it has a release of its own (Majd, Nov 17 2026).
     title: 'Only in Revisely Dev',
-    covers: ['RECITE-50', 'LANG-2', 'LANG-3', 'LANG-4', 'REVO-50', 'RECITE-26', 'RECITE-39', 'RECITE-51', 'RECITE-52', 'SET-5', 'ONBOARD-5'],
+    covers: ['RECITE-50', 'REVO-50', 'RECITE-26', 'RECITE-39', 'RECITE-51', 'RECITE-52', 'ONBOARD-5'],
     routes: ['Settings'],
     text: lines(
       '- Settings → Testing → “Preview onboarding”: the first setup on a blank account, saving nothing.',
-      '- Revo’s mic (field empty): tap and speak; the words appear as heard, in the app’s language (Arabic or English). A pause or Stop ends it; nothing is sent until send.',
       '- What’s running: a take’s first seconds say where it runs and how many fixes are on (“Listening on the phone · … fixes on”); a tap lists them with the day each arrived. Settings → Testing → On-device model opens with “What’s on in this build”: the app update, the engine and pack in use, and each fix.',
       '- Settings → Testing → “Show each word as you reach it” (off unless turned on): with the page hidden, the word they’re on shows at once, not once the next word starts. Long words may show before they finish them.',
       '- Settings → Mushaf and Recite → “Help improve mistake detection” (on by default) keeps each take and its result to train it; software checks them, nobody listens. Every account that recites has it. Settings → Testing → “Premium” turns Premium off to see Mark mistakes locked.',
-      '- Settings → About → “Licences”: the recitation model’s licence (Quran Muaalem License).',
       '- Settings → Testing → “Mistake detection model”: the model the checker runs.',
       '- Settings → Testing → “Grade Recite’s marks” (on): after a take, “Right” or “Wrong” on each mark (summary, card), and a tap on an unmarked word notes a missed one. Labels for the checker only; no mark or score changes.',
-      '- Settings → Appearance → “Language”: “Phone’s language”, English or العربية (Arabic). It restarts Revisely (“Restart” or “Not now”). In Arabic, Revo answers in Arabic too. Untranslated text shows in English. In Arabic the mushaf turns as a printed one does.',
     ),
   },
   {
@@ -605,32 +622,15 @@ export const DEV_GUIDE_SECTIONS: readonly GuideSection[] = [
     ),
   },
   {
-    // Nov 23 2026: the model and tables on the phone, ahead of Recite running there (Majd: "get the model on phone").
-    title: 'Recite on the phone (Settings → Downloads and storage)',
-    covers: ['ONDEV-2', 'ONDEV-3'],
-    routes: ['Settings'],
-    text: lines(
-      '- Settings → Downloads and storage → “Recite on the phone” downloads what lets Recite check on the phone (about 90 MB), encrypted and out of backups. Takes are checked with it once it is on the phone.',
-      '- It starts when they open the reader, on Wi-Fi unless “Download over mobile data” is on. Its menu has Download now and Remove. Some accounts don’t have it yet; when it isn’t available the row says why, and Download now shows only if trying again can help.',
-    ),
-  },
-  {
     // Nov 23 2026: one pipeline in two places (on-device-plan.md §12). Dec 6 2026: the phone with nothing set, and no
     // setting for it (Majd: "shouldn't the default now just be the on the phone model since that's what we're gonna release").
     title: 'Where Recite checks a take',
-    covers: ['ONDEV-4', 'ONDEV-5', 'ONDEV-6'],
+    covers: ['ONDEV-5'],
     routes: ['Settings'],
     text: lines(
-      '- Takes are checked on the phone; no setting chooses where (“Recite runs on” is gone from Settings → Testing).',
       '- A take the phone can’t check goes to the server, and its summary says why, e.g. “Checked on the server: the model is still downloading to this phone.” (It downloads when the reader opens, on Wi-Fi.)',
       '- Testing → “Check again at Stop” (off at first; only when the phone’s model has it): a mark held back while reciting stays out of the summary unless it passes a second check at Stop. What shows while reciting is the same either way.',
     ),
-  },
-  {
-    title: 'The account picture',
-    covers: ['ACCOUNT-8'],
-    routes: ['Settings'],
-    text: lines('- Tap the picture on Account: “Choose a photo”, “Take a photo”, “Use your Google photo” (a Google account’s), or the first letter.'),
   },
 ];
 
@@ -658,12 +658,16 @@ export const GUIDE_INTERNAL: Readonly<Record<string, string>> = {
   'NEW-4': 'timing: what waits for the walkthrough to end; nothing for Revo to explain',
   'ONBOARD-2': 'server: the server repairs a sign-up stopped half way; nothing to do',
   'LANG-1': 'layout: the layout follows the app’s language, not the phone’s; nothing for Revo to explain',
+  'LANG-2': 'layout: in Arabic the mushaf still turns as a printed one, its pages never mirrored; nothing for Revo to explain',
+  'LANG-3': 'layout: in Arabic a screen’s words start at the right, and words that aren’t the app’s own by their first letter; nothing for Revo to explain',
+  'LANG-4': 'layout: in Arabic a comma, not a dot, stands beside a number; nothing for Revo to explain',
   'LANG-5': 'layout: Arabic words that aren’t the app’s own (a note, an answer) start at the right in the English app too; nothing for Revo to explain',
   'SHEET-1': 'layout: one sheet at a time, so the screen under them always takes taps again; nothing for Revo to explain',
   'SCHED-9': 'layout: Edit schedule’s days and the sections’ rows rest where they are laid out, whatever becomes of an animation; nothing for Revo to explain',
   'SHEET-3': 'layout: the prayer sheet and Jump to fit every phone and text size; nothing for Revo to explain',
   'SHEET-2': 'layout: a sheet with the keyboard up fits under the status bar, so its Cancel and Add stay on screen; nothing for Revo to explain',
   'SHEET-4': 'layout: a list under a search box takes the first tap with the keyboard up, and its sheet sits above the keyboard; nothing for Revo to explain',
+  'ONDEV-2': 'server: how Recite’s download reaches a phone (sealed, through the server, its key only that phone can open); what a user sees of it is in Recite’s section',
   'SET-6': 'layout: Settings’ rows at every text size, and a switch level with its icon; nothing for Revo to explain',
   'SET-8': 'layout: Mushaf and Recite’s rows, icons and pills; what they do is in Recite’s section',
   'TEXT-1': 'layout: at large text a value goes under its name and neither is cut (Audio Options, Edit schedule, Calculation, a day, All activity, Last revised); nothing for Revo to explain',

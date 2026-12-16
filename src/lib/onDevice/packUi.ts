@@ -1,4 +1,4 @@
-// What Settings → Downloads and storage says about Recite's pack (Revisely Dev; ONDEV-3).
+// What Settings → Downloads and storage says about Recite's pack (ONDEV-3; the store app once on-device Recite is released).
 
 import { useEffect, useSyncExternalStore } from 'react';
 import { Alert } from 'react-native';
@@ -7,12 +7,12 @@ import { formatNumber, t } from '../../i18n';
 import { getMushafStatus } from '../mushafOffline';
 import { formatMegabytes } from '../mushafOfflineUi';
 import { networkState, onUnmeteredNetwork } from '../networkState';
-import { benchEngine } from './benchRun';
+import { engineModule } from './nativeModule';
 import { checkForNewPack, downloadPackNow, getPackStatus, onPackStatus, preparePack, removePack, type PackRefusal, type PackStatus } from './packRun';
 
-/** This build carries the native module (older Revisely Dev builds and the store app don't). */
+/** This build carries the native module and may use it (release/onDeviceRecite). */
 export function packRowShown(): boolean {
-  return benchEngine() != null;
+  return engineModule() != null;
 }
 
 export function usePackStatus(): PackStatus {

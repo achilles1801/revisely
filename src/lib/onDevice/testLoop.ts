@@ -1,5 +1,5 @@
 // The on-device bench on Firebase Test Lab's phones (Revisely Dev, Android; BEHAVIOUR.md ONDEV-1). Test Lab launches
-// the app with its game-loop intent (plugins/withDevModules adds the filter) and pushes the bench's files as the app's
+// the app with its game-loop intent (plugins/withTestLoop adds the filter) and pushes the bench's files as the app's
 // OBB, a zip with its own bench.json (a `testLab` section: the runs, windows each, a long run). Nobody signs in on
 // those phones, so nothing is downloaded and nothing is sent: the files are checked by SHA-256, each run goes as on
 // the bench screen, and the record (the same as onDeviceBench's) is written to the game loop's results file after

@@ -643,9 +643,9 @@ current basic sounds". October 2026's version was removed for the voices it offe
   badge and "New badge · <name>" under the bar. Badges an account had before this phone first read it aren't new.
 - **ACCOUNT-7.** Home's Today post shows the account's picture in its mark's place, with Premium's ring
   when it has Premium and the latest badge at its lower corner; a tap on the picture opens Settings → Account.
-- **ACCOUNT-8.** (Revisely Dev.) The account's picture is its sign-in photo (Google's), or the first letter of its name
-  when there is none. A tap on the picture on Account opens Picture: "Choose a photo" and "Take a photo" (where the phone
-  has Revisely Dev's photo picker), "Use your Google photo" (a Google account whose picture is another) and "Remove
+- **ACCOUNT-8.** The account's picture is its sign-in photo (Google's), or the first letter of its name
+  when there is none. A tap on the picture on Account opens Picture: "Choose a photo" and "Take a photo" (where the
+  build has the photo picker: from 1.0.5, and Revisely Dev), "Use your Google photo" (a Google account whose picture is another) and "Remove
   photo" (back to the first letter). A photo chosen is cropped square, kept in the account's own folder, which only the
   account can open, and shown on Account, Settings' first row and Home at once; the picture it replaces, if it was one
   of these, is deleted. A change that fails says so and leaves the picture as it was.
@@ -744,7 +744,7 @@ current basic sounds". October 2026's version was removed for the voices it offe
 - **SET-7.** A screen's title is whole when the bar has room for it: with only the back arrow in the bar, its sides take the
   arrow's width and no more, and the title stays centred. (Majd, Nov 29 2026, board 12 of the redesign audit: build. On an
   SE the bar read "Downloads and stor…" beside 84 empty points.)
-- **SET-5.** (Revisely Dev until on-device Recite ships) Settings → About → Licences opens the Quran Muaalem License in
+- **SET-5.** (Everyone from 1.0.5, with on-device Recite; Revisely Dev's before) Settings → About → Licences opens the Quran Muaalem License in
   full, word for word, with no network: Revisely's recitation model is derived from Quran Muaalem's, and a copy of the
   model on the phone must carry the licence ("Every distribution of the Work or Derivative Works must reproduce this
   License in full", section 2.4). One quiet row and the licence's own text, nothing else (Majd, Nov 23 2026: "super
@@ -2961,11 +2961,11 @@ Revo is the in-app assistant (it supersedes the Ask coach, whose rules above sti
   it went. Lists leave the same room at their end on either side.
 - **REVO-42.** Nothing in Revo's field is a control that does nothing (two testers, Nov 25 2026: "Mic burton doesn't
   work", "Mic isnt working": the old mic only put the cursor in the field). Where the build has the speech module
-  (Revisely Dev, from its next native build; Majd, Nov 25 2026: "yes i want it"), an empty field ends in a mic: a tap
+  (from 1.0.5, and Revisely Dev; Majd, Nov 25 2026: "yes i want it"), an empty field ends in a mic: a tap
   asks for the microphone and speech recognition the first time, then the words appear in the field as they're heard,
   after anything already typed, in Arabic when the app is in Arabic and English otherwise. A pause ends it, and so does
   the stop button that takes the mic's place; nothing is sent until send. Refused, the field says to allow speech
-  recognition in Settings. Without the module (the store app until that native release) there is no mic: the field
+  recognition in Settings. Without the module (a build before 1.0.5) there is no mic: the field
   ends in send, grey until there is a question, and the keyboard's own mic key dictates.
 
 - **REVO-43.** Revo helps make or change the schedule, and never changes it itself (Majd, Nov 25 2026:
@@ -3753,14 +3753,14 @@ by hand, carried pages, the Fajr boundary, every zone, Arabic) and checks these 
   E2E builds. (Until Nov 2026 an Android phone set to an RTL language mirrored the English app: rows,
   the tab swipe, the verse highlights and the mushaf's page order, and until Nov 22 2026 its first
   launch still did; `src/i18n/direction.ts`.)
-- **LANG-2.** (Revisely Dev) In Arabic (right to left), the mushaf still reads like a printed one: page 1 on the
+- **LANG-2.** In Arabic (right to left), the mushaf still reads like a printed one: page 1 on the
   right, the next page coming from the left (a swipe from left to right turns forward), the same as in English. A
   page is never mirrored: its image, verse highlights, a hidden page's covers and Recite's marks stay on their words,
   and a swipe credits the page it left (SESS-1). A held verse's menu opens beside the verse. The reader's page slider runs
   from page 1 at the right, as in English, and a drag moves the way it shows. (Until Nov 21 2026 the pager was pinned
   left to right while React Native's list measured from the right, and the page came out black. Until Dec 2 2026 the
   slider was drawn mirrored, page 1 at the left, while a drag still read it from the right.)
-- **LANG-3.** (Revisely Dev) In Arabic a screen's words start at the right, as its rows do, unless they are centred: the
+- **LANG-3.** In Arabic a screen's words start at the right, as its rows do, unless they are centred: the
   prayer alert's sheet, Athan voice, Prayer notifications, Calculation, the schedule's editor, the Memorized sheets and their
   picker, Note's and Revised elsewhere's, and Revo's Memory, History and first page, and from December 2026 every screen.
   Words that aren't the app's own start where their own language does, by their first letter, Arabic at the right and
@@ -3773,7 +3773,7 @@ by hand, carried pages, the Fajr boundary, every zone, Arabic) and checks these 
   right, the mirror of English's, and fades to nothing at both its sides on every phone, as Home's does. English is as it
   was. (Until Nov 30 2026 those rows were mirrored with their words at the left, and on a phone wider than 420 points the
   glow stopped in a hard edge.)
-- **LANG-4.** (Revisely Dev) In Arabic no dot stands between a word and a number: a comma does ("بعد، ٤ أيام"). An Arabic-Indic zero
+- **LANG-4.** In Arabic no dot stands between a word and a number: a comma does ("بعد، ٤ أيام"). An Arabic-Indic zero
   is a dot (٠) and digits read left to right, so "· ٤" read as ٤٠, 40 days for 4. Where two things stand on a line ("20 pages · 25
   min"), code asks `between()` (src/i18n) and the Arabic strings write the comma; a dot between two words stays. English is as it
   was. (Seen on Nov 30 2026 in Home's "4 days in a row", a day's card and its header. Coverage's, Gaps' and Last revised's lines
@@ -3782,6 +3782,10 @@ by hand, carried pages, the Fajr boundary, every zone, Arabic) and checks these 
   note, Revo's answers and what was asked, a chat's title, a fact Revo keeps, a tafsir, a meaning. English words, and words
   with no letters, are where they always were. (Until December 2026 an iPhone put Arabic words in the English app at the left,
   as the app's language.)
+- **LANG-6.** The app comes in English and Arabic. It shows the phone's language when it has it (a phone set to
+  Arabic in any region opens in Arabic), else English. Settings → Appearance → Language picks English, Arabic or the
+  phone's, kept on the phone, and restarts the app into it. Tests and E2E builds are always English and never show
+  the choice. (Until 1.0.5 the store app offered English alone, and only Revisely Dev had Arabic.)
 
 ## The Ramadan theme
 
@@ -3865,9 +3869,9 @@ by hand, carried pages, the Fajr boundary, every zone, Arabic) and checks these 
   - Asked for a khatmah by Eid, it divides the pages left by the days to Eid and offers to open the Qur'an at that
     first page.
 
-## Recite on the phone (Revisely Dev)
+## Recite on the phone (the store app from 1.0.5; the bench Revisely Dev's)
 
-- **ONDEV-1.** Settings → Testing → On-device model times Recite's model on this phone, the first step to checking
+- **ONDEV-1.** (Revisely Dev) Settings → Testing → On-device model times Recite's model on this phone, the first step to checking
   recitation on the phone instead of the server (Majd, Nov 23 2026). Under the phone's name it says which Recite engine
   this build carries: its version, "stub (server path)" for a build without the private engine, or that its self-test
   failed. With Recite's pack on the phone it opens the engine once, shows the load-time self-check (for each of v7 and v5,
@@ -3896,8 +3900,8 @@ by hand, carried pages, the Fajr boundary, every zone, Arabic) and checks these 
   chip, cores and memory, the build, each run's numbers; never the account or any audio) and can be shared. On Firebase
   Test Lab's Android phones, launched by its game loop, the same runs go with nobody signed in: from the files pushed
   with the test (each checked by SHA-256), the record written to the test's results after every run, and the app
-  closing at the end. No other launch does it. The store app has none of it: the native module is linked into
-  Revisely Dev's builds only.
+  closing at the end. No other launch does it. The store app has none of it: the engine is in both apps from 1.0.5,
+  the bench and Test Lab's runs in Revisely Dev's alone.
 - **ONDEV-4.** A take runs on the phone's engine or on the checker's server, one pipeline in two places with the same
   frames, chosen per take: the account's pin (`entitlements/{uid}.reciteWhere`, which no client can write), else
   `config/app.recite.where` (phone, server or auto), else the phone (Majd, Dec 6 2026: "shouldn't the default now just be
@@ -3920,9 +3924,11 @@ by hand, carried pages, the Fajr boundary, every zone, Arabic) and checks these 
   changed itself: the next take runs one step slower, until a clean check on a later launch. An engine that asks for it
   gets the teacher's second opinion as marks appear: its clips go to the server a few at a time, and each verdict goes
   back to the engine. A clip not answered, for any reason, leaves the phone's mark standing, and offline nothing is sent.
-  At Stop no new clip goes: the take waits at most 1 s for the verdicts already on their way, then ends. Revisely Dev
-  only.
-- **ONDEV-5.** A take checked on the server instead of the phone says so on its summary, under the take, in one plain
+  At Stop no new clip goes: the take waits at most 1 s for the verdicts already on their way, then ends. Revisely Dev,
+  and the store app from 1.0.5 (Majd, Dec 15 2026: "on device recite for 1.0.5 is the way"), through one switch
+  shipped on with the model's licence (SET-5); the store app sends no health line and keeps no test data. With the switch
+  off, the store app's takes all go to the server.
+- **ONDEV-5.** (Revisely Dev) A take checked on the server instead of the phone says so on its summary, under the take, in one plain
   sentence with what kept it off the phone (Majd, Dec 6 2026: "next thing i know it says server and there's no way to rly
   know"): "Checked on the server: the model is still downloading to this phone." The reasons: the model downloading,
   waiting for Wi-Fi, not downloaded yet (or no connection), no room, removed from the phone, couldn't download, still
@@ -3942,12 +3948,14 @@ by hand, carried pages, the Fajr boundary, every zone, Arabic) and checks these 
   app has no row and never sends it.
 
 - **ONDEV-2.** Recite's pack (the model and its tables, sealed) reaches a phone only through the server's `recitePack`:
-  signed in, App Check from the Revisely Dev app, the pack's access claim, at most 6 calls and 3 device keys an account a
-  day. Its key comes wrapped to a key only that phone's Keychain or Keystore holds, so the app's JavaScript never sees
+  signed in, App Check from an app the pack names (Revisely Dev; the store app from 1.0.5), the pack's access claim when it
+  names one, at most 6 calls and 3 device keys an account a day. Its key comes wrapped to a key only that phone's Keychain or Keystore holds, so the app's JavaScript never sees
   it; the parts come only from Cloud Storage or the dev account's R2 bucket, by short-lived signed links (a link to any other
   host is refused). A part counts once its size, its checksum, every sealed chunk and every
-  file inside have checked out; anything else is deleted and fetched again. Production has no pack and refuses.
-- **ONDEV-3.** In Revisely Dev, Settings → Downloads and storage → "Recite on the phone" shows the pack's status and size,
+  file inside have checked out; anything else is deleted and fetched again. Production refuses until on-device Recite's
+  release gives it a pack.
+- **ONDEV-3.** In Revisely Dev, and the store app from 1.0.5 (ONDEV-4's switch), Settings → Downloads and storage →
+  "Recite on the phone" shows the pack's status and size,
   with Download now and Remove from this phone. It starts when a signed-in account opens the reader, in the foreground,
   under the offline mushaf's rules: Wi-Fi unless "Download over mobile data" is on or one Download now allowed it. It
   stays sealed on disk and out of iCloud and Android backups. A pack may carry a third part, the small check's two ears

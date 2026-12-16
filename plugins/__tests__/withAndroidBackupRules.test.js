@@ -8,11 +8,11 @@ const {
 } = require('../withAndroidBackupRules');
 
 describe('withAndroidBackupRules', () => {
-  it('leaves out exactly the offline mushaf, the Arabic text and the translations', () => {
-    expect(EXCLUDED_FOLDERS).toEqual(['mushaf', 'quran-text', 'translations']);
+  it("leaves out exactly the offline mushaf, the Arabic text, the translations and Recite's pack", () => {
+    expect(EXCLUDED_FOLDERS).toEqual(['mushaf', 'quran-text', 'translations', 'recite-pack']);
     for (const xml of [fullBackupContentXml(), dataExtractionRulesXml()]) {
       const excluded = [...xml.matchAll(/<exclude domain="file" path="([^"]+)" \/>/g)].map((m) => m[1]);
-      expect(excluded).toEqual(['mushaf/', 'quran-text/', 'translations/']);
+      expect(excluded).toEqual(['mushaf/', 'quran-text/', 'translations/', 'recite-pack/']);
       expect(xml).not.toMatch(/<include|recordings|sharedpref|database/);
     }
   });

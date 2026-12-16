@@ -8,7 +8,7 @@ OUT=${1:-$(mktemp -d)}
 [ $# -gt 0 ] && shift
 [ -f "$ROOT/functions/lib/recitePack/format.js" ] || (cd "$ROOT/functions" && npx tsc)
 node "$ROOT/functions/scripts/recite-pack-vectors.js" "$OUT/vectors" "$@"
-M=$ROOT/modules-dev/recite-engine
+M=$ROOT/modules/recite-engine
 mkdir -p "$OUT/swift" "$OUT/java"
 cp "$HERE/main.swift" "$OUT/swift/main.swift"
 nice -n 10 swiftc -O -o "$OUT/swift/check" "$OUT/swift/main.swift" "$M/ios/RecitePackReader.swift" "$M/ios/RecitePackKey.swift"

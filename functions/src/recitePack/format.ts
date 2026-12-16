@@ -3,7 +3,7 @@
  *
  * The format is public: what keeps the pack private is its key, which never ships in the app or the repository and
  * reaches a phone only wrapped to that phone's own key (handler.ts). The phone's module reads the same bytes
- * (modules-dev/recite-engine), and functions/scripts/recite-pack-make.js writes them with this file.
+ * (modules/recite-engine), and functions/scripts/recite-pack-make.js writes them with this file.
  *
  * A part holds named blobs, the names recite-core's rc_open takes (recite_core.h: "v7.graph.onnx", "v7.weights.f16",
  * "v7.weights.json", "words.rcwt", "ayahs.bin", … ; "v5.onnx", "strict.bin").

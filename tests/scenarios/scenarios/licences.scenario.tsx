@@ -1,5 +1,5 @@
 // Settings → About → Licences (BEHAVIOUR.md SET-5): the recitation model's licence, the Quran Muaalem License, in full
-// and with no network. Revisely Dev's until on-device Recite ships (lib/release/modelLicense).
+// and with no network. Revisely Dev's first; every app's from 1.0.5, with on-device Recite (lib/release/modelLicense).
 import type { ReactElement } from 'react';
 import { setNow, setZone, ZONES } from '../harness/clock';
 import { newAccount, pagesRange } from '../harness/account';
@@ -73,7 +73,11 @@ async function openAbout(): Promise<{ phone: Phone; app: OpenApp }> {
   return { phone, app };
 }
 
-it('[SET-5] Revisely Dev: About → Licences opens the Quran Muaalem License in full, with no network', async () => {
+it.each([
+  ['Revisely Dev', true],
+  ['the store app (from 1.0.5)', false],
+])('[SET-5] %s: About → Licences opens the Quran Muaalem License in full, with no network', async (_app, dev) => {
+  mockDev.on = dev;
   const { phone, app } = await openAbout();
   try {
     await phone.goOffline();
@@ -86,17 +90,6 @@ it('[SET-5] Revisely Dev: About → Licences opens the Quran Muaalem License in 
     expect(text).toContain('هذا المعلّم القرآني نموذج ذكاء اصطناعي قد يخطئ');
     expect(text).toContain('END OF TERMS AND CONDITIONS');
     expect(text).toContain('SPDX identifier for this License: LicenseRef-QML-1.0');
-  } finally {
-    await app.close();
-  }
-});
-
-it('[SET-5] the store app has no Licences row until on-device Recite ships', async () => {
-  mockDev.on = false;
-  const { app } = await openAbout();
-  try {
-    expect(app.screen.queryByTestId('settings-licences')).toBeNull();
-    expect(app.screen.queryByText('Licences')).toBeNull();
   } finally {
     await app.close();
   }

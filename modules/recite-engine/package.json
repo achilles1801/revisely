@@ -1,0 +1,7 @@
+{
+  "name": "recite-engine",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Recite on the phone, in both apps from 1.0.5: ONNX Runtime, the engine and its pack, and the on-device bench",
+  "main": "index.ts"
+}

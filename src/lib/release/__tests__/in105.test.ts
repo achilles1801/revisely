@@ -13,6 +13,8 @@ describe('IN_105', () => {
     delete process.env.EXPO_PUBLIC_E2E;
     expect((require('../in105') as typeof import('../in105')).IN_105).toBe(true);
     expect((require('../activityOneTab') as typeof import('../activityOneTab')).ACTIVITY_ONE_TAB_RELEASED).toBe(true);
+    expect((require('../onDeviceRecite') as typeof import('../onDeviceRecite')).ON_DEVICE_RECITE_RELEASED).toBe(true);
+    expect((require('../modelLicense') as typeof import('../modelLicense')).MODEL_LICENSE_RELEASED).toBe(true);
     expect(Object.values((require('../devFeatures') as typeof import('../devFeatures')).DEV_AREAS_RELEASED)).not.toContain(false);
   });
 
@@ -21,6 +23,8 @@ describe('IN_105', () => {
     expect((require('../in105') as typeof import('../in105')).IN_105).toBe(false);
     expect((require('../activityOneTab') as typeof import('../activityOneTab')).ACTIVITY_ONE_TAB_RELEASED).toBe(false);
     expect((require('../mistakeDetection') as typeof import('../mistakeDetection')).STRICT_RELEASED).toBe(false);
+    expect((require('../onDeviceRecite') as typeof import('../onDeviceRecite')).ON_DEVICE_RECITE_RELEASED).toBe(false);
+    expect((require('../modelLicense') as typeof import('../modelLicense')).MODEL_LICENSE_RELEASED).toBe(false);
     expect(Object.values((require('../devFeatures') as typeof import('../devFeatures')).DEV_AREAS_RELEASED)).not.toContain(true);
   });
 });

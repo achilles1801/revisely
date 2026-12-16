@@ -1,6 +1,6 @@
 // The account's picture (ACCOUNT-8; Majd, Nov 26 2026: "im guessing they can upload any pfp?"): a photo chosen from the
-// library or taken with the camera (Revisely Dev's image picker, modules-dev/expo-image-picker, once its native build is
-// on the phone), the photo Google sign-in gives, or none (the first letter). It is the account's own: the file sits in
+// library or taken with the camera (the image picker, modules/expo-image-picker, in builds from 1.0.5 and Revisely Dev's
+// own), the photo Google sign-in gives, or none (the first letter). It is the account's own: the file sits in
 // Storage under users/<uid>/profile/ (storage.rules: the account alone reads and writes it; deleting the account removes
 // it), and its link is the sign-in profile's photo (Firebase Auth), which only the account reads.
 import { useSyncExternalStore } from 'react';
@@ -9,11 +9,10 @@ import { getAuth, updateProfile, type User as FirebaseUser } from 'firebase/auth
 import { createUploadTask, FileSystemSessionType, FileSystemUploadType } from 'expo-file-system/legacy';
 import { File } from 'expo-file-system';
 import { authHeaders, bucketName, CloudError, objectUrl, uploadUrl } from './recordingCloud';
-import { isDevVariant } from './variant';
 import { logger } from './logger';
 import { usePhotoOnPhone } from './photoOnPhone';
 
-// ------------------------------------------------------------------ the picker (Revisely Dev's native module)
+// ------------------------------------------------------------------ the picker (native, from 1.0.5)
 
 interface PickedAsset {
   uri: string;
@@ -32,9 +31,9 @@ interface PickerModule {
 
 let picker: PickerModule | null | undefined;
 
-/** The image picker, when this binary has it (Revisely Dev with the native batch); null otherwise. */
+/** The image picker, when this binary has it (from 1.0.5); null in older binaries. */
 function imagePicker(): PickerModule | null {
-  if (picker === undefined) picker = isDevVariant() ? requireOptionalNativeModule<PickerModule>('ExponentImagePicker') : null;
+  if (picker === undefined) picker = requireOptionalNativeModule<PickerModule>('ExponentImagePicker');
   return picker;
 }
 
