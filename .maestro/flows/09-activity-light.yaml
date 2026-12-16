@@ -1,7 +1,8 @@
 # Activity's screens in light, for the visual check against the mocks (gap audit). Its screenshots are
 # the run's artifacts; scripts/verify/activity-boards.py puts them beside the mocks.
-# Rules (BEHAVIOUR.md): ACT-12 at the end (a tester's tab bar is Home and Read; Weak spots' "See all"
-# opens Pages by strength, subflows/tabs-merge-screens.yaml). The rest looks; it doesn't test the rules.
+# Rules (BEHAVIOUR.md): ACT-12 and ACT-35 at the end (the tab bar is Home, Activity and Read; Weak spots' page ends in
+# "See all", which opens Pages by strength; no Weak spots row without Smart Tracking: subflows/tabs-merge-screens.yaml).
+# The rest looks; it doesn't test the rules.
 appId: com.revisionbuddy.app
 ---
 - runFlow:
@@ -25,7 +26,7 @@ appId: com.revisionbuddy.app
     file: ../subflows/tabs-merge-screens.yaml
     env:
       THEME: light
-# Edit sections (ACT-29): the insights editor and the tab without what it hid. Last: the layout stays on the phone.
+# Edit sections (ACT-29): the editor and the tab without what it hid. Last: the layout stays on the phone.
 - runFlow:
     file: ../subflows/activity-sections-insights.yaml
     env:

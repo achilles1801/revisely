@@ -45,8 +45,10 @@ appId: com.revisionbuddy.app
     file: ../subflows/shot.yaml
     env:
       NAME: h2-help-sheet
-# Closed (a tap on the backdrop), the ? stays.
-- runFlow: ../subflows/close-sheet.yaml
+# Closed (its Done), the ? stays. Not a tap on the backdrop: on 1.0.5's Home the top of the screen is the greeting, and a
+# tap that reached Home as the sheet went opened the reader (iOS, run 49543148859: Al-Hijr's page, no ? to find).
+- tapOn:
+    id: help-done
 - extendedWaitUntil:
     notVisible:
       id: help-sheet-home

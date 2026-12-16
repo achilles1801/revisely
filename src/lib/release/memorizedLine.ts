@@ -6,9 +6,8 @@
 // main guide saying the line instead of "Rest of … to go". Until then the store app's entry is as it was.
 
 import { isDevVariant } from '../variant';
-import { IN_105 } from './in105';
 
-export const MEMORIZED_LINE_RELEASED = IN_105;
+export const MEMORIZED_LINE_RELEASED = true;
 
 let forTests: boolean | undefined;
 

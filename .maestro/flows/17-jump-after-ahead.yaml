@@ -95,7 +95,12 @@ appId: com.revisionbuddy.app
       id: update-ready-sheet
     timeout: 10000
 
-# SHEET-1: Home takes taps.
+# SHEET-1: Home takes taps. Jump to's "Today now starts at Juz 1" goes by itself first: a Later tapped quickly leaves it
+# over Home, and the shot caught it (iOS, Dec 16 2026).
+- extendedWaitUntil:
+    notVisible:
+      id: undo-toast
+    timeout: 15000
 - runFlow:
     file: ../subflows/shot.yaml
     env:

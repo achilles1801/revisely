@@ -116,13 +116,21 @@ appId: com.revisionbuddy.app
     env:
       NAME: 25-beginner-all-${THEME}
 # Al-Mulk to the sheet's middle first: a row under its pinned foot counts as visible to Maestro, and a tap there would
-# land on Done.
+# land on Done. A swipe can carry the list past it to the end (Android, dark, run 49618413538: 106 to 114 on screen,
+# Al-Mulk never seen), so back up to it if so.
 - scrollUntilVisible:
     element:
       id: surah-67-check
     direction: DOWN
     centerElement: true
     timeout: 120000
+    optional: true
+- scrollUntilVisible:
+    element:
+      id: surah-67-check
+    direction: UP
+    centerElement: true
+    timeout: 60000
 - runFlow:
     file: tick-line.yaml
     env:

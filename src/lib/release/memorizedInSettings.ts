@@ -9,9 +9,8 @@
 // Memorization's page.
 
 import { isDevVariant } from '../variant';
-import { IN_105 } from './in105';
 
-export const MEMORIZED_IN_SETTINGS_RELEASED = IN_105;
+export const MEMORIZED_IN_SETTINGS_RELEASED = true;
 
 let forTests: boolean | undefined;
 

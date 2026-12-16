@@ -63,10 +63,11 @@ appId: com.revisionbuddy.app
 # The first suggestion is about them, by surah.
 - assertVisible:
     id: "revo-chip-Plan Al-Hashr to Al-Mumtahanah"
-# By id: on iOS a chip's accessibility label ("Ask: How was my week?") stands for its text. The id
-# is a pattern (Maestro reads it as one), so not its "?".
+# From 1.0.5 (Revo's questions about the Qur'an, REVO-43 to REVO-49) the other is about the tafsir of where they are.
+# By id: on iOS a chip's accessibility label ("Ask: What does the tafsir say?") stands for its text. The id is a pattern
+# (Maestro reads it as one), so not its "?".
 - assertVisible:
-    id: "revo-chip-How was my week.*"
+    id: "revo-chip-What does the tafsir say.*"
 - runFlow:
     file: ../subflows/shot.yaml
     env:

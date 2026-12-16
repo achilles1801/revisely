@@ -2,10 +2,10 @@
 # undone (the memorization flow approved Nov 7 2026). In the reader, the timer and a recording run
 # together; End stops both and one note says what was saved ("Saved to today: Al-Mulk, ayahs 1–12,
 # 1 min · View"), with no "Recording saved" of its own. The Day (through Activity): the sitting, named
-# by its ayahs, offers Add to memorized. The sheet opens on its ayahs; To moved back a few ayahs, Add shows
-# them at once ("Memorized, 8 ayahs", what finishes the page), and they come off again (Undo on
+# by its ayahs, offers Add to memorized. The sheet opens on its page (MEM-8); part of it chosen on the page, Add shows
+# them at once ("Memorized, 6 ayahs", where on the page), and they come off again (Undo on
 # Android, the Memorized menu's Delete on iOS: see the end).
-# Rules (BEHAVIOUR.md): REC-1, REC-2, MEM-1, MEM-3, MEM-5, ACT-6, ACT-7
+# Rules (BEHAVIOUR.md): REC-1, REC-2, MEM-1, MEM-3, MEM-5, MEM-8, ACT-6, ACT-7
 # The account: onboarded (Juz 30 and Al-Fatihah memorized, so Al-Mulk's first page, 562, is not), and
 # not a tester: sittings and the Day's blocks are every account's since the November 2026 release
 # (sittingsEnabled, activityBlocksEnabled).
@@ -183,7 +183,7 @@ appId: com.revisionbuddy.app
     env:
       NAME: 13-day-sitting
 
-# Add to memorized: the sheet opens on the Ayahs tab, on the sitting's ayahs (all 12).
+# Add to memorized: the sheet opens on the page (MEM-8), on what the sitting held (MEM-5): Al-Mulk's 1st page.
 - tapOn:
     id: activity-add-memorized-.*
 - extendedWaitUntil:
@@ -192,39 +192,59 @@ appId: com.revisionbuddy.app
     timeout: 10000
 - waitForAnimationToEnd
 - assertVisible:
-    id: add-memorized-ayahs
-    text: "Al.Mulk.1.12 · 12 ayahs"
+    id: add-memorized-name
+    text: "Al.Mulk, 1st.page"
 # Already on the sitting's ayahs: no "From your reading" offering them again.
 - assertNotVisible:
     id: add-memorized-from-reading
-# To, a few ayahs back: its wheels, then the ayah wheel flicked down (it moves to earlier ayahs). The
-# wheel is one adjustable element on iOS, so it is moved by a swipe, not a tap on a row; again if a
-# flick didn't take.
-- tapOn:
-    id: add-memorized-to-ayah
+# Part of it: Change opens the picker (its own sheet), at first to the end of the page the sitting held (12 ayahs). A tap
+# on ayah 6 is the ayah reached, so the choice runs from the page's first ayah to there. An E2E build has no page images,
+# so the picker lists each ayah's first words (MEM-8: a page not on the phone); on a page, a tap halfway down. Done: the
+# sheet names part of the page.
+- runFlow:
+    file: ../subflows/tap-to-open.yaml
+    env:
+      ID: add-memorized-change
+      OPENS: "memorized-picker-list|memorized-picker-page"
 - extendedWaitUntil:
     visible:
-      id: add-memorized-to-ayah-picker-ayah
-    timeout: 5000
-- repeat:
-    while:
+      id: memorized-picker-headline
+      text: ".*12 ayahs"
+    timeout: 10000
+- runFlow:
+    when:
       visible:
-        id: add-memorized-ayahs
-        text: ".* · 12 ayahs"
-    times: 3
+        id: memorized-picker-list
     commands:
-      - swipe:
-          from:
-            id: add-memorized-to-ayah-picker-ayah
-          direction: DOWN
-          duration: 400
-      - waitForAnimationToEnd
-# A long flick can land on ayah 1, which reads "Al-Mulk 1 · 1 ayah" (iOS, run 45137501362, both attempts).
+      - tapOn:
+          id: memorized-picker-ayah-67006
+- runFlow:
+    when:
+      visible:
+        id: memorized-picker-page
+    commands:
+      - tapOn:
+          id: memorized-picker-page
+          point: 35%,55%
+- extendedWaitUntil:
+    notVisible:
+      id: memorized-picker-headline
+      text: ".*12 ayahs"
+    timeout: 5000
+- tapOn:
+    id: memorized-picker-done
+- extendedWaitUntil:
+    notVisible:
+      id: memorized-picker-page
+    timeout: 10000
+- extendedWaitUntil:
+    visible:
+      id: add-memorized-preview-562
+    timeout: 10000
+# The page's name stays; under it, how much and where it stops ("6 ayahs · up to …", by the ayah's first words).
 - assertVisible:
-    id: add-memorized-ayahs
-    text: "Al.Mulk.1(.([2-9]|1[01]))? · ([1-9]|1[01]) ayahs?"
-- assertVisible:
-    id: add-memorized-share
+    id: add-memorized-sub
+    text: "6 ayahs.*"
 - runFlow:
     file: ../subflows/shot.yaml
     env:
@@ -239,13 +259,14 @@ appId: com.revisionbuddy.app
       id: add-memorized-sheet
     timeout: 10000
 
-# At once (MEM-1, MEM-5): the Day counts ayahs (part of a page) and says what finishes the page.
+# At once (MEM-1, MEM-5): the Day counts ayahs (part of a page), and its one line says where on the page and how much
+# (from 1.0.5 the line is the chip: "Al-Mulk, 1st page · start · 6 ayahs").
 - extendedWaitUntil:
-    visible: "Memorized, ([1-9]|1[01]) ayahs?"
+    visible: "Memorized, 6 ayahs"
     timeout: 10000
 - assertVisible:
-    id: activity-finishes-page
-    text: "Rest of Al.Mulk.* to go"
+    id: activity-memorized-chip-562
+    text: "Al.Mulk, 1st.page · start · 6 ayahs"
 - takeScreenshot: 13-day-memorized
 
 # Taken off again (MEM-3): the ayahs come off; the Day has nothing memorized and offers the page.

@@ -7,9 +7,8 @@
 // (lib/release/memorizing), stands under it as HOME-11 says.
 
 import { isDevVariant } from '../variant';
-import { IN_105 } from './in105';
 
-export const RING_OPENS_RELEASED = IN_105;
+export const RING_OPENS_RELEASED = true;
 
 let forTests: boolean | undefined;
 

@@ -2357,7 +2357,7 @@ International", "The Clear Quran®") and in `lib/quranenc`.
   the other pages' do (with no room for both, the figure's words go under it, never cut), and "See all pages by strength"
   at the foot. The lighter red is this page's alone: a day, a juz's sheet and Pages by strength keep moderate grey, and
   Recite's amber means a wrong haraka or letter. (Majd, Nov 29 2026, the redesign audit's board 5, "Build it".) Without
-  Smart Tracking it is ACT-12's line, as before.
+  Smart Tracking the list has no row (ACT-35), and an open page has ACT-12's line.
 - **ACT-44.** Recitation's own page starts from its point, "Am I getting better at reciting from memory,
   and what do I still need to fix?" (Majd, Nov 27 2026: "the point of the graph is to illustrate a users trend in making
   mistakes categorized by the type of mistake and also taking into account other metrics that are USEFUL like knowing

@@ -121,12 +121,7 @@ appId: com.revisionbuddy.app
       NAME: rs03-marks
 
 # Stop: the summary; Done, then ✕ closes the take and the player is back.
-- tapOn:
-    id: recite-stop
-- extendedWaitUntil:
-    visible:
-      id: take-summary
-    timeout: 10000
+- runFlow: ../subflows/recite-stop-summary.yaml
 - runFlow:
     file: ../subflows/shot.yaml
     env:

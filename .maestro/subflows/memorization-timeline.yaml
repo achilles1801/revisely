@@ -1,0 +1,59 @@
+# Memorization's page with DATA in it (scripts/seed-memorization.js), as 1.0.5 has it: the timeline (MEM-14). Seeded, a
+# cold start, the page from the one Activity tab's row (ACT-35), then its top and its end (where it starts, or "Show
+# earlier"). Screenshots 28-memorization-<DATA>-<NAME> and 28-memorization-<DATA>-<NAME>-end. From any screen of a
+# signed-in account; run by 28-memorization-chart.yaml.
+#   env DATA: earlier, one, few, ten or many
+#   env NAME: the screenshots' names' last part (light, dark, ar)
+appId: com.revisionbuddy.app
+---
+- runFlow: app-sent.yaml
+- runScript:
+    file: ../scripts/seed-memorization.js
+    env:
+      DATA: ${DATA}
+- runFlow: relaunch.yaml
+- extendedWaitUntil:
+    visible:
+      id: today-post
+    timeout: 30000
+- repeat:
+    while:
+      notVisible:
+        id: activity-sections-list
+    times: 3
+    commands:
+      - tapOn:
+          id: tab-ActivityTab
+      - extendedWaitUntil:
+          visible:
+            id: activity-sections-list
+          timeout: 10000
+          optional: true
+- scrollUntilVisible:
+    element:
+      id: insights-row-memorization
+    direction: DOWN
+    centerElement: true
+    timeout: 30000
+- runFlow:
+    file: tap-to-open.yaml
+    env:
+      ID: insights-row-memorization
+      OPENS: activity-section
+- extendedWaitUntil:
+    visible:
+      id: memorizing-timeline
+    timeout: 15000
+- runFlow:
+    file: shot.yaml
+    env:
+      NAME: 28-memorization-${DATA}-${NAME}
+- scrollUntilVisible:
+    element:
+      id: "memorizing-start|memorizing-show-earlier"
+    direction: DOWN
+    timeout: 30000
+- runFlow:
+    file: shot.yaml
+    env:
+      NAME: 28-memorization-${DATA}-${NAME}-end

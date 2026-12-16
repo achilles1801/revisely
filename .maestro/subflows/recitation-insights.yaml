@@ -1,6 +1,6 @@
-# From Home: Activity → Insights at 30 days, scrolled to the Recitation section (ACT-44, RINS-2). Screenshots <NAME> (its
-# trend and chart), then See all opened (the passages, the similar ayahs and, with Smart Tracking, those rated strong) and
-# <NAME>-end (Your takes, its last line). Stays on Insights.
+# From Home: Activity, Insights at 30 days, then Recitation's page from its row (the one Activity tab, ACT-35; ACT-44,
+# RINS-2). Screenshots <NAME> (its trend and chart), then See all opened (the passages, the similar ayahs and, with Smart
+# Tracking, those rated strong) and <NAME>-end (Your takes, its last line). Stays on Recitation's page.
 #   env NAME
 appId: com.revisionbuddy.app
 ---
@@ -14,27 +14,37 @@ appId: com.revisionbuddy.app
 - tapOn:
     id: tab-ActivityTab
 - waitForAnimationToEnd
-- tapOn:
-    id: pill-insights
-- extendedWaitUntil:
-    visible:
+- scrollUntilVisible:
+    element:
       id: insights-range
-    timeout: 15000
-- tapOn:
-    id: insights-range
-- extendedWaitUntil:
-    visible:
-      id: sheet-action-range-30
-    timeout: 10000
+    direction: DOWN
+    timeout: 20000
+- runFlow:
+    file: tap-to-open.yaml
+    env:
+      ID: insights-range
+      OPENS: sheet-action-range-30
 - tapOn:
     id: sheet-action-range-30
-# The takes are read from the account once the screen asks for them: give the section time to come.
+# The takes are read from the account once the screen asks for them: give the row time to come (a section's row shows
+# once it has something to say).
+- scrollUntilVisible:
+    element:
+      id: insights-row-recitation
+    direction: DOWN
+    centerElement: true
+    timeout: 45000
+- runFlow:
+    file: tap-to-open.yaml
+    env:
+      ID: insights-row-recitation
+      OPENS: activity-section
 - scrollUntilVisible:
     element:
       id: insights-recitation-figure
     direction: DOWN
     centerElement: true
-    timeout: 45000
+    timeout: 30000
 # The trend, and the chart under it (the page's one range is the header's: no pills of the chart's own).
 - scrollUntilVisible:
     element:

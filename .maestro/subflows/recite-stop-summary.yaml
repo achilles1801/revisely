@@ -1,0 +1,26 @@
+# Stop a take and open its summary, as 1.0.5 has it (Recite's extras and Majd's picks, lib/release/devFeatures): Stop
+# leaves the take's result in the bar ("98.5% · 2 mistakes ›", once Check again at Stop has answered) and a tap on it
+# opens the summary. A summary that opens by itself is taken as it is. Ends with the summary on screen; the caller checks
+# what it needs on it.
+appId: com.revisionbuddy.app
+---
+- tapOn:
+    id: recite-stop
+- extendedWaitUntil:
+    visible:
+      id: "recite-result|take-summary"
+    timeout: 20000
+- runFlow:
+    when:
+      notVisible:
+        id: take-summary
+    commands:
+      - runFlow:
+          file: tap-to-open.yaml
+          env:
+            ID: recite-result
+            OPENS: take-summary
+- extendedWaitUntil:
+    visible:
+      id: take-summary
+    timeout: 10000

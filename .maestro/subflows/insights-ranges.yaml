@@ -1,5 +1,6 @@
-# Activity → Insights at each range (30 days, 3 months, All time; ACT-22), the top and then Consistency,
-# for the account seed-history.js made. From Home, back to Home. Screenshots 09-insights-<AGE>-<range>-<THEME>.
+# Activity's Insights at each range (30 days, 3 months, All time; ACT-22), for the account seed-history.js made: the
+# one Activity tab's rows (ACT-35), then Consistency's page at that range. From Home, back to Home.
+# Screenshots 09-insights-<AGE>-<range>-<THEME> (the rows) and 09-insights-<AGE>-<range>-consistency-<THEME>.
 #   env AGE (1-day, 7-days, 1-year), THEME (light, dark)
 appId: com.revisionbuddy.app
 ---
@@ -13,109 +14,25 @@ appId: com.revisionbuddy.app
 - tapOn:
     id: tab-ActivityTab
 - waitForAnimationToEnd
-- tapOn:
-    id: pill-insights
-- extendedWaitUntil:
-    visible:
-      id: insights-range
-    timeout: 15000
-# 30 days
-- tapOn:
-    id: insights-range
-- extendedWaitUntil:
-    visible:
-      id: sheet-action-range-30
-    timeout: 10000
-- tapOn:
-    id: sheet-action-range-30
-- extendedWaitUntil:
-    visible:
-      text: ".*memorized pages? in 30 days.*"
-    timeout: 10000
-- runFlow:
-    file: shot.yaml
-    env:
-      NAME: 09-insights-${AGE}-30-${THEME}
 - scrollUntilVisible:
     element:
-      id: insights-hours
+      id: insights-range
     direction: DOWN
-    centerElement: true
-    timeout: 15000
-    optional: true
+    timeout: 20000
 - runFlow:
-    file: shot.yaml
+    file: insights-range-at.yaml
     env:
-      NAME: 09-insights-${AGE}-30-consistency-${THEME}
-- scrollUntilVisible:
-    element:
-      id: insights-range
-    direction: UP
-    timeout: 15000
-# 3 months
-- tapOn:
-    id: insights-range
-- extendedWaitUntil:
-    visible:
-      id: sheet-action-range-90
-    timeout: 10000
-- tapOn:
-    id: sheet-action-range-90
-- extendedWaitUntil:
-    visible:
-      text: ".*memorized pages? in 3 months.*"
-    timeout: 10000
+      RANGE: "30"
+      LABEL: "Insights for 30 days"
 - runFlow:
-    file: shot.yaml
+    file: insights-range-at.yaml
     env:
-      NAME: 09-insights-${AGE}-90-${THEME}
-- scrollUntilVisible:
-    element:
-      id: insights-hours
-    direction: DOWN
-    centerElement: true
-    timeout: 15000
-    optional: true
-- runFlow:
-    file: shot.yaml
-    env:
-      NAME: 09-insights-${AGE}-90-consistency-${THEME}
-- scrollUntilVisible:
-    element:
-      id: insights-range
-    direction: UP
-    timeout: 15000
+      RANGE: "90"
+      LABEL: "Insights for 3 months"
 # All time: the share until the pages have gone round once, then cycles
-- tapOn:
-    id: insights-range
-- extendedWaitUntil:
-    visible:
-      id: sheet-action-range-all
-    timeout: 10000
-- tapOn:
-    id: sheet-action-range-all
-- extendedWaitUntil:
-    visible:
-      text: ".*memorized pages? since .*"
-    timeout: 10000
 - runFlow:
-    file: shot.yaml
+    file: insights-range-at.yaml
     env:
-      NAME: 09-insights-${AGE}-all-${THEME}
-- scrollUntilVisible:
-    element:
-      id: insights-hours
-    direction: DOWN
-    centerElement: true
-    timeout: 15000
-    optional: true
-- runFlow:
-    file: shot.yaml
-    env:
-      NAME: 09-insights-${AGE}-all-consistency-${THEME}
-- scrollUntilVisible:
-    element:
-      id: insights-range
-    direction: UP
-    timeout: 15000
+      RANGE: all
+      LABEL: "(?i)Insights for all time"
 - runFlow: back-home.yaml

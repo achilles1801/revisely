@@ -75,10 +75,12 @@ appId: com.revisionbuddy.app
     text: "An.Nazi'at, last.page · Juz 30 · .*"
 - tapOn:
     id: session-pages
+# Room for one slow look at the screen: on iOS one took 10.4 s (2.8 s while the sheet came up, 7.6 s in the driver's status
+# bar query), the whole wait, and its answer was from before the sheet's rows (Dec 16 2026; the sheet was up at 3.7 s).
 - extendedWaitUntil:
     visible:
       id: session-pages-toggle-here
-    timeout: 10000
+    timeout: 25000
 - runFlow:
     file: ../subflows/shot.yaml
     env:
