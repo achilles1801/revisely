@@ -290,7 +290,12 @@ export function Sheet({
     return () => clearTimeout(timer);
   }, [dismissing, finish, testID]);
 
-  const translateY = progress.interpolate({ inputRange: [0, 1], outputRange: [height * 0.6, 0] });
+  // One node for the sheet's whole life, never one per render (SHEET-2). React Native gives the view a new animated-props
+  // node whenever an animated value in its style is a new one, and a node attached as the native slide ends never hears
+  // that it ended: the view keeps the start of the slide. The keyboard re-renders the sheet just then (its height, above),
+  // so the Note sheet's second opening stayed 0.6 of the screen down, under the keys, with the backdrop dimmed over the
+  // day (#1440's iOS E2E, 05-daily-log, two runs in a row, Dec 16 2026).
+  const translateY = useMemo(() => progress.interpolate({ inputRange: [0, 1], outputRange: [height * 0.6, 0] }), [progress, height]);
   const hasHeader = !!(title || left || right);
 
   const sheet = (
