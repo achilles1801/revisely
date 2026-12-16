@@ -30,7 +30,8 @@ const devPhone = (mods: Booted) => {
 
 const shows = (app: OpenApp, testID: string) => app.screen.queryByTestId(testID) != null;
 const text = (app: OpenApp, testID: string) => {
-  const el = app.screen.queryByTestId(testID);
+  // The ring is one button to VoiceOver ("Today: …"): its figure is drawn inside it, hidden from it.
+  const el = app.screen.queryByTestId(testID, { includeHiddenElements: true });
   return el ? flatText(el).replace(/ /g, ' ').replace(/‑/g, '-') : null;
 };
 
@@ -69,7 +70,9 @@ it('[ACT-32] [CARRY-2] [SESS-7] today with yesterday’s leftovers added: Activi
   await app.untilSynced();
 
   // Home's ring: today's pages with the ones added, and what of them is revised (587 and 588 earlier, 585 now).
-  await app.until(() => homeSays(app) != null, 'Home’s ring with its figure');
+  await app.until(() => homeSays(app) != null, 'Home’s ring with its figure', 10_000).catch(() => {
+    throw new Error(`Home’s ring: ${JSON.stringify(['today-ring-count', 'today-ring-label', 'today-title', 'today-detail', 'today-cta'].map((id) => text(app, id)))}`);
+  });
   const onHome = homeSays(app)!;
   expect(onHome).toBe('3 of 5');
 
