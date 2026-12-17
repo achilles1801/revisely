@@ -10,15 +10,22 @@ import { pagerState } from './pager';
 /** The pages every scenario account holds (TOTAL_QURAN_PAGES). */
 const TOTAL_PAGES = 604;
 
-type ModalMock = { default: unknown; refusedModals: () => string[] };
+type ModalMock = { default: unknown; refusedModals: () => string[]; strandedModals: () => string[] };
 
 /**
  * A tap on the screen under the sheets fails while a modal iOS refused is mounted (harness/modal):
  * on a phone its invisible host covers the screen and every touch is lost (SHEET-1). Taps inside a
- * sheet that is showing go to that sheet, as on a phone.
+ * sheet that is showing go to that sheet, as on a phone. A modal iOS left over the screen (dismissed while
+ * it presented another) takes every tap, in a sheet too.
  */
 export function assertTouchable(app: OpenApp, el: unknown, what: string): void {
   const mock = app.mods.require<ModalMock>('react-native/Libraries/Modal/Modal');
+  const left = mock.strandedModals();
+  if (left.length > 0) {
+    throw new Error(
+      `"${what}" got no tap: ${left.join(', ')} was closed while a sheet it held was still up, and iOS left it over the screen, invisible, taking every touch (SHEET-1)`,
+    );
+  }
   const covered = mock.refusedModals();
   if (covered.length === 0) return;
   for (let node = el as { type?: unknown; parent?: unknown } | null; node; node = node.parent as typeof node) {

@@ -9,22 +9,72 @@
 // sheet opened from inside another modal's content (ModalNest) shows over it at once: it is
 // presented by that modal, which iOS allows. Modals that don't wait (useModalHold) still hold a turn
 // while visible, so sheets wait for them; one that can hold sheets wraps its content in ModalNest.
+//
+// A modal that holds one isn't dismissed until that one has gone (useNestHolding). Asked to dismiss a
+// modal that is presenting another, iOS dismisses only the other, and the first stays over the screen,
+// invisible, taking every touch: Voice closed a prayer's sheet and the prayer sheet holding it in one
+// render, React Native dismissed the outer one first, and the Voice screen froze (Majd, Dec 17 2026).
 
 import { createContext, createElement, useCallback, useContext, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 
 const holders = new Set<object>();
 
-/** True inside a modal's content: a sheet opened there is presented by that modal, over it. */
-const ModalNestContext = createContext(false);
+/** The modals up inside one modal's content, and who to tell when that changes. */
+export interface ModalNestHandle {
+  up: Set<object>;
+  listeners: Set<() => void>;
+}
 
-/** Wraps a modal's content, so sheets opened inside it show over it at once. */
-export function ModalNest({ children }: { children?: ReactNode }) {
-  return createElement(ModalNestContext.Provider, { value: true }, children);
+export function createModalNest(): ModalNestHandle {
+  return { up: new Set(), listeners: new Set() };
+}
+
+/** Set inside a modal's content: a sheet opened there is presented by that modal, over it. */
+const ModalNestContext = createContext<ModalNestHandle | null>(null);
+
+/**
+ * Wraps a modal's content, so sheets opened inside it show over it at once. Pass the modal's own `nest` to know
+ * when one is up in it (useNestHolding).
+ */
+export function ModalNest({ nest, children }: { nest?: ModalNestHandle; children?: ReactNode }) {
+  const own = useRef<ModalNestHandle | null>(null);
+  if (!nest && !own.current) own.current = createModalNest();
+  return createElement(ModalNestContext.Provider, { value: nest ?? own.current }, children);
 }
 
 /** Whether this is inside a modal's content (ModalNest). */
 export function useInsideModal(): boolean {
-  return useContext(ModalNestContext);
+  return useContext(ModalNestContext) != null;
+}
+
+/** While `up` (from presenting until it has gone), this modal is up inside the modal whose content it is in. */
+export function useUpInModal(up: boolean): void {
+  const nest = useContext(ModalNestContext);
+  const token = useRef<object>({}).current;
+  useEffect(() => {
+    if (!nest || !up) return;
+    nest.up.add(token);
+    nest.listeners.forEach((l) => l());
+    return () => {
+      nest.up.delete(token);
+      nest.listeners.forEach((l) => l());
+    };
+  }, [nest, up, token]);
+}
+
+/** Whether a modal is up inside this nest: the modal whose content it is stays presented until none is. */
+export function useNestHolding(nest: ModalNestHandle): boolean {
+  const subscribeNest = useCallback(
+    (listener: () => void) => {
+      nest.listeners.add(listener);
+      return () => {
+        nest.listeners.delete(listener);
+      };
+    },
+    [nest],
+  );
+  const holding = () => nest.up.size > 0;
+  return useSyncExternalStore(subscribeNest, holding, holding);
 }
 
 const listeners = new Set<() => void>();

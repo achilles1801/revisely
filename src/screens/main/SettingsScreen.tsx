@@ -1072,6 +1072,7 @@ export default function SettingsScreen() {
                   : undefined
               }
               onPress={() => setPrayerSheet('times')}
+              testID="settings-prayer-times"
             />
             {athanEnabled() ? <AthanVoiceRow onPress={() => navigation.navigate('AthanVoice')} /> : null}
             <Row
