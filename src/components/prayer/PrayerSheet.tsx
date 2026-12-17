@@ -99,6 +99,10 @@ export function PrayerSheet({
           setEditing(null);
           onOpenVoice?.(p);
         }}
+        // Asked once the sound's sheet has gone (one sheet at a time, SHEET-1); not if this one is closing too (to the
+        // voice picker, which asks itself when a voice is chosen).
+        onTurnOn={(p) => permission.ensure(() => setPrayerAlert(p, { on: true }), { later: true })}
+        onHidden={() => permission.askHeld(visible)}
       />
     </Sheet>
   );

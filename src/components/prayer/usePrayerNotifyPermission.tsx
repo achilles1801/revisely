@@ -9,12 +9,16 @@ import { t } from '../../i18n';
  * not asked yet, an in-app sheet says what it's for before iOS asks; refused
  * (iOS won't ask again), a sheet points to Settings. `sheets` is rendered by
  * the screen that turns notifications on.
+ *
+ * `ensure(onGranted, { later: true })` holds that sheet back instead (asked from inside another sheet, which
+ * iOS can't present over): `askHeld()` shows it once that sheet has gone, `askHeld(false)` drops it.
  */
 export function usePrayerNotifyPermission() {
   const [shown, setShown] = useState<null | 'ask' | 'denied'>(null);
   const pending = useRef<(() => void) | null>(null);
+  const held = useRef<null | 'ask' | 'denied'>(null);
 
-  const ensure = useCallback(async (onGranted: () => void) => {
+  const ensure = useCallback(async (onGranted: () => void, { later = false }: { later?: boolean } = {}) => {
     let p: Notifications.NotificationPermissionsStatus;
     try {
       p = await Notifications.getPermissionsAsync();
@@ -27,7 +31,16 @@ export function usePrayerNotifyPermission() {
       return;
     }
     pending.current = onGranted;
-    setShown(p.canAskAgain === false ? 'denied' : 'ask');
+    const which = p.canAskAgain === false ? 'denied' : 'ask';
+    if (later) held.current = which;
+    else setShown(which);
+  }, []);
+
+  const askHeld = useCallback((show = true) => {
+    const which = held.current;
+    held.current = null;
+    if (which && show) setShown(which);
+    else if (which) pending.current = null;
   }, []);
 
   const allow = useCallback(async () => {
@@ -64,5 +77,5 @@ export function usePrayerNotifyPermission() {
     </>
   );
 
-  return { ensure, sheets };
+  return { ensure, askHeld, sheets };
 }

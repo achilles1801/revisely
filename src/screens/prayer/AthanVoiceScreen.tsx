@@ -20,12 +20,13 @@ import {
   useAthanVoiceState,
   type AthanVoice,
 } from '../../lib/athan';
-import { setPrayerPrefs, usePrayerPrefs } from '../../lib/prayer/prefs';
+import { setPrayerAlert, setPrayerPrefs, usePrayerPrefs } from '../../lib/prayer/prefs';
 import { TIME_LABELS } from '../../lib/prayer/times';
 import type { HomeStackParamList } from '../../navigation/MainNavigator';
 import { t } from '../../i18n';
 import { athanChoices, athanDownloadsFor, chosenAthanVoiceIds, withAthanVoice } from '../../lib/prayer/athanChoice';
 import { useAthanPreview } from '../../components/prayer/useAthanPreview';
+import { usePrayerNotifyPermission } from '../../components/prayer/usePrayerNotifyPermission';
 
 /**
  * Settings → Prayer → Athan voice (Revisely Dev, iPhone): the voice a prayer set to Athan plays at its
@@ -48,8 +49,12 @@ export default function AthanVoiceScreen() {
   const choices = athanChoices(voices, prayer);
   const chosen = chosenAthanVoiceIds(prefs.alerts, voices, prayer);
 
+  const permission = usePrayerNotifyPermission();
+
   const choose = (voice: AthanVoice) => {
     setPrayerPrefs({ alerts: withAthanVoice(prefs.alerts, voice, voices, prayer) });
+    // A voice chosen for one prayer whose notification is off turns it on (ATHAN-2), as its sound does.
+    if (prayer && !prefs.alerts[prayer].on) permission.ensure(() => setPrayerAlert(prayer, { on: true }));
     // A prayer plays the standard tone until its voice has downloaded.
     for (const id of athanDownloadsFor(voice, voices, prayer)) downloadAthanVoice(id).catch(() => undefined);
   };
@@ -88,6 +93,7 @@ export default function AthanVoiceScreen() {
         ) : null}
       </ScrollView>
       <VoiceMenu voice={menu} onClose={() => setMenu(null)} />
+      {permission.sheets}
     </View>
   );
 }
