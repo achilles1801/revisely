@@ -1,0 +1,47 @@
+# Capture only (capture/site-media-105, never merged): slide 3's loop: Al-Mulk's page, a hold on the mic, its menu, Record, the stopwatch running.
+appId: com.revisionbuddy.app
+---
+- runFlow:
+    file: ../subflows/capture-account.yaml
+    env:
+      THEME: light
+- openLink:
+    link: revisely://read?page=562
+    optional: true
+- runFlow: ../subflows/open-link-prompt.yaml
+- extendedWaitUntil:
+    visible:
+      id: reader-background
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      id: no-such-thing-hold
+    timeout: 5000
+    optional: true
+- runFlow: ../subflows/reader-controls.yaml
+- startRecording: site-record
+- extendedWaitUntil:
+    visible:
+      id: no-such-thing-hold
+    timeout: 1500
+    optional: true
+- longPressOn:
+    id: recite-mic
+- extendedWaitUntil:
+    visible:
+      id: recite-mode-menu
+    timeout: 5000
+- extendedWaitUntil:
+    visible:
+      id: no-such-thing-hold
+    timeout: 1500
+    optional: true
+- tapOn:
+    id: recite-mode-record
+- extendedWaitUntil:
+    visible:
+      id: no-such-thing-hold
+    timeout: 13000
+    optional: true
+- takeScreenshot: site-record
+- stopRecording

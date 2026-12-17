@@ -658,7 +658,7 @@ jobs:
           xcrun simctl install "$UDID" .maestro/build/Revisely.app
           # Capture only (capture/site-media-105): the status bar at 9:41, full, as the site's pictures have it.
           xcrun simctl status_bar "$UDID" override --time 9:41 --dataNetwork wifi --wifiMode active --wifiBars 3 \
-            --cellularMode active --cellularBars 4 --batteryState charged --batteryLevel 100 || true
+            --cellularMode active --cellularBars 4 --batteryState discharging --batteryLevel 100 || true
 
       # Capture only (capture/site-media-105): seeds a flow's account when it asks (capture-seeder.sh).
       - name: Capture seeder

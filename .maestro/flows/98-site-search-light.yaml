@@ -1,0 +1,75 @@
+# Capture only (capture/site-media-105, never merged): slide 4's loop: voice search for Ayat al-Kursi's opening, its results, Al-Baqarah 255 on its page.
+appId: com.revisionbuddy.app
+---
+- runFlow:
+    file: ../subflows/capture-account.yaml
+    env:
+      THEME: light
+- openLink:
+    link: revisely://e2e/voice-search?heard=%D8%A7%D9%84%D9%84%D9%87%20%D9%84%D8%A7%20%D8%A5%D9%84%D9%87%20%D8%A5%D9%84%D8%A7%20%D9%87%D9%88%20%D8%A7%D9%84%D8%AD%D9%8A%20%D8%A7%D9%84%D9%82%D9%8A%D9%88%D9%85
+    optional: true
+- runFlow: ../subflows/open-link-prompt.yaml
+- startRecording: site-search
+- extendedWaitUntil:
+    visible:
+      id: no-such-thing-hold
+    timeout: 1500
+    optional: true
+- tapOn:
+    id: tab-Read
+- extendedWaitUntil:
+    visible:
+      id: read-search
+    timeout: 10000
+- extendedWaitUntil:
+    visible:
+      id: no-such-thing-hold
+    timeout: 1200
+    optional: true
+- tapOn:
+    id: read-search
+- extendedWaitUntil:
+    visible:
+      id: search-mic
+    timeout: 10000
+- extendedWaitUntil:
+    visible:
+      id: no-such-thing-hold
+    timeout: 1300
+    optional: true
+- tapOn:
+    id: search-mic
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible:
+      id: search-verse-2-255
+    timeout: 30000
+- extendedWaitUntil:
+    visible:
+      id: no-such-thing-hold
+    timeout: 2800
+    optional: true
+- takeScreenshot: site-search-results-light
+- scrollUntilVisible:
+    element:
+      id: search-verse-open
+      index: 0
+    direction: DOWN
+    speed: 30
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: no-such-thing-hold
+    timeout: 1500
+    optional: true
+- tapOn:
+    id: search-verse-open
+    index: 0
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: no-such-thing-hold
+    timeout: 4500
+    optional: true
+- takeScreenshot: site-search-reader-light
+- stopRecording
