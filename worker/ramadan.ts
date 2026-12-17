@@ -1,7 +1,8 @@
 // The site dressed for Ramadan (Majd, Nov 21 2026: "think christmas time lights and ornaments and decorations etc
-// except its for ramadan"), where RAMADAN_THEME is "1": dev.revisely.app only, until Majd says otherwise.
+// except its for ramadan"), where RAMADAN_THEME is "1" (dev.revisely.app, since Nov 21 2026), and written into revisely.app's pages since
+// Dec 17 2026 (Majd: "u can turn on the ramadan thing now"; below).
 //
-// What it adds to each page: the class `ramadan` on <body>, scripts/site/next/assets/ramadan.css, and the decorations as markup
+// What it adds to each page: the class `ramadan` on <body>, docs/assets/ramadan.css, and the decorations as markup
 // (drawn on the server, so nothing moves in after the page has painted):
 //   - a night-blue greeting strip above the header: "Ramadan Kareem" / "رمضان كريم", a crescent, two lanterns;
 //   - a string of lights under the header's links and along the top of the footer;
@@ -13,7 +14,7 @@
 // ornaments stay in the side margins and scroll away with the top of the page, and /record (ayat to recite) is left
 // as it is.
 //
-// It has phases, switched by date in the visitor's browser (scripts/site/next/assets/ramadan.js), so nothing needs a deploy on the
+// It has phases, switched by date in the visitor's browser (docs/assets/ramadan.js), so nothing needs a deploy on the
 // day (Majd, Nov 21 2026: "right now until ramadan starts we show the ramadan theme but word it future tense ... and
 // even show a countdown timer live on the page ... then when ramadan begins ... it automatically switches everything
 // to present tense and the countdown goes away"):
@@ -28,11 +29,11 @@
 //
 // The words are keys in docs/assets/strings.js (ramadan.*), English and Arabic, which site-i18n.js puts in.
 //
-// revisely.app serves its pages straight from the assets (wrangler.jsonc runs the worker only for /api and the account
-// pages), so setting the var there would dress only those. For a Ramadan on revisely.app: run the pages through this
-// once and commit them (as nav.ts's links were), or send the site's paths through the worker for the month. The shared
-// notes' ramadan-theme.md has the options, and switching on by date. worker/__tests__/ramadanTheme.test.ts fails if
-// wrangler.jsonc sets the var.
+// revisely.app has no Worker in front of its pages (one there would answer with an error page if the account passed
+// the free plan's daily requests), so its pages carry this dressing in their HTML: scripts/site/ramadan-bake.mjs writes
+// it in with dressForRamadan, from wrangler.dev.jsonc's dates, and undressForRamadan takes it out again. Without
+// JavaScript the words that follow the date stay hidden (ramadan.css), since a baked page's phase is the bake's day's.
+// worker/__tests__/ramadanTheme.test.ts holds every page to dressForRamadan's output, and wrangler.jsonc sets no var.
 
 /** The class on <body> that turns the decorations on (ramadan.css). */
 export const RAMADAN_ON = 'ramadan';
@@ -283,4 +284,30 @@ export function dressForRamadan(html: string, opts: DressOptions = {}): string {
     out = at >= 0 ? out.slice(0, at) + card + out.slice(at) : out.replace('</main>', `${card}</main>`);
   }
   return out.replace('</body>', `${SCRIPT}\n</body>`);
+}
+
+/** A page with dressForRamadan's additions taken out again: exactly the page it was dressed from. revisely.app's pages
+ *  carry the dressing in their HTML (scripts/site/ramadan-bake.mjs; no Worker in front of them), and this lets the bake
+ *  run again with new dates, take it off after Eid, and lets a test hold the baked pages to dressForRamadan's output. */
+export function undressForRamadan(html: string): string {
+  const body = /<body class="([^"]*)"( data-rm-phase="[a-z]+")?( data-rm-start="[^"]*")?( data-rm-eid="[^"]*")?([^>]*)>\n {2}/.exec(html);
+  if (!body || !body[1].split(/\s+/).includes(RAMADAN_ON)) return html;
+  const classes = body[1].split(/\s+/).filter((c) => c && c !== RAMADAN_ON);
+  const opened = `<body${classes.length ? ` class="${classes.join(' ')}"` : ''}${body[5]}>`;
+  let out = html.slice(0, body.index) + opened + html.slice(body.index + body[0].length);
+  const sky = `${SPRITE}\n  <div class="rm-sky" aria-hidden="true"></div>`;
+  out = out.replace(opened + sky, opened);
+  out = out.replace(`  ${STYLESHEET}\n</head>`, '</head>');
+  out = out.replace(/(\n?[ \t]*)<div class="rm-banner">[\s\S]*?<\/div>(\n?[ \t]*)<header class="site-header">/, '$2<header class="site-header">');
+  out = out.replace(`  ${LIGHTS('rm-head')}\n  </header>`, '</header>');
+  out = out.replace(/<\/header>(\n?[ \t]*)<div class="rm-hangers" aria-hidden="true">[\s\S]*?\n {2}<\/div>/, (m, indent: string) =>
+    m === `</header>${indent}${HANGERS}` ? '</header>' : m,
+  );
+  out = out.replace(`<footer class="site-footer">\n    ${LIGHTS('rm-foot')}\n    ${FOOT_GREETING}`, '<footer class="site-footer">');
+  const card = out.indexOf('<section class="rm-count"');
+  if (card >= 0) {
+    const end = out.indexOf('</section>\n\n    ', card);
+    if (end >= 0) out = out.slice(0, card) + out.slice(end + '</section>\n\n    '.length);
+  }
+  return out.replace(`${SCRIPT}\n</body>`, '</body>');
 }

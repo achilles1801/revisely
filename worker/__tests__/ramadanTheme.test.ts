@@ -1,8 +1,11 @@
 /**
  * @jest-environment node
  */
-// The site dressed for Ramadan (worker/ramadan.ts, scripts/site/next/assets/ramadan.css): on dev.revisely.app only, where
-// RAMADAN_THEME is "1". revisely.app gets it only on Majd's word, so its config must never set the var.
+// The site dressed for Ramadan (worker/ramadan.ts, docs/assets/ramadan.css). dev.revisely.app's worker dresses each page
+// where RAMADAN_THEME is "1". revisely.app has no Worker in front of its pages (a page that can fail where a static one
+// can't isn't worth it), so since Majd's word on Dec 17 2026 the pages carry it in their HTML
+// (scripts/site/ramadan-bake.mjs), held here to exactly what dressForRamadan makes of them, and its config never sets
+// the var.
 import fs from 'fs';
 import path from 'path';
 import ts from 'typescript';
@@ -19,6 +22,7 @@ import {
   ramadanDates,
   ramadanOver,
   ramadanPhase,
+  undressForRamadan,
 } from '../ramadan';
 
 const ROOT = path.join(__dirname, '..', '..');
@@ -26,6 +30,8 @@ const ROOT = path.join(__dirname, '..', '..');
 const { onDev } = require('../../scripts/site/dev-site.js') as { onDev(file: string): string };
 /** The site's files as dev.revisely.app serves them (scripts/site/next over docs/). */
 const read = (p: string) => fs.readFileSync(p.startsWith('docs/') ? onDev(p) : path.join(ROOT, p), 'utf8');
+/** A page as it was before the theme was written into it: what the worker dresses. */
+const plain = (p: string) => undressForRamadan(read(p));
 
 /** A wrangler config (JSON with comments), read the way TypeScript reads tsconfig.json. */
 function wrangler(file: string): { vars?: Record<string, string>; previews?: { vars?: Record<string, string> } } {
@@ -63,23 +69,45 @@ describe('the Ramadan theme', () => {
     expect(wrangler('wrangler.dev.jsonc').vars?.RAMADAN_THEME).toBe('1');
   });
 
-  it('no page in docs/ carries it by itself (revisely.app serves them as they are)', () => {
+  it("every page carries exactly what dressForRamadan makes of it, on the dev worker's dates (revisely.app serves them as they are)", () => {
+    const dev = wrangler('wrangler.dev.jsonc').vars!;
+    const dates = ramadanDates(dev);
     for (const page of PAGES) {
-      expect([page, bodyClasses(read(page)).includes(RAMADAN_ON)]).toEqual([page, false]);
-      expect([page, read(page).includes('ramadan.css')]).toEqual([page, false]);
-      const live = fs.readFileSync(path.join(ROOT, page), 'utf8');
-      expect([page, bodyClasses(live).includes(RAMADAN_ON), live.includes('ramadan.css')]).toEqual([
-        page,
-        false,
-        false,
-      ]);
+      for (const html of [read(page), fs.readFileSync(path.join(ROOT, page), 'utf8')]) {
+        const body = /<body[^>]*\sdata-rm-phase="([a-z]+)" data-rm-start="([^"]*)" data-rm-eid="([^"]*)"/.exec(html);
+        expect([page, body?.slice(2)]).toEqual([page, [dates.start, dates.eid]]);
+        // The banner's English is worked out for the day it was baked; any day gives back its own words.
+        const n = /data-rm-days>Ramadan (?:in (\d+) days?|begins in)</.exec(html);
+        expect([page, n != null]).toEqual([page, true]);
+        const now = Date.UTC(+dates.start!.slice(0, 4), +dates.start!.slice(5, 7) - 1, +dates.start!.slice(8)) - Number(n![1] ?? 0) * 86_400_000;
+        const bare = undressForRamadan(html);
+        expect([page, /class="rm-|data-rm-|ramadan\.(css|js)/.test(bare), bodyClasses(bare).includes(RAMADAN_ON)]).toEqual([page, false, false]);
+        expect([page, dressForRamadan(bare, { phase: body![1] as never, dates, now }) === html]).toEqual([page, true]);
+      }
     }
-    // Nor are its files there, until Majd's word: they are in scripts/site/next.
-    expect(fs.readdirSync(path.join(ROOT, 'docs/assets')).filter((f) => /^ramadan\./.test(f))).toEqual([]);
+    // /record stays as it is.
+    expect(plain('docs/record/index.html')).not.toContain('rm-');
+    // Its files are revisely.app's too.
+    expect(fs.readdirSync(path.join(ROOT, 'docs/assets')).filter((f) => /^ramadan\./.test(f)).sort()).toEqual(['ramadan.css', 'ramadan.js']);
+  });
+
+  it('without JavaScript, or with ramadan.js not loaded, a page keeps the decorations and shows no day or phase', () => {
+    // ramadan.js adds rm-on once it has put in the visitor's phase; until then the strip keeps its place with no words,
+    // and the home's card and the footer's line stay out (a baked page's phase and day are the bake's, not today's).
+    const css = read('docs/assets/ramadan.css').replace(/\/\*[\s\S]*?\*\//g, '');
+    expect(css).toContain('body.ramadan:not(.rm-on) .rm-greet { visibility: hidden; }');
+    expect(css).toContain('body.ramadan:not(.rm-on) .rm-count, body.ramadan:not(.rm-on) .rm-foot-greet { display: none; }');
+    // Every date-dependent word is inside one of them.
+    const home = read('docs/index.html');
+    const outside = home
+      .replace(/<p class="rm-greet">[\s\S]*?<\/p>/g, '')
+      .replace(/<section class="rm-count"[\s\S]*?<\/section>/g, '')
+      .replace(/<div class="wrap rm-foot-greet">[\s\S]*?<\/div>/g, '');
+    expect(outside).not.toMatch(/data-rm-when|data-rm-days|data-rm-n=|data-rm-expected/);
   });
 
   it('the worker dresses a page only where RAMADAN_THEME is "1"', async () => {
-    const support = read('docs/support/index.html');
+    const support = plain('docs/support/index.html');
     const off = await worker.fetch(
       new Request('https://revisely.app/support/'),
       { ...ENV, ASSETS: assets(support) },
@@ -95,7 +123,7 @@ describe('the Ramadan theme', () => {
     expect(await on.text()).toBe(dressForRamadan(support));
 
     // With everything else dev.revisely.app sets.
-    const home = read('docs/index.html');
+    const home = plain('docs/index.html');
     const all = await worker.fetch(
       new Request('https://dev.revisely.app/'),
       { ...ENV, ASSETS: assets(home), RAMADAN_THEME: '1', RECITE_SECTION: '1', ACCOUNT_PAGES: '1' },
@@ -111,7 +139,7 @@ describe('the Ramadan theme', () => {
     expect(dressesPath('/record')).toBe(false);
     expect(dressesPath('/recordings')).toBe(true);
     expect(dressesPath('/')).toBe(true);
-    const record = read('docs/record/index.html');
+    const record = plain('docs/record/index.html');
     const res = await worker.fetch(
       new Request('https://dev.revisely.app/record/'),
       { ...ENV, ASSETS: assets(record), RAMADAN_THEME: '1' },
@@ -121,7 +149,7 @@ describe('the Ramadan theme', () => {
   });
 
   it.each(PAGES)('dresses %s once: the greeting, the lights, the hanging ornaments, the footer', (file) => {
-    const html = read(file);
+    const html = plain(file);
     const out = dressForRamadan(html);
     expect(bodyClasses(out)).toEqual([...bodyClasses(html).filter(Boolean), RAMADAN_ON]);
     expect(out.match(/\/assets\/ramadan\.css/g)).toHaveLength(1);
@@ -154,7 +182,7 @@ describe('the Ramadan theme', () => {
   });
 
   it('the decorations are hidden from screen readers, and the greeting is read once', () => {
-    const out = dressForRamadan(read('docs/support/index.html'));
+    const out = dressForRamadan(plain('docs/support/index.html'));
     for (const cls of ['rm-sky', 'rm-lights rm-head', 'rm-lights rm-foot', 'rm-hangers']) {
       expect(out).toMatch(new RegExp(`class="${cls}" aria-hidden="true"`));
     }
@@ -169,7 +197,7 @@ describe('the Ramadan theme', () => {
     vm.createContext(c);
     vm.runInContext(read('docs/assets/strings.js'), c);
     const s = c.window.RV_STRINGS!;
-    const marked = [...dressForRamadan(read('docs/index.html')).matchAll(/data-t="(ramadan\.[^"]+)"/g)].map(
+    const marked = [...dressForRamadan(plain('docs/index.html')).matchAll(/data-t="(ramadan\.[^"]+)"/g)].map(
       (m) => m[1],
     );
     expect(marked).toEqual(
@@ -248,7 +276,7 @@ describe('the Ramadan theme', () => {
     afterEach(() => jest.useRealTimers());
 
     it('the worker paints the phase it sees, the countdown before Ramadan and the present tense during it', async () => {
-      const home = read('docs/index.html');
+      const home = plain('docs/index.html');
       jest.useFakeTimers({
         now: at('2026-11-21T12:00:00Z'),
         doNotFake: ['setTimeout', 'setImmediate', 'queueMicrotask'],
@@ -277,7 +305,7 @@ describe('the Ramadan theme', () => {
     });
 
     it('after Eid the worker leaves every page as it is', async () => {
-      const support = read('docs/support/index.html');
+      const support = plain('docs/support/index.html');
       jest.useFakeTimers({
         now: at('2027-03-13T00:00:00Z'),
         doNotFake: ['setTimeout', 'setImmediate', 'queueMicrotask'],
