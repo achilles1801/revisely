@@ -725,6 +725,18 @@ jobs:
           if-no-files-found: warn
           retention-days: 14
 
+      # Capture only (capture/site-media-105): the E2E app itself, for captures on a Mac's simulator.
+      - name: Keep the app
+        if: ${{ always() && matrix.shard.flows != '' }}
+        run: ditto -c -k --keepParent .maestro/build/Revisely.app "$RUNNER_TEMP/Revisely.app.zip"
+      - name: Upload the app
+        if: ${{ always() && matrix.shard.flows != '' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-ios-app-${{ github.run_id }}
+          path: ${{ runner.temp }}/Revisely.app.zip
+          retention-days: 7
+
       # Capture only (capture/site-media-105): the flows' recordings (startRecording).
       - name: Keep the recordings
         if: ${{ always() && matrix.shard.flows != '' }}
