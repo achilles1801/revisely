@@ -1,0 +1,63 @@
+# Capture only (capture/site-media-105, never merged): slide 3's dark loop: a revision session's controls, the timer card, Start, the stopwatch.
+appId: com.revisionbuddy.app
+---
+- runFlow:
+    file: ../subflows/capture-account.yaml
+    env:
+      THEME: dark
+- extendedWaitUntil:
+    visible: "Start revision"
+    timeout: 20000
+- startRecording: site-session-dark
+- extendedWaitUntil:
+    visible:
+      id: no-such-thing-hold
+    timeout: 1500
+    optional: true
+- tapOn: "Start revision"
+- extendedWaitUntil:
+    visible:
+      id: session-page
+    timeout: 15000
+- extendedWaitUntil:
+    visible:
+      id: no-such-thing-hold
+    timeout: 2200
+    optional: true
+- tapOn:
+    point: 50%, 50%
+- extendedWaitUntil:
+    visible:
+      id: no-such-thing-hold
+    timeout: 1200
+    optional: true
+- takeScreenshot: site-session-controls
+- tapOn:
+    id: "timer-chip-.*"
+- extendedWaitUntil:
+    visible:
+      id: timer-start
+    timeout: 5000
+- extendedWaitUntil:
+    visible:
+      id: no-such-thing-hold
+    timeout: 1200
+    optional: true
+- takeScreenshot: site-session-card
+- tapOn:
+    id: timer-start
+- extendedWaitUntil:
+    visible:
+      id: no-such-thing-hold
+    timeout: 4000
+    optional: true
+- takeScreenshot: site-session-running
+- tapOn:
+    point: 50%, 30%
+- extendedWaitUntil:
+    visible:
+      id: no-such-thing-hold
+    timeout: 3000
+    optional: true
+- takeScreenshot: site-session-dark
+- stopRecording

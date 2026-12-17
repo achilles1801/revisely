@@ -1,0 +1,29 @@
+# Capture only (capture/site-media-105, never merged): the Revo section's clip: What's new's Revo moment, dark.
+appId: com.revisionbuddy.app
+---
+- runFlow:
+    file: ../subflows/capture-account.yaml
+    env:
+      THEME: dark
+- extendedWaitUntil:
+    visible:
+      id: revo-button
+    timeout: 20000
+- startRecording: site-revo-dark
+- extendedWaitUntil:
+    visible:
+      id: no-such-thing-hold
+    timeout: 1500
+    optional: true
+- tapOn:
+    id: revo-button
+- extendedWaitUntil:
+    visible: "Meet Revo"
+    timeout: 60000
+- extendedWaitUntil:
+    visible:
+      id: no-such-thing-hold
+    timeout: 3000
+    optional: true
+- takeScreenshot: site-revo-end-dark
+- stopRecording

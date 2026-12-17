@@ -1,0 +1,54 @@
+# Capture only (capture/site-media-105, never merged): slide 5's loop: Activity, the week, a day picked, Your revision.
+appId: com.revisionbuddy.app
+---
+- runFlow:
+    file: ../subflows/capture-account.yaml
+    env:
+      THEME: light
+- extendedWaitUntil:
+    visible: "Start revision"
+    timeout: 20000
+- startRecording: site-activity
+- extendedWaitUntil:
+    visible:
+      id: no-such-thing-hold
+    timeout: 1500
+    optional: true
+- tapOn:
+    id: tab-ActivityTab
+- extendedWaitUntil:
+    visible:
+      id: no-such-thing-hold
+    timeout: 3000
+    optional: true
+- takeScreenshot: site-activity-1-light
+- tapOn:
+    id: calendar-day-2026-12-16
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: no-such-thing-hold
+    timeout: 2500
+    optional: true
+- takeScreenshot: site-activity-2-light
+- swipe:
+    start: 50%, 75%
+    end: 50%, 40%
+    duration: 900
+- extendedWaitUntil:
+    visible:
+      id: no-such-thing-hold
+    timeout: 2200
+    optional: true
+- takeScreenshot: site-activity-3-light
+- swipe:
+    start: 50%, 75%
+    end: 50%, 40%
+    duration: 900
+- extendedWaitUntil:
+    visible:
+      id: no-such-thing-hold
+    timeout: 2200
+    optional: true
+- takeScreenshot: site-activity-4-light
+- stopRecording
