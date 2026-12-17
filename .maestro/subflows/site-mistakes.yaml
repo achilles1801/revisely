@@ -156,7 +156,42 @@ appId: com.revisionbuddy.app
 - extendedWaitUntil:
     visible:
       id: no-such-thing-hold
-    timeout: 3000
+    timeout: 3500
     optional: true
-- stopRecording
 - takeScreenshot: ${NAME}-summary
+- tapOn:
+    id: take-summary-done
+- extendedWaitUntil:
+    visible:
+      id: recite-close
+    timeout: 5000
+- extendedWaitUntil:
+    visible:
+      id: no-such-thing-hold
+    timeout: 1200
+    optional: true
+- tapOn:
+    id: recite-close
+# Until it sticks: the mistake stays on the page, lighter; its card says how it clears.
+- extendedWaitUntil:
+    visible:
+      id: past-mark-word
+    timeout: 10000
+- extendedWaitUntil:
+    visible:
+      id: no-such-thing-hold
+    timeout: 2000
+    optional: true
+- tapOn:
+    id: past-mark-word
+- extendedWaitUntil:
+    visible:
+      id: past-card
+    timeout: 5000
+- extendedWaitUntil:
+    visible:
+      id: no-such-thing-hold
+    timeout: 4000
+    optional: true
+- takeScreenshot: ${NAME}-past-card
+- stopRecording
