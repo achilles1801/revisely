@@ -1,0 +1,8 @@
+# Capture only (capture/site-media-105, never merged): the website's Mark mistakes film, light.
+appId: com.revisionbuddy.app
+---
+- runFlow:
+    file: ../subflows/site-mistakes.yaml
+    env:
+      THEME: light
+      NAME: mistakes-light

@@ -725,6 +725,20 @@ jobs:
           if-no-files-found: warn
           retention-days: 14
 
+      # Capture only (capture/site-media-105): the flows' recordings (startRecording).
+      - name: Keep the recordings
+        if: ${{ always() && matrix.shard.flows != '' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-ios-recordings-${{ strategy.job-index }}-${{ github.run_id }}
+          path: |
+            .maestro/build/results/**/*.mp4
+            .maestro/**/*.mp4
+            *.mp4
+          if-no-files-found: warn
+          retention-days: 7
+          include-hidden-files: true
+
       # The screenshots against the approved baselines (.maestro/baselines/ios/,
       # .maestro/README.md "Screenshots"): a changed screen fails the job, with a
       # board of it in the artifact below; one with no baseline yet is only reported.
