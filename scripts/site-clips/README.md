@@ -135,6 +135,45 @@ clock line painted out. The section's first set came from runs 43997254931 (ligh
 2026. If the screens change in the app, update the pictures' `alt` in `docs/index.html` and Arabic in
 `strings-site.js`.
 
+## The Mark mistakes film (dev.revisely.app until the release)
+
+The Recite section's big phone plays `clips/mistakes.*` (light) and `clips/mistakes-dark.*` (dark) on dev.revisely.app
+(`scripts/site/next/assets/clips/`, slot `#mistakes-screen`), about 33 s: the mic's menu (Recite, Mark mistakes on), the
+page following the take, the wrong word red and the haraka slip amber, the red word's card, the take's summary, then the
+mistake kept on the page, lighter, and its card ("Right on 2 days clears it"). The still behind it is the film's poster,
+the red word's card. Each moment beside it seeks the film (`data-at`: 0, 12.6 and 26.1, where its parts start).
+
+It is the 1.0.5 store app (main) on GitHub's iPhone simulator, not this Mac's: E2E flows recorded with Maestro's
+`startRecording` on a branch that is never merged, `capture/site-media-105` (flows `90-site-mistakes-{light,dark}`, subflow
+`site-mistakes.yaml`, and an upload of the recordings added to its `e2e.yml`). The take is the E2E build's recorded one
+(An-Naml 23–24, a wrong word and a haraka slip, `src/lib/e2e/reciteLive.ts`), on a new account given Premium off camera.
+Recorded Dec 17 2026, run 49953026729:
+
+```bash
+gh workflow run e2e.yml --ref capture/site-media-105 -f platform=ios -f flows='90-site-mistakes-*'
+gh run download <run> -p 'e2e-ios-recordings-*' -D /tmp/film
+P=~/Documents/revisely-today-mocks/.venv/bin/python   # Pillow
+$P scripts/site-clips/film.py <…/mistakes-light.mp4> /tmp/film/cfr-light.mp4 --scheme light
+$P scripts/site-clips/film.py <…/mistakes-dark.mp4> /tmp/film/cfr-dark.mp4 --scheme dark
+python3 scripts/site-clips/segments.py /tmp/film/cfr-light.mp4 out mistakes --crf 30 --vp9-crf 42 --poster 15.0 \
+  --hold-end 4.0 --seg 2.5-6.5 --seg 12.6-13.1 --seg 19.0-27.1 --seg 44.5-50.0 --seg 52.5-57.0 --seg 61.2-64.7 \
+  --seg 69.0-71.0 --seg 80.9-81.5
+python3 scripts/site-clips/segments.py /tmp/film/cfr-dark.mp4 out mistakes-dark --crf 30 --vp9-crf 42 --poster 15.0 \
+  --hold-end 4.0 --seg 3.5-7.5 --seg 12.2-12.7 --seg 15.5-23.6 --seg 44.0-49.5 --seg 51.5-56.0 --seg 59.6-63.1 \
+  --seg 68.0-70.0 --seg 77.9-78.5
+node scripts/site/dev-site.js rebase assets/clips/mistakes.{mp4,webm,jpg} assets/clips/mistakes-dark.{mp4,webm,jpg}
+```
+
+- `film.py` makes the recording a steady 30 fps at 600×1304 (cut.py's `cfr_of`), with the slideshow's 9:41 status bar and
+  the E2E clock line painted out. Read with ffmpeg's own frame times instead, simctl's repeated timestamps moved the last
+  card out of the cut.
+- `segments.py` joins chosen stretches at their own speed (a take ticks its timer every second, so cut.py's still-stretch
+  shortening squashed it to 14 s), holds the last frame (simctl writes none while the screen stands still, so the
+  recording ends on the card it stopped on) and fades the end into the first frame. Each recording's stretches are
+  its own; both themes' are the same lengths, so the moments' `data-at` fit both.
+- Left out: the "Before you recite" notice (once per account), the 15 s an E2E build holds the amber line, and the
+  waits between taps.
+
 ## Share image
 
 `python3 scripts/site-clips/stills.py` puts the App Store Home screenshot
