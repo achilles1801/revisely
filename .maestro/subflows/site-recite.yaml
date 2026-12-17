@@ -1,0 +1,268 @@
+# Capture only (capture/site-media-105, never merged): the website's Recite stills (img/recite/*: follow, marks, again, test). A new account with Premium,
+# the reader on An-Naml 23 (page 379), then one recorded take filmed: the mic's menu, Recite, the band following,
+# the wrong word red and the haraka slip amber, the red word's card, Stop and the summary.
+#   env THEME  light or dark
+#   env NAME   the recording's name
+appId: com.revisionbuddy.app
+---
+- runFlow:
+    file: new-account.yaml
+    env:
+      CLOCK: 2026-11-14T10:00
+      BOUNDARY: midnight
+- runScript:
+    file: ../scripts/server-revo.js
+    env:
+      MODE: tester
+- runScript:
+    file: ../scripts/warm-premium.js
+# Page 379 memorized, for Test me (as flow 18).
+- runScript:
+    file: ../scripts/server-memorized.js
+    env:
+      PAGES: '379'
+- runFlow:
+    when:
+      true: ${THEME == 'dark'}
+    commands:
+      - openLink:
+          link: revisely://e2e/theme?choice=dark
+          optional: true
+      - runFlow: open-link-prompt.yaml
+- runFlow: relaunch.yaml
+- openLink:
+    link: revisely://e2e/recite-live?on=1
+    optional: true
+- runFlow: open-link-prompt.yaml
+- openLink:
+    link: revisely://read?page=379
+    optional: true
+- repeat:
+    while:
+      notVisible:
+        id: reader-background
+    times: 6
+    commands:
+      - runFlow: open-link-prompt.yaml
+      - extendedWaitUntil:
+          visible:
+            id: reader-background
+          timeout: 4000
+          optional: true
+      - runFlow:
+          when:
+            notVisible:
+              id: reader-background
+          commands:
+            - openLink:
+                link: revisely://read?page=379
+                optional: true
+- runFlow: reader-controls.yaml
+# Premium on, off camera (Revisely Dev's free grant in the functions emulator).
+- longPressOn:
+    id: recite-mic
+- extendedWaitUntil:
+    visible:
+      id: recite-mode-menu
+    timeout: 5000
+- runFlow:
+    when:
+      visible:
+        id: recite-mistakes-locked
+    commands:
+      - tapOn:
+          id: recite-mistakes
+      - extendedWaitUntil:
+          visible:
+            id: check-intro
+          timeout: 5000
+      - tapOn:
+          id: check-intro-get
+      - extendedWaitUntil:
+          visible: "Turn on"
+          timeout: 5000
+      - tapOn: "Turn on"
+      - extendedWaitUntil:
+          notVisible:
+            id: check-intro
+          timeout: 30000
+- runFlow:
+    when:
+      visible:
+        id: recite-mode-menu
+    commands:
+      - runFlow: close-sheet.yaml
+- runFlow: reader-controls.yaml
+- extendedWaitUntil:
+    visible:
+      id: recite-mic
+    timeout: 5000
+
+# The film.
+- extendedWaitUntil:
+    visible:
+      id: no-such-thing-hold
+    timeout: 1500
+    optional: true
+- longPressOn:
+    id: recite-mic
+- extendedWaitUntil:
+    visible:
+      id: recite-mistakes-on
+    timeout: 10000
+- extendedWaitUntil:
+    visible:
+      id: no-such-thing-hold
+    timeout: 1500
+    optional: true
+- tapOn:
+    id: recite-mode-recite
+- extendedWaitUntil:
+    visible:
+      id: recite-notice-agree
+    timeout: 5000
+- tapOn:
+    id: recite-notice-agree
+    waitToSettleTimeoutMs: 500
+- extendedWaitUntil:
+    visible:
+      id: recite-words
+    timeout: 10000
+- extendedWaitUntil:
+    visible:
+      id: no-such-thing-hold
+    timeout: 1500
+    optional: true
+- takeScreenshot: ${NAME}-follow
+- extendedWaitUntil:
+    visible:
+      id: live-mark-word
+    timeout: 15000
+- extendedWaitUntil:
+    visible:
+      id: recite-note
+    timeout: 10000
+- extendedWaitUntil:
+    notVisible:
+      id: recite-note
+    timeout: 30000
+- tapOn:
+    id: live-mark-word
+- extendedWaitUntil:
+    visible:
+      id: mark-card
+    timeout: 5000
+- extendedWaitUntil:
+    visible:
+      id: no-such-thing-hold
+    timeout: 1500
+    optional: true
+- takeScreenshot: ${NAME}-marks
+- extendedWaitUntil:
+    visible:
+      id: no-such-thing-hold
+    timeout: 2500
+    optional: true
+- runFlow: close-sheet.yaml
+- extendedWaitUntil:
+    notVisible:
+      id: mark-card
+    timeout: 5000
+- runFlow: recite-stop-summary.yaml
+- extendedWaitUntil:
+    visible:
+      id: no-such-thing-hold
+    timeout: 3500
+    optional: true
+- takeScreenshot: ${NAME}-summary
+- tapOn:
+    id: take-summary-done
+- extendedWaitUntil:
+    visible:
+      id: recite-close
+    timeout: 5000
+- extendedWaitUntil:
+    visible:
+      id: no-such-thing-hold
+    timeout: 1200
+    optional: true
+- tapOn:
+    id: recite-close
+# Until it sticks: the mistake stays on the page, lighter; its card says how it clears.
+- extendedWaitUntil:
+    visible:
+      id: past-mark-word
+    timeout: 10000
+- extendedWaitUntil:
+    visible:
+      id: no-such-thing-hold
+    timeout: 2000
+    optional: true
+- tapOn:
+    id: past-mark-word
+- extendedWaitUntil:
+    visible:
+      id: past-card
+    timeout: 5000
+- extendedWaitUntil:
+    visible:
+      id: no-such-thing-hold
+    timeout: 4000
+    optional: true
+- takeScreenshot: ${NAME}-again
+- runFlow: close-sheet.yaml
+
+# Test me (as flow 18): Juz 19, one place on page 379, carried on to its end.
+- runFlow: reader-controls.yaml
+- longPressOn:
+    id: recite-mic
+- extendedWaitUntil:
+    visible:
+      id: recite-mode-test
+    timeout: 5000
+- tapOn:
+    id: recite-mode-test
+- extendedWaitUntil:
+    visible:
+      id: test-me-settings
+    timeout: 15000
+- tapOn:
+    id: test-me-settings
+- scrollUntilVisible:
+    element:
+      id: settings-test-where
+    direction: DOWN
+    timeout: 15000
+- tapOn:
+    id: settings-test-where
+- tapOn:
+    text: Juz 19
+- tapOn:
+    id: back
+- extendedWaitUntil:
+    visible:
+      id: test-me-start
+    timeout: 15000
+- takeScreenshot: ${NAME}-test-where
+- tapOn:
+    id: test-me-start
+- extendedWaitUntil:
+    visible:
+      id: recite-eye-group
+    timeout: 10000
+- extendedWaitUntil:
+    visible:
+      id: no-such-thing-hold
+    timeout: 1500
+    optional: true
+- takeScreenshot: ${NAME}-test-place
+- extendedWaitUntil:
+    visible:
+      id: recite-result
+    timeout: 45000
+- extendedWaitUntil:
+    visible:
+      id: no-such-thing-hold
+    timeout: 1500
+    optional: true
+- takeScreenshot: ${NAME}-test

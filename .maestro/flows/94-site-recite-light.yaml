@@ -1,0 +1,8 @@
+# Capture only (capture/site-media-105, never merged): the website's Recite stills, light.
+appId: com.revisionbuddy.app
+---
+- runFlow:
+    file: ../subflows/site-recite.yaml
+    env:
+      THEME: light
+      NAME: recite-light

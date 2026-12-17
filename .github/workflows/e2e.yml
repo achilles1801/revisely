@@ -656,6 +656,14 @@ jobs:
             echo "::notice::Text at Dynamic Type's largest (AX5): screenshots kept, not compared with the baselines."
           fi
           xcrun simctl install "$UDID" .maestro/build/Revisely.app
+          # Capture only (capture/site-media-105): the status bar at 9:41, full, as the site's pictures have it.
+          xcrun simctl status_bar "$UDID" override --time 9:41 --dataNetwork wifi --wifiMode active --wifiBars 3 \
+            --cellularMode active --cellularBars 4 --batteryState charged --batteryLevel 100 || true
+
+      # Capture only (capture/site-media-105): seeds a flow's account when it asks (capture-seeder.sh).
+      - name: Capture seeder
+        if: matrix.shard.flows != ''
+        run: nohup bash .maestro/scripts/capture-seeder.sh > "$RUNNER_TEMP/capture-seeder.log" 2>&1 &
 
       - name: Run the flows
         id: flows
@@ -747,6 +755,7 @@ jobs:
             .maestro/build/results/**/*.mp4
             .maestro/**/*.mp4
             *.mp4
+            ${{ runner.temp }}/capture-seeder.log
           if-no-files-found: warn
           retention-days: 7
           include-hidden-files: true
