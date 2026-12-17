@@ -79,16 +79,27 @@ describe('the Ramadan theme', () => {
         // The banner's English is worked out for the day it was baked; any day gives back its own words.
         const n = /data-rm-days>Ramadan (?:in (\d+) days?|begins in)</.exec(html);
         expect([page, n != null]).toEqual([page, true]);
-        const now = Date.UTC(+dates.start!.slice(0, 4), +dates.start!.slice(5, 7) - 1, +dates.start!.slice(8)) - Number(n![1] ?? 0) * 86_400_000;
+        const now =
+          Date.UTC(+dates.start!.slice(0, 4), +dates.start!.slice(5, 7) - 1, +dates.start!.slice(8)) -
+          Number(n![1] ?? 0) * 86_400_000;
         const bare = undressForRamadan(html);
-        expect([page, /class="rm-|data-rm-|ramadan\.(css|js)/.test(bare), bodyClasses(bare).includes(RAMADAN_ON)]).toEqual([page, false, false]);
+        expect([
+          page,
+          /class="rm-|data-rm-|ramadan\.(css|js)/.test(bare),
+          bodyClasses(bare).includes(RAMADAN_ON),
+        ]).toEqual([page, false, false]);
         expect([page, dressForRamadan(bare, { phase: body![1] as never, dates, now }) === html]).toEqual([page, true]);
       }
     }
     // /record stays as it is.
     expect(plain('docs/record/index.html')).not.toContain('rm-');
     // Its files are revisely.app's too.
-    expect(fs.readdirSync(path.join(ROOT, 'docs/assets')).filter((f) => /^ramadan\./.test(f)).sort()).toEqual(['ramadan.css', 'ramadan.js']);
+    expect(
+      fs
+        .readdirSync(path.join(ROOT, 'docs/assets'))
+        .filter((f) => /^ramadan\./.test(f))
+        .sort(),
+    ).toEqual(['ramadan.css', 'ramadan.js']);
   });
 
   it('without JavaScript, or with ramadan.js not loaded, a page keeps the decorations and shows no day or phase', () => {
@@ -96,7 +107,9 @@ describe('the Ramadan theme', () => {
     // and the home's card and the footer's line stay out (a baked page's phase and day are the bake's, not today's).
     const css = read('docs/assets/ramadan.css').replace(/\/\*[\s\S]*?\*\//g, '');
     expect(css).toContain('body.ramadan:not(.rm-on) .rm-greet { visibility: hidden; }');
-    expect(css).toContain('body.ramadan:not(.rm-on) .rm-count, body.ramadan:not(.rm-on) .rm-foot-greet { display: none; }');
+    expect(css).toContain(
+      'body.ramadan:not(.rm-on) .rm-count, body.ramadan:not(.rm-on) .rm-foot-greet { display: none; }',
+    );
     // Every date-dependent word is inside one of them.
     const home = read('docs/index.html');
     const outside = home

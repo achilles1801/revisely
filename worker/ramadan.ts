@@ -290,7 +290,10 @@ export function dressForRamadan(html: string, opts: DressOptions = {}): string {
  *  carry the dressing in their HTML (scripts/site/ramadan-bake.mjs; no Worker in front of them), and this lets the bake
  *  run again with new dates, take it off after Eid, and lets a test hold the baked pages to dressForRamadan's output. */
 export function undressForRamadan(html: string): string {
-  const body = /<body class="([^"]*)"( data-rm-phase="[a-z]+")?( data-rm-start="[^"]*")?( data-rm-eid="[^"]*")?([^>]*)>\n {2}/.exec(html);
+  const body =
+    /<body class="([^"]*)"( data-rm-phase="[a-z]+")?( data-rm-start="[^"]*")?( data-rm-eid="[^"]*")?([^>]*)>\n {2}/.exec(
+      html,
+    );
   if (!body || !body[1].split(/\s+/).includes(RAMADAN_ON)) return html;
   const classes = body[1].split(/\s+/).filter((c) => c && c !== RAMADAN_ON);
   const opened = `<body${classes.length ? ` class="${classes.join(' ')}"` : ''}${body[5]}>`;
@@ -298,12 +301,19 @@ export function undressForRamadan(html: string): string {
   const sky = `${SPRITE}\n  <div class="rm-sky" aria-hidden="true"></div>`;
   out = out.replace(opened + sky, opened);
   out = out.replace(`  ${STYLESHEET}\n</head>`, '</head>');
-  out = out.replace(/(\n?[ \t]*)<div class="rm-banner">[\s\S]*?<\/div>(\n?[ \t]*)<header class="site-header">/, '$2<header class="site-header">');
-  out = out.replace(`  ${LIGHTS('rm-head')}\n  </header>`, '</header>');
-  out = out.replace(/<\/header>(\n?[ \t]*)<div class="rm-hangers" aria-hidden="true">[\s\S]*?\n {2}<\/div>/, (m, indent: string) =>
-    m === `</header>${indent}${HANGERS}` ? '</header>' : m,
+  out = out.replace(
+    /(\n?[ \t]*)<div class="rm-banner">[\s\S]*?<\/div>(\n?[ \t]*)<header class="site-header">/,
+    '$2<header class="site-header">',
   );
-  out = out.replace(`<footer class="site-footer">\n    ${LIGHTS('rm-foot')}\n    ${FOOT_GREETING}`, '<footer class="site-footer">');
+  out = out.replace(`  ${LIGHTS('rm-head')}\n  </header>`, '</header>');
+  out = out.replace(
+    /<\/header>(\n?[ \t]*)<div class="rm-hangers" aria-hidden="true">[\s\S]*?\n {2}<\/div>/,
+    (m, indent: string) => (m === `</header>${indent}${HANGERS}` ? '</header>' : m),
+  );
+  out = out.replace(
+    `<footer class="site-footer">\n    ${LIGHTS('rm-foot')}\n    ${FOOT_GREETING}`,
+    '<footer class="site-footer">',
+  );
   const card = out.indexOf('<section class="rm-count"');
   if (card >= 0) {
     const end = out.indexOf('</section>\n\n    ', card);
