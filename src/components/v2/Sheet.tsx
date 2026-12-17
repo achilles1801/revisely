@@ -22,7 +22,7 @@ import { useReduceMotion } from '../../design/motion';
 import { Backdrop } from '../Backdrop';
 import { layoutV2, radiusV2, typeV2 } from '../../theme/v2';
 import { Tap } from './Tap';
-import { ModalNest, useInsideModal, useModalTurn } from './modalTurn';
+import { createModalNest, ModalNest, useInsideModal, useModalTurn, useNestHolding, useUpInModal } from './modalTurn';
 import { StringLights } from '../ramadan/StringLights';
 import { useRamadanDecor } from '../ramadan/quiet';
 import { Ionicons } from '@expo/vector-icons';
@@ -121,6 +121,9 @@ export function shouldDismiss(translationY: number, velocityY: number, sheetHeig
  * still going, it waits until that one has gone. iOS refuses a second modal,
  * and the refused one's host then took every touch on Home (Nov 9 2026). A
  * sheet opened from inside another sheet's content shows over it at once.
+ * A sheet closed while one inside it is still up keeps its (empty) modal until
+ * that one has gone: iOS, asked to dismiss a modal presenting another, dismisses
+ * only the other, and left the prayer sheet over the Voice screen (Dec 17 2026).
  *
  * It closes three ways: a tap on the backdrop, a drag of the handle or the
  * header down (it follows the finger and the backdrop fades with it; past
@@ -190,6 +193,11 @@ export function Sheet({
   const [dismissing, setDismissing] = useState(false);
   // A fresh modal in place of one whose dismissal never reported back (the fallback below).
   const [modalKey, setModalKey] = useState(0);
+  // The sheets up inside this one's content: its modal stays until they have gone (SHEET-1).
+  const nest = useRef(createModalNest()).current;
+  const holding = useNestHolding(nest);
+  // And this one, up inside another's (from presenting until it has gone).
+  useUpInModal(shown || dismissing);
   const progress = useRef(new Animated.Value(0)).current;
   const hiddenRef = useRef(onHidden);
   hiddenRef.current = onHidden;
@@ -322,20 +330,21 @@ export function Sheet({
 
   // Not wanted and fully gone (or never shown: closed while waiting for its turn): hold nothing.
   useEffect(() => {
-    if (!visible && !shown && !dismissing) release();
-  }, [visible, shown, dismissing, release]);
+    if (!visible && !shown && !dismissing && !holding) release();
+  }, [visible, shown, dismissing, holding, release]);
 
   // iOS: a modal whose dismissal never reports back is replaced by a fresh one (which shows
   // nothing), so it can't stay over the screen; the turn passes on and onHidden runs as if it had.
+  // Counted from when it is asked to go: not while a sheet inside it keeps it up.
   useEffect(() => {
-    if (!dismissing) return;
+    if (!dismissing || holding) return;
     const timer = setTimeout(() => {
       e2eModal?.(testID, 'replaced');
       setModalKey((k) => k + 1);
       finish();
     }, DISMISS_FALLBACK_MS);
     return () => clearTimeout(timer);
-  }, [dismissing, finish, testID]);
+  }, [dismissing, holding, finish, testID]);
 
   // One node for the sheet's whole life: a new one each render gives the view a new animated-props node each time.
   const translateY = useMemo(() => progress.interpolate({ inputRange: [0, 1], outputRange: [height * 0.6, 0] }), [progress, height]);
@@ -442,15 +451,15 @@ export function Sheet({
           </GestureDetector>
           {scroll ? (
             <ScrollView bounces={false} style={styles.scroll} contentContainerStyle={contentStyle} keyboardShouldPersistTaps="handled">
-              <ModalNest>{children}</ModalNest>
+              <ModalNest nest={nest}>{children}</ModalNest>
             </ScrollView>
           ) : (
             // Shrinks when the sheet is at its tallest (a text field then scrolls inside itself, SHEET-2).
             <View style={[styles.content, contentStyle]}>
-              <ModalNest>{children}</ModalNest>
+              <ModalNest nest={nest}>{children}</ModalNest>
             </View>
           )}
-          {pinned ? <ModalNest>{pinned}</ModalNest> : null}
+          {pinned ? <ModalNest nest={nest}>{pinned}</ModalNest> : null}
           {footer ? (
             <Tap
               onPress={footer.onPress}
@@ -473,7 +482,8 @@ export function Sheet({
   return (
     <Modal
       key={modalKey}
-      visible={shown}
+      // Gone from view, but presented while a sheet inside it is (SHEET-1).
+      visible={shown || holding}
       transparent
       animationType="none"
       onRequestClose={onClose}

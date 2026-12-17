@@ -1,0 +1,30 @@
+# From the prayer sheet, open on Times: Isha's sheet, Athan as its sound, then Voice, until the Voice screen shows with both
+# sheets gone (38-prayer-voice).
+appId: com.revisionbuddy.app
+---
+- extendedWaitUntil:
+    visible:
+      id: prayer-row-isha-sound
+    timeout: 15000
+- tapOn:
+    id: prayer-row-isha-sound
+- extendedWaitUntil:
+    visible:
+      id: prayer-sound-athan
+    timeout: 10000
+- tapOn:
+    id: prayer-sound-athan
+- extendedWaitUntil:
+    visible:
+      id: prayer-athan-voice
+    timeout: 10000
+- tapOn:
+    id: prayer-athan-voice
+- extendedWaitUntil:
+    visible:
+      id: athan-voice-screen
+    timeout: 10000
+- extendedWaitUntil:
+    notVisible:
+      id: prayer-sheet
+    timeout: 10000

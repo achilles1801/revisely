@@ -1,0 +1,96 @@
+# A prayer's athan voice, from the prayer sheet (Majd, Dec 17 2026: "when i click on prayer time and it opens up the ui i click on
+# one of the prayers like isha when athan picked then i click voice and when it takes me to the voice ui the screen freezes and i
+# need to restart the app"). Voice closes Isha's sheet and the prayer sheet holding it in one render; iOS left the prayer sheet's
+# empty modal over the Voice screen, taking every touch. From Home's next-prayer line, then from Settings → Prayer → Prayer
+# times: Isha, Athan, Voice, and the Voice screen's back button must take the tap. The athan is iPhone only (lib/athan), so on
+# Android the flow walks Calculation alone, the sheet's other way to a screen of its own. The scenario tests the rule
+# (sheetNested.scenario).
+# Screenshots: 38-athan-voice.
+# Rules (BEHAVIOUR.md): SHEET-1
+appId: com.revisionbuddy.app
+---
+# Chicago, so the prayer times show (subflows/location.yaml).
+- runFlow:
+    file: ../subflows/location.yaml
+    env:
+      LATITUDE: 41.88
+      LONGITUDE: -87.63
+- runFlow:
+    file: ../subflows/new-account.yaml
+    env:
+      CLOCK: 2026-12-16T12:00
+      BOUNDARY: midnight
+- runFlow: ../subflows/backup-notice.yaml
+
+# Home: the next-prayer line opens the prayer sheet on Times.
+- extendedWaitUntil:
+    visible:
+      id: next-prayer-line
+    timeout: 30000
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - tapOn:
+          id: next-prayer-line
+      - runFlow: ../subflows/prayer-voice.yaml
+      - runFlow:
+          file: ../subflows/shot.yaml
+          env:
+            NAME: 38-athan-voice
+      # The Voice screen takes taps: back goes to Home.
+      - tapOn:
+          id: back
+      - extendedWaitUntil:
+          visible:
+            id: next-prayer-line
+          timeout: 10000
+
+# Calculation, from the prayer sheet: its screen takes taps too.
+- tapOn:
+    id: next-prayer-line
+- extendedWaitUntil:
+    visible:
+      id: prayer-calculation
+    timeout: 15000
+- tapOn:
+    id: prayer-calculation
+- extendedWaitUntil:
+    visible:
+      id: prayer-calculation-screen
+    timeout: 10000
+- extendedWaitUntil:
+    notVisible:
+      id: prayer-sheet
+    timeout: 10000
+- tapOn:
+    id: back
+- extendedWaitUntil:
+    visible:
+      id: next-prayer-line
+    timeout: 10000
+
+# Settings → Prayer → Prayer times: the same sheet, hosted by Settings (iPhone: the athan).
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - runFlow:
+          file: ../subflows/tap-to-open.yaml
+          env:
+            ID: open-settings
+            OPENS: back
+      - runFlow:
+          file: ../subflows/settings-row.yaml
+          env:
+            PAGE: prayer
+            ROW: settings-prayer-times
+      - tapOn:
+          id: settings-prayer-times
+      - runFlow: ../subflows/prayer-voice.yaml
+      - tapOn:
+          id: back
+      - extendedWaitUntil:
+          visible:
+            id: settings-prayer-times
+          timeout: 10000
