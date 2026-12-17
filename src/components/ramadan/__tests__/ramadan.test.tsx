@@ -160,6 +160,18 @@ describe('[THEME-1] [THEME-2] the choice: Automatic, On or Off', () => {
     expect(getRamadanChoice()).toBe('auto');
   });
 
+  it('is Off in an E2E build until a flow’s link turns it on, so its screenshots stay the app’s own', () => {
+    const before = process.env.EXPO_PUBLIC_E2E;
+    process.env.EXPO_PUBLIC_E2E = '1';
+    try {
+      expect(getRamadanChoice()).toBe('off');
+    } finally {
+      if (before === undefined) delete process.env.EXPO_PUBLIC_E2E;
+      else process.env.EXPO_PUBLIC_E2E = before;
+    }
+    expect(getRamadanChoice()).toBe('on');
+  });
+
   it('reads the old switch’s 1 and 0 as On and Off', async () => {
     expect(ramadanChoiceOf('1')).toBe('on');
     expect(ramadanChoiceOf('0')).toBe('off');
@@ -195,14 +207,21 @@ describe('[THEME-1] [THEME-2] the choice: Automatic, On or Off', () => {
     expect(RAMADAN_THEME_RELEASED).toBe(true);
   });
 
-  it('once released, every app offers it, Automatic unless this phone chose', async () => {
+  it('once released, every app offers it, On unless this phone chose (Majd, Dec 17 2026)', async () => {
     mockVariant.dev = false;
     __setRamadanReleasedForTests(true);
     expect(ramadanThemeOffered()).toBe(true);
     await loadRamadanTheme();
-    expect(getRamadanChoice()).toBe('auto');
+    expect(getRamadanChoice()).toBe('on');
     expect(ramadanThemeShows('2027-02-20')).toBe(true);
-    expect(ramadanThemeShows('2026-11-25')).toBe(false);
+    expect(ramadanThemeShows('2026-12-17')).toBe(true);
+    // A phone that chose Automatic keeps it: nothing before its span.
+    await setRamadanChoice('auto');
+    __resetRamadanThemeForTests();
+    __setRamadanReleasedForTests(true);
+    await loadRamadanTheme();
+    expect(getRamadanChoice()).toBe('auto');
+    expect(ramadanThemeShows('2026-12-17')).toBe(false);
     await setRamadanChoice('off');
     __resetRamadanThemeForTests();
     __setRamadanReleasedForTests(true);

@@ -6,11 +6,12 @@
 //
 // Settings → Appearance → Ramadan theme: Automatic, On or Off, kept on this phone (not the account). Automatic shows it
 // from two weeks before Ramadan to three days after Eid (lib/ramadanDates; Majd, Nov 26 2026, his pick of the v2 mocks).
-// - Until the release switch: Revisely Dev only, where a phone that hasn't chosen is On (Majd, Nov 22 2026: "yes ramadan
-//   theme as default for dev too"). The store app has no row and never shows it, whatever is stored.
-// - The release (RAMADAN_THEME_RELEASED, flipped by the release owner; Majd, Nov 21 2026: "When we release the next
-//   update the ramadan theme should be on by default with the option to take it off in settings"): every app, and a
-//   phone that hasn't chosen is Automatic.
+// - Until the release switch: Revisely Dev only. The store app has no row and never shows it, whatever is stored.
+// - The release (RAMADAN_THEME_RELEASED, flipped by the release owner for 1.0.5): every app.
+// - A phone that hasn't chosen is On, in every app (Majd, Dec 17 2026: "can we make sure the ramadan theme is turned on
+//   for everyone by default"; Nov 21: "on by default with the option to take it off in settings"). From 1.0.5 until
+//   then the store app's was Automatic. A phone that chose (Automatic, On or Off) keeps its choice.
+// - E2E builds: Off until a flow's link turns it on (lib/e2e/ramadanTheme), so their screenshots stay the app's own.
 // A phone that chose before Automatic existed stored '1' (on) or '0' (off): read as On and Off.
 
 import { useEffect, useSyncExternalStore } from 'react';
@@ -22,7 +23,7 @@ import { isDevVariant } from './variant';
 
 export const RAMADAN_THEME_KEY = '@revisely_ramadan_theme:v1';
 
-/** The release switch: true offers the theme in every app (Automatic by default). The release PR flips it. */
+/** The release switch: true offers the theme in every app. The release PR flipped it for 1.0.5. */
 export const RAMADAN_THEME_RELEASED = true;
 
 export const RAMADAN_CHOICES = ['auto', 'on', 'off'] as const;
@@ -70,9 +71,9 @@ export function offerRamadanThemeForE2E(): void {
   listeners.forEach((l) => l());
 }
 
-/** A phone that hasn't chosen: Automatic once released; On in Revisely Dev before that. */
+/** A phone that hasn't chosen: On (Majd, Dec 17 2026); an E2E build's, Off until a flow's link turns it on. */
 export function defaultRamadanChoice(): RamadanChoice {
-  return released ? 'auto' : 'on';
+  return process.env.EXPO_PUBLIC_E2E === '1' ? 'off' : 'on';
 }
 
 /** What Settings shows: the phone's choice, or the default. */

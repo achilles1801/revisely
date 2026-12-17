@@ -3808,9 +3808,13 @@ by hand, carried pages, the Fajr boundary, every zone, Arabic) and checks these 
   - Auto shows the theme from two weeks before 1 Ramadan through the third day of Eid. Under the row it says when, for
     example "On from 25 January to 11 March".
   - On shows it every day, and Off never.
-  - A phone that hasn't chosen is Auto in every app since 1.0.5, the theme released (until then Revisely Dev's was On: Majd, Nov 22
-    2026, "yes ramadan theme as default for dev too").
+  - A phone that hasn't chosen is On, in every app (Majd, Dec 17 2026: "can we make sure the ramadan theme is turned on for
+    everyone by default"). From 1.0.5 until then the store app's was Auto. A phone that chose (Auto, On or Off) keeps its
+    choice. E2E builds are Off until a flow's link turns it on.
   - A choice made before Auto existed is kept: on is On, off is Off.
+  - On outside the season shows the decorations only. Everything that follows the date still does: the end card's day, the
+    Hijri date, Revo's Ramadan lines and the last ten nights come only in Ramadan or on Eid (THEME-5 to THEME-8), and
+    Insights' row counts down before the month and is gone after Eid (THEME-6).
   - The dates are the first day of fasting and Eid al-Fitr. They come from config/app's `ramadan`, read once a launch
     (set with `set-app-config.js --ramadan`), so they can be corrected after the moon sighting without an update. The
     phone keeps the last good dates it read, and ignores two days that aren't 29 or 30 apart.
@@ -3838,7 +3842,9 @@ by hand, carried pages, the Fajr boundary, every zone, Arabic) and checks these 
     without making it out of line with the other rows"; their pick, "The crescent and the moons", with "name in gold too"): a
     row like the others, with their edges, figure, › and hairline, no band and no grey line; what sets it apart is the crescent,
     its name in gold (a gold deep enough to read at 4.5:1 in light) and the moons.
-  - **Before the month:** "Ramadan" and the days to go ("75 days").
+  - **Before the month:** "Ramadan" and the days to go ("75 days"). Its page then shows the days to go, the day it begins
+    ("Begins Monday 8 February") and the month's moons, all to come, and none of the month's figures (nothing counts
+    before 1 Ramadan).
   - **During it:** "Ramadan" and the days revised of the days so far ("2 of 12 days"). Under that, a moon for each day of the month,
     waxing and waning: lit gold on a day revised, a grey disc on a day missed, an outline for a day to come. In the last
     ten nights each odd night has a small star. A day revised is a day with a session that revised a page, caught-up
@@ -3856,7 +3862,8 @@ by hand, carried pages, the Fajr boundary, every zone, Arabic) and checks these 
 - **THEME-7.** In Ramadan, with the theme showing (Majd's pick of the v2 mocks, Nov 26 2026):
   - **The end card.** When a session's end card shows every page done, gold falling light and a pair of lanterns at each
     top corner take the confetti's place. Under the count a line says "Day 12 of Ramadan", or "Eid Mubarak" on Eid's
-    three days. The session's pages before it stay as they are (THEME-1).
+    three days. The session's pages before it stay as they are (THEME-1). Outside Ramadan and Eid the confetti stays,
+    whether or not the theme shows.
   - **The khatmah card.** The first end card on which every one of the Qur'an's 604 pages has been revised or read
     since 1 Ramadan also says "You've been through the whole Qur'an this Ramadan". It comes once a Ramadan on that
     phone, with three lanterns a corner and more light. A reading's pages are the ones the user gave it, or else the

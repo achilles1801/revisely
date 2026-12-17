@@ -428,8 +428,8 @@ export const NEXT_RELEASE: WhatsNewRelease | null = {
       id: 'ramadan',
       title: 'Ready for Ramadan',
       text:
-        'Lanterns on Home and Activity, a moon for each day of the month, and Revo’s Ramadan help. It comes two weeks ' +
-        'before and goes after Eid.',
+        'Lanterns on Home and Activity, a moon for each day of the month, and Revo’s Ramadan help. It’s on now: turn it ' +
+        'off, or set it to Auto, in Settings → Appearance.',
       moment: 'ramadan',
       covers: ['THEME-2', 'THEME-5', 'THEME-6', 'THEME-8'],
       needs: 'ramadan',

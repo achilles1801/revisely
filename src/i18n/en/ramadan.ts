@@ -58,6 +58,8 @@ export const ramadan = {
     daysRevised: 'days revised',
     /** "Day 12 · Friday 19 February". */
     sub: 'Day {{day}} · {{date}}',
+    /** Before the month, under the days to go: "Begins Monday 8 February". */
+    begins: 'Begins {{date}}',
     lastTen: 'The last ten nights',
     khatmah: 'Khatmah',
     khatmahUnit: 'of 604 pages',
