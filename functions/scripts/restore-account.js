@@ -5,12 +5,16 @@
  * recording file that isn't in Storage is uploaded again. The user document
  * also gets a new `dataResetAt`, so phones drop what they hold for the account
  * (it is from after the reset) and load it again. Documents written since the
- * backup that it doesn't hold are listed, not deleted.
+ * backup that it doesn't hold are listed, not deleted, unless --exact: then they
+ * go, and so do recording files it doesn't hold, so the account is as backed up
+ * (a recording's record becomes a tombstone instead, so a phone that holds its
+ * audio keeps it local-only). Undoing port-account.js takes --exact.
  *
  * Run from the functions/ directory:
  *   GOOGLE_APPLICATION_CREDENTIALS=~/secrets/revisely-admin.json \
  *     node scripts/restore-account.js ~/secrets/backups/<uid>-<date>          # what it would do
  *   ... node scripts/restore-account.js ~/secrets/backups/<uid>-<date> --yes  # restore
+ *   ... node scripts/restore-account.js ~/secrets/backups/<uid>-<date> --exact --yes  # and remove what came since
  * Options: --bucket <name> (default <project>.firebasestorage.app).
  */
 const fs = require('fs');
@@ -80,7 +84,8 @@ async function main() {
   const held = new Set(backup.docs.map((d) => d.path));
   const extra = now.filter((p) => !held.has(p));
   console.log(`Backup of ${uid} from ${backup.exportedAt}: ${backup.docs.length} documents, ${files.length} files.`);
-  if (extra.length) console.log(`Written since and not in the backup (left as they are): ${extra.length}`);
+  const exact = process.argv.includes('--exact');
+  if (extra.length) console.log(`Written since and not in the backup (${exact ? 'removed' : 'left as they are'}): ${extra.length}`);
   if (!process.argv.includes('--yes')) {
     console.log('Dry run: nothing changed. Add --yes to restore.');
     return;
@@ -106,6 +111,34 @@ async function main() {
     uploaded++;
   }
   console.log(`✓ Restored ${backup.docs.length} documents and ${uploaded} files.`);
+  if (!exact) return;
+
+  let removed = 0;
+  let tombstoned = 0;
+  for (const p of extra) {
+    const ref = db.doc(p);
+    const snap = await ref.get();
+    if (!snap.exists) continue;
+    const parts = p.split('/');
+    if (parts.length === 4 && parts[2] === 'recordings') {
+      if (snap.data().deletedAt === undefined) {
+        await ref.set({ deletedAt: stamp });
+        tombstoned++;
+      }
+      continue;
+    }
+    await ref.delete();
+    removed++;
+  }
+  const heldFiles = new Set(files.map((f) => f.name));
+  const [inBucket] = await bucket.getFiles({ prefix: `recordings/${uid}/` });
+  let filesGone = 0;
+  for (const f of inBucket) {
+    if (heldFiles.has(f.name)) continue;
+    await f.delete();
+    filesGone++;
+  }
+  console.log(`✓ Removed what came since: ${removed} documents, ${tombstoned} recordings → tombstones, ${filesGone} files.`);
 }
 
 main().catch((err) => {

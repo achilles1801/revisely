@@ -28,17 +28,25 @@ export function alertSummary(a: PrayerAlert): string {
 
 /**
  * One prayer's reminder and sound (and, set to the athan, the way to its voice). Opened from Prayer
- * notifications and from the prayer sheet's times.
+ * notifications and from the prayer sheet's times, where a prayer whose notification is off opens it too:
+ * choosing a sound there turns the prayer's notification on (ATHAN-2; Majd set Isha to the athan from the
+ * prayer sheet with its bell off, Dec 17 2026, and heard nothing at Isha).
  */
 export function PrayerAlertSheet({
   prayer,
   onClose,
   onVoice,
+  onTurnOn,
+  onHidden,
 }: {
   prayer: PrayerName | null;
   onClose: () => void;
   /** Opens the voice picker for this prayer. */
   onVoice: (prayer: PrayerName) => void;
+  /** A sound was chosen for a prayer whose notification is off: turn it on (asking for notifications if need be). */
+  onTurnOn?: (prayer: PrayerName) => void;
+  /** The sheet has gone (a held permission sheet can show now). */
+  onHidden?: () => void;
 }) {
   const { palette } = useTheme();
   const prefs = usePrayerPrefs();
@@ -63,6 +71,7 @@ export function PrayerAlertSheet({
       // At large text the choices are taller than the phone: they scroll above Done (SHEET-3).
       scroll
       testID="prayer-alert-sheet"
+      onHidden={onHidden}
     >
       <View style={styles.sheet}>
         <Text style={[typeV2.name, styles.sheetHeader, { color: palette.text }]} accessibilityRole="header">
@@ -104,6 +113,8 @@ export function PrayerAlertSheet({
               // each tap). Silent plays nothing.
               onPress={() => {
                 setPrayerAlert(shown, { sound: o.id });
+                // A sound is chosen for a prayer that should sound: one that was off is turned on.
+                if (!a.on) onTurnOn?.(shown);
                 // The athan is listened to in its voice picker; the others play here.
                 if (o.id !== 'athan') void previewPrayerSound(o.id);
               }}

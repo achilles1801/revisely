@@ -26,6 +26,7 @@ import {
   mistakeCount,
   restoreMark,
   seekOnPage,
+  skipsReplayed,
   settleUnfinished,
   isUnfinished,
   withLate,
@@ -605,6 +606,9 @@ describe('[RECITE-33] a word said wrong and fixed on the spot is a mistake: show
   });
 });
 
+/** A resume's re-check sending `es` again, as the app takes it while it catches up (lib/reciteLive/state skipsReplayed). */
+const replay = (s: LiveState, es: readonly LiveEvent[]) => es.reduce((x, e) => (skipsReplayed(x, e) ? x : applyEvent(x, e)), s);
+
 describe('[RECITE-5] a take resumed after a dropped connection shows the same take', () => {
   it('any event sent twice changes nothing', () => {
     fc.assert(
@@ -625,7 +629,12 @@ describe('[RECITE-5] a take resumed after a dropped connection shows the same ta
         // The take itself; the hidden view's red cover is a hint (RECITE-6) that a replay may bring back on the next word
         // until it's reached: an `off` a later one replaced live is replayed after `said` has passed that later word.
         const take = ({ off: _off, ...rest }: LiveState) => rest;
-        expect(take(fold(once, all))).toEqual(take(once));
+        // As the app replays it (useLiveRecitation): the cursor and what follows it wait, and a mark the search took back
+        // stays gone.
+        expect(take(replay(once, all))).toEqual(take(once));
+        // Everything from the lock on, even applied as it comes. (The search's events can't be: once the take is found, a
+        // take-back of the search's reads as a word fixed on the spot, which stays. Only the replay knows it is old audio.)
+        expect(take(fold(once, all.slice(t.before.length)))).toEqual(take(once));
       }),
       { numRuns: runs(200) },
     );
@@ -647,6 +656,45 @@ describe('[RECITE-5] a take resumed after a dropped connection shows the same ta
     expect(once.marks['3:word:1']).toBeDefined();
     expect(once.score).toEqual({ reached: 29, mistakes: 0, tajweed: 0, unclear: 0, accuracy: 1 });
     expect(fold(once, all)).toEqual(once);
+  });
+
+  // A 50× sweep's counterexample (seed 278996351): a mark the search took back went as before, but a resume's re-check
+  // sends the take again from its start, search and all, onto a take already found. The take-back then read as a word
+  // fixed on the spot (RECITE-33), and the search's mark came back as a mistake.
+  it('a mark the search took back, sent again by a re-check once the take is found, never shows again', () => {
+    const lock = 16019;
+    const r = words.ref(lock);
+    const mark: Mark = { id: '16174:added:0', w: 16174, ayah: [5, 120], kind: 'added', sure: 'clear' };
+    const all: LiveEvent[] = [
+      { type: 'mark', mark },
+      { type: 'unmark', id: mark.id, why: 'corrected' },
+      { type: 'ready', take: 't', protocol: 7 },
+      { type: 'locked', w: lock, s: r.sura, a: r.ayah },
+    ];
+    const once = fold(anywhere(127), all);
+    expect(once.marks).toEqual({});
+    expect(skipsReplayed(once, all[0])).toBe(true);
+    const again = replay(once, all);
+    expect(again.marks).toEqual({});
+    expect(again.held).toBeUndefined();
+    expect(again).toEqual(once);
+  });
+
+  // What the re-check's rule must not touch (Majd, Nov 30 2026: a shown mark never changes by itself; RECITE-33): the same
+  // word marked again live, once the take is found, then said right, is the reciter's own mistake, and stays.
+  it('the same word marked live after the search took it back, then said right, stays a mistake', () => {
+    const lock = 16019;
+    const r = words.ref(lock);
+    const mark: Mark = { id: '16174:added:0', w: 16174, ayah: [5, 120], kind: 'added', sure: 'clear' };
+    const found = fold(anywhere(127), [
+      { type: 'mark', mark },
+      { type: 'unmark', id: mark.id, why: 'corrected' },
+      { type: 'locked', w: lock, s: r.sura, a: r.ayah },
+    ]);
+    const live = fold(found, [{ type: 'at', w: 16174 }, { type: 'mark', mark }, { type: 'unmark', id: mark.id, why: 'corrected' }, { type: 'at', w: 16175 }]);
+    expect(live.marks[mark.id]).toEqual(mark);
+    expect(live.held).toEqual([mark.id]);
+    expect(mistakeCount(live)).toBe(1);
   });
 });
 
@@ -1246,6 +1294,27 @@ describe('[RECITE-11] Stop always ends in a summary: what the take found, unfini
       ),
       { numRuns: runs(200) },
     );
+  });
+
+  // The property's counterexample (seed 1370251548): a take stopped straight after a take-back kept (RECITE-33), so it
+  // was still the take-backs just received (`pending`). A heartbeat while the summary showed dropped them, so a late lock
+  // somewhere else (a find-again jump: those words were never said there) no longer took the mark away when the summary
+  // opened again, as it would have had it come in time.
+  it('a heartbeat while the summary shows leaves the take-backs just received to a late lock elsewhere', () => {
+    const page = 587;
+    const lock = 75710;
+    const mark: Mark = { id: '75712:word:0', w: 75712, ayah: [82, 1], kind: 'word', sure: 'clear' };
+    const take = { page, lock, before: [], after: [{ type: 'mark', mark }, { type: 'unmark', id: mark.id, why: 'corrected' }] as LiveEvent[] };
+    const settled = settleUnfinished(liveStopping(played(take)), 0);
+    expect(settled.pending).toEqual([mark.id]);
+    const held = fold(settled, [{ type: 'off', w: lock }, { type: 'beat', t: 1 }, { type: 'error', reason: 'offline' }]);
+    expect({ ...held, late: undefined }).toEqual({ ...settled, late: undefined });
+    const elsewhere = words.pageRange(page)[1] - 1;
+    const r = words.ref(elsewhere);
+    const jump: LiveEvent = { type: 'locked', w: elsewhere, s: r.sura, a: r.ayah };
+    const reopened = withLate(fold(settled, [{ type: 'beat', t: 1 }, jump]));
+    expect(reopened.marks[mark.id]).toBeUndefined();
+    expect(reopened).toEqual(withLate(fold(settled, [jump])));
   });
 
   it('its record is unfinished, and an unfinished take never counts in a score or a passage’s progress', () => {

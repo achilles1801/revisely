@@ -117,6 +117,15 @@ describe('the Ramadan theme on Activity', () => {
     expect(text(app, 'ramadan-row-figure')).toBe('75 days');
     expect(shows(app, 'ramadan-moons', true)).toBe(false);
     expect(shows(app, 'preview-hijri')).toBe(false);
+    // Its page counts down too: the days to go and the first day, the moons all to come, and none of the month's
+    // figures (On all year by default, THEME-2: never "0 of 0").
+    await tap(app, 'ramadan-row');
+    await app.until(() => shows(app, 'ramadan-page'), 'the Ramadan page');
+    expect(text(app, 'ramadan-page-days')).toBe('75');
+    expect(text(app, 'ramadan-page-begins')).toBe('Begins Monday 25 January');
+    expect(shows(app, 'ramadan-page-moons', true)).toBe(true);
+    for (const id of ['ramadan-khatmah', 'ramadan-page-revised', 'ramadan-page-read', 'ramadan-not-counted']) expect(shows(app, id)).toBe(false);
+    expect(flatText(app.screen.getByTestId('ramadan-page'))).not.toMatch(/0 of 0|days revised/);
     await app.close();
 
     phone.storage.set('@revisely_ramadan_theme:v1', 'off');

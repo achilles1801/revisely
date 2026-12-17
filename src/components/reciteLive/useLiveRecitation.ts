@@ -49,6 +49,7 @@ import {
   LiveState,
   liveStopping,
   seekOnPage,
+  skipsReplayed,
   slowAfterBeat,
 } from '../../lib/reciteLive/state';
 import { deviceConnect } from '../../lib/onDevice/engine';
@@ -88,13 +89,6 @@ export function setStopBudgetForTests(ms: number = STOP_BUDGET_MS): void {
 export function stopBudget(): number {
   return stopBudgetMs;
 }
-
-/**
- * What a re-check sends again from the take's start (a resume the checker didn't hold: another instance, `ready.from`
- * behind what the page shows): its cursor and what follows it, ignored until the re-check passes where the page was
- * (the checker session's ask, Nov 20 2026). Marks still apply, by id.
- */
-const REPLAYED = new Set(['at', 'said', 'off', 'ayah', 'score', 'locked', 'word', 'unword']);
 
 /** Failures a take ends on without what it found being kept: the checker's gate (the Premium page opens instead). */
 const GATE_FAILURES = new Set(['check_locked', 'premium_required']);
@@ -486,7 +480,8 @@ export function useLiveRecitation({
     }
     // A re-check's times start again from 0: not the checker's lag (the E2E long take read 306 s).
     stats.event(e, linkSecs(), replayed);
-    if (replayed && REPLAYED.has(e.type) && (e.type !== 'locked' || curRef.current.start != null)) return;
+    // A re-check catching up: its cursor waits, and a mark its search took back stays gone (lib/reciteLive/state).
+    if (replayed && skipsReplayed(curRef.current, e)) return;
     if (e.type === 'at' && e.t != null) shownT.current = Math.max(shownT.current, e.t);
     // A new mistake while reciting: its sound and tap at once (never one called Not a mistake, or after Stop).
     if (e.type === 'mark' && traceRef.current.state.status === 'listening' && !traceRef.current.state.dismissed.includes(e.mark.id)) {

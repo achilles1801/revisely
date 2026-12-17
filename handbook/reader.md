@@ -167,7 +167,10 @@ the athan.
 - **Never quiet:** no voice chosen, a clip not downloaded yet, removed or withdrawn, or the gate off: the standard tone
   (`lib/prayer/sync` `iosSound`). A reminder before a prayer is never the athan.
 - **Choosing:** Settings → Prayer → Athan voice (every prayer), or a prayer's Sound → Athan → Voice (that prayer; the
-  picker's `prayer` param). Fajr takes the voice's Fajr athan (`lib/prayer/athanChoice`). A prayer's reminder and sound
+  picker's `prayer` param). Choosing either for a prayer whose bell is off turns it on (ATHAN-2; the prayer sheet's rows
+  open the sound with the bell off, and Isha set to the athan that way stayed silent, Dec 17 2026; the permission sheet
+  waits for the sound's sheet to go: `usePrayerNotifyPermission`'s `later` and `askHeld`). Fajr takes the voice's Fajr
+  athan (`lib/prayer/athanChoice`). A prayer's reminder and sound
   is one sheet (`prayer/PrayerAlertSheet`), opened from Prayer notifications and from a prayer's row in the prayer
   sheet's times.
 - **The picker** (Majd, Nov 23 2026): one list, every entry a choice; a row is the voice's name and its clip's size

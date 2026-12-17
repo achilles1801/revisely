@@ -80,19 +80,19 @@ function md5(file) {
 
 // ---------------------------------------------------------------------------
 
-async function findAccount(email) {
+async function findAccount(email, auth = admin.auth()) {
   const want = email.toLowerCase();
   const matches = [];
   let token;
   do {
-    const page = await admin.auth().listUsers(1000, token);
+    const page = await auth.listUsers(1000, token);
     for (const u of page.users) {
       const emails = [u.email, ...u.providerData.map((p) => p.email)].filter(Boolean).map((e) => e.toLowerCase());
       if (emails.includes(want)) matches.push(u);
     }
     token = page.pageToken;
   } while (token);
-  const byEmail = await admin.auth().getUserByEmail(email).catch(() => null);
+  const byEmail = await auth.getUserByEmail(email).catch(() => null);
   if (matches.length !== 1 || !byEmail || byEmail.uid !== matches[0].uid) {
     throw new Error(`Expected exactly one sign-in for ${email}; found ${matches.length}. Nothing changed.`);
   }
@@ -107,7 +107,7 @@ async function summary(db, bucket, uid) {
   return { counts, files };
 }
 
-async function backup(db, bucket, uid, outRoot) {
+async function backup(db, bucket, uid, outRoot, projectId = admin.app().options.projectId ?? null) {
   const date = new Date().toISOString().slice(0, 10);
   let dir = path.join(outRoot, `${uid}-${date}`);
   if (fs.existsSync(dir)) dir += `-${new Date().toISOString().slice(11, 19).replace(/:/g, '')}`;
@@ -122,7 +122,7 @@ async function backup(db, bucket, uid, outRoot) {
   if (userSnap.exists) docs.push({ path: userRef.path, data: encode(userSnap.data()) });
   await walk(userRef, docs);
   const write = (name, value) => fs.writeFileSync(path.join(dir, name), JSON.stringify(value, null, 1), { mode: 0o600 });
-  write('firestore.json', { uid, project: admin.app().options.projectId ?? null, exportedAt: new Date().toISOString(), docs });
+  write('firestore.json', { uid, project: projectId, exportedAt: new Date().toISOString(), docs });
 
   const [files] = await bucket.getFiles({ prefix: `recordings/${uid}/` });
   const listing = [];
@@ -332,4 +332,4 @@ if (require.main === module) {
   });
 }
 
-module.exports = { encode, freshUser, freshPage, reset };
+module.exports = { encode, walk, md5, findAccount, summary, backup, freshUser, freshPage, reset };

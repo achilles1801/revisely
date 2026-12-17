@@ -104,6 +104,8 @@ export default function PrayerNotificationsScreen() {
           setEditing(null);
           (navigation as { navigate: (name: string, params?: object) => void }).navigate('AthanVoice', { prayer: p });
         }}
+        onTurnOn={(p) => permission.ensure(() => setPrayerAlert(p, { on: true }), { later: true })}
+        onHidden={() => permission.askHeld()}
       />
       {permission.sheets}
     </View>

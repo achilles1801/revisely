@@ -523,7 +523,11 @@ current basic sounds". October 2026's version was removed for the voices it offe
   tone. Silent mode and Focus are the phone's, as for any notification.
 - **ATHAN-2.** A voice is chosen for every prayer at once (Settings → Prayer → Athan voice), which leaves which
   prayers play the athan as they are, or for one prayer from its sound, which sets that prayer to the athan. A
-  prayer's sound is reached from Prayer notifications and from the prayer sheet's times (a prayer's row). Fajr
+  prayer's sound is reached from Prayer notifications and from the prayer sheet's times (a prayer's row, its bell on
+  or off). Choosing a sound there, or a voice for that prayer, turns the prayer's notification on when it was off
+  (asking for notifications first, once the sound's sheet has gone, where they aren't allowed yet): a prayer set to
+  the athan is one that sounds. (Majd, Dec 17 2026: "i didn't get any sound notification when it was time for
+  isha", after setting Isha to the athan from the prayer sheet; its bell stayed off, so nothing was scheduled.) Fajr
   takes the voice's own Fajr athan when the voice has one. The voices are one list (Majd, Nov 23 2026: "there
   should be just one consolidated list for all the athan options people can choose from"): every voice in it can
   be chosen, and a row shows the voice's name and its size only. A Fajr athan with no voice of its own style is
@@ -962,6 +966,10 @@ current basic sounds". October 2026's version was removed for the voices it offe
   a sheet (the user, an update, Revo's "Open Jump to"), the screen under it takes taps again once the
   sheets have gone. (Nov 9 2026: "A new update is ready" opened by itself over the Today menu; iOS
   refused it, and Home took no taps, only the swipe to Read, until the app restarted.)
+  A sheet closed together with a sheet opened inside it (or while that one is still going) goes once that one has gone, so
+  the screen pushed as they close takes taps. (Dec 17 2026, Majd: from the prayer sheet, Isha's sheet, then Voice, and the
+  Voice screen froze until a restart. Voice closed both in one go; iOS, asked to dismiss the prayer sheet while it presented
+  Isha's, dismissed only Isha's and left the prayer sheet's empty modal over the screen.)
 - **SHEET-2.** With the keyboard up, a sheet with a text field fits above the keyboard and under the status bar, so
   its header (Cancel, Add, Save) stays on screen and takes taps; its content shrinks instead, and a long note scrolls
   inside its field. (Nov 26 2026: in the Note sheet, a long note put Cancel and Add under the clock, where no tap
@@ -3808,9 +3816,13 @@ by hand, carried pages, the Fajr boundary, every zone, Arabic) and checks these 
   - Auto shows the theme from two weeks before 1 Ramadan through the third day of Eid. Under the row it says when, for
     example "On from 25 January to 11 March".
   - On shows it every day, and Off never.
-  - A phone that hasn't chosen is Auto in every app since 1.0.5, the theme released (until then Revisely Dev's was On: Majd, Nov 22
-    2026, "yes ramadan theme as default for dev too").
+  - A phone that hasn't chosen is On, in every app (Majd, Dec 17 2026: "can we make sure the ramadan theme is turned on for
+    everyone by default"). From 1.0.5 until then the store app's was Auto. A phone that chose (Auto, On or Off) keeps its
+    choice. E2E builds are Off until a flow's link turns it on.
   - A choice made before Auto existed is kept: on is On, off is Off.
+  - On outside the season shows the decorations only. Everything that follows the date still does: the end card's day, the
+    Hijri date, Revo's Ramadan lines and the last ten nights come only in Ramadan or on Eid (THEME-5 to THEME-8), and
+    Insights' row counts down before the month and is gone after Eid (THEME-6).
   - The dates are the first day of fasting and Eid al-Fitr. They come from config/app's `ramadan`, read once a launch
     (set with `set-app-config.js --ramadan`), so they can be corrected after the moon sighting without an update. The
     phone keeps the last good dates it read, and ignores two days that aren't 29 or 30 apart.
@@ -3838,7 +3850,9 @@ by hand, carried pages, the Fajr boundary, every zone, Arabic) and checks these 
     without making it out of line with the other rows"; their pick, "The crescent and the moons", with "name in gold too"): a
     row like the others, with their edges, figure, › and hairline, no band and no grey line; what sets it apart is the crescent,
     its name in gold (a gold deep enough to read at 4.5:1 in light) and the moons.
-  - **Before the month:** "Ramadan" and the days to go ("75 days").
+  - **Before the month:** "Ramadan" and the days to go ("75 days"). Its page then shows the days to go, the day it begins
+    ("Begins Monday 8 February") and the month's moons, all to come, and none of the month's figures (nothing counts
+    before 1 Ramadan).
   - **During it:** "Ramadan" and the days revised of the days so far ("2 of 12 days"). Under that, a moon for each day of the month,
     waxing and waning: lit gold on a day revised, a grey disc on a day missed, an outline for a day to come. In the last
     ten nights each odd night has a small star. A day revised is a day with a session that revised a page, caught-up
@@ -3856,7 +3870,8 @@ by hand, carried pages, the Fajr boundary, every zone, Arabic) and checks these 
 - **THEME-7.** In Ramadan, with the theme showing (Majd's pick of the v2 mocks, Nov 26 2026):
   - **The end card.** When a session's end card shows every page done, gold falling light and a pair of lanterns at each
     top corner take the confetti's place. Under the count a line says "Day 12 of Ramadan", or "Eid Mubarak" on Eid's
-    three days. The session's pages before it stay as they are (THEME-1).
+    three days. The session's pages before it stay as they are (THEME-1). Outside Ramadan and Eid the confetti stays,
+    whether or not the theme shows.
   - **The khatmah card.** The first end card on which every one of the Qur'an's 604 pages has been revised or read
     since 1 Ramadan also says "You've been through the whole Qur'an this Ramadan". It comes once a Ramadan on that
     phone, with three lanterns a corner and more light. A reading's pages are the ones the user gave it, or else the

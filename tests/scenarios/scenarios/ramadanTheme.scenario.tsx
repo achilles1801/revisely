@@ -1,5 +1,5 @@
-// The Ramadan theme (BEHAVIOUR.md THEME-1 to THEME-4; every app since 1.0.5): Settings → Appearance → Ramadan theme, Auto
-// by default, On or Off, the choice kept on the phone. It dresses Home (falling light, lanterns, a crescent), Settings' title
+// The Ramadan theme (BEHAVIOUR.md THEME-1 to THEME-4; every app since 1.0.5): Settings → Appearance → Ramadan theme, On
+// by default (Majd, Dec 17 2026), Auto or Off, the choice kept on the phone. It dresses Home (falling light, lanterns, a crescent), Settings' title
 // and every sheet, and never a session's page or a sheet over it. Auto follows the dates config/app can correct. The phones
 // here have chosen On (November is outside Auto's span), but for the day-12 ones, which Revisely Dev's Testing dates put in
 // the month.
@@ -286,8 +286,8 @@ describe('the Ramadan theme', () => {
     await session.back();
     await app.close();
 
-    // Off: the confetti as ever, no day of Ramadan.
-    phone.storage.set('@revisely_ramadan_theme:v1', 'off');
+    // On outside the month (On all year by default, THEME-2): the confetti as ever, no lanterns, no day of Ramadan.
+    phone.storage.delete('@revisely_ramadan_test:v1');
     setNow('2026-11-23 19:00');
     ({ app, home } = await openHome(phone, true));
     session = await home.startSession();
@@ -296,6 +296,47 @@ describe('the Ramadan theme', () => {
     expect(app.screen.queryByTestId('ramadan-end-card', HIDDEN)).toBeNull();
     expect(app.screen.queryByTestId('confetti', HIDDEN)).not.toBeNull();
     expect(session.endCard()).not.toContain('Ramadan');
+    await session.back();
+    await app.close();
+
+    // Off: the confetti as ever, no day of Ramadan.
+    phone.storage.set('@revisely_ramadan_theme:v1', 'off');
+    setNow('2026-11-24 19:00');
+    ({ app, home } = await openHome(phone, true));
+    session = await home.startSession();
+    await session.swipeThrough();
+    await app.until(() => session.endCard().includes('Revision complete'), 'the end card');
+    expect(app.screen.queryByTestId('ramadan-end-card', HIDDEN)).toBeNull();
+    expect(app.screen.queryByTestId('confetti', HIDDEN)).not.toBeNull();
+    expect(session.endCard()).not.toContain('Ramadan');
+    await app.close();
+  });
+
+  it('[THEME-2] a store phone that hasn’t chosen is On, seven weeks before Ramadan: Home dressed, its one card says how to turn it off, Settings shows On; one that chose Auto keeps it', async () => {
+    const phone = await account();
+    // 1.0.5's store users: nothing stored, the card not seen. Majd, Dec 17 2026: "turned on for everyone by default".
+    phone.storage.delete('@revisely_ramadan_theme:v1');
+    phone.storage.delete('@revisely_ramadan_intro:v1');
+    setNow('2026-12-17 10:00'); // 53 days before the expected 1 Ramadan (8 February 2027), outside Auto's span
+    let { app } = await openHome(phone, false);
+    await app.until(() => app.screen.queryByTestId('ramadan-intro-done') != null, 'the Ramadan theme’s card');
+    expect(app.screen.getByText(/Turn it off any time in Settings → Appearance/)).toBeTruthy();
+    await tap(app, 'ramadan-intro-done');
+    await app.until(() => shown(app).length === DECORATIONS.length, 'Home’s decorations');
+    await navigate(app, (n) => (n.navigate as (name: string, params?: object) => void)('Settings', { page: 'appearance' }));
+    await app.until(() => app.screen.queryByTestId('settings-ramadan-theme') != null, 'the Ramadan theme row');
+    expect(app.screen.getByTestId('settings-ramadan-on').props.accessibilityLabel).toBe('On, selected');
+    // Under On, no span: that line is Auto's.
+    expect(app.screen.queryByText(/^On from /)).toBeNull();
+    await app.close();
+    // Nothing was stored by showing it: the phone still hasn't chosen.
+    expect(phone.storage.get('@revisely_ramadan_theme:v1')).toBeUndefined();
+
+    // A phone that chose Auto keeps it: plain until 25 January.
+    phone.storage.set('@revisely_ramadan_theme:v1', 'auto');
+    ({ app } = await openHome(phone, false));
+    await app.idle(300);
+    expect(shown(app)).toEqual([]);
     await app.close();
   });
 

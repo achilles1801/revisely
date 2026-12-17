@@ -1,0 +1,482 @@
+<!doctype html>
+<html lang="en" class="no-js">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Revisely: Even one verse counts</title>
+  <meta name="rv-title" content="h.title.doc">
+  <meta name="description" content="Even one verse counts. Revisely plans a little Qur’an revision every day across everything you’ve memorized, on the pages of the Madani mushaf. Free on iPhone and Android.">
+  <link rel="canonical" href="https://revisely.app/">
+  <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+  <meta name="apple-itunes-app" content="app-id=6767990248">
+
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Revisely">
+  <meta property="og:url" content="https://revisely.app/">
+  <meta property="og:title" content="Revisely: Even one verse counts">
+  <meta property="og:description" content="Even one verse counts: a little revision every day, across everything you’ve memorized. Free on iPhone and Android.">
+  <meta property="og:image" content="https://revisely.app/assets/img/og.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Even one verse counts. Revisely on an iPhone, showing where today’s revision starts.">
+  <meta name="twitter:card" content="summary_large_image">
+
+  <link rel="icon" href="/favicon.ico" sizes="48x48">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <link rel="manifest" href="/site.webmanifest">
+  <link rel="preload" as="image" type="image/webp" href="/assets/img/slides/fan-indigo-light.webp" media="(prefers-color-scheme: light)" fetchpriority="high">
+  <link rel="preload" as="image" type="image/webp" href="/assets/img/slides/fan-indigo-dark.webp" media="(prefers-color-scheme: dark)" fetchpriority="high">
+  <link rel="stylesheet" href="/assets/site.css">
+  <script>document.documentElement.classList.remove('no-js')</script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "MobileApplication",
+    "name": "Revisely",
+    "operatingSystem": "iOS, Android",
+    "applicationCategory": "EducationalApplication",
+    "description": "Even one verse counts. Revisely gives you a little revision every day, rotating through everything you’ve memorized.",
+    "url": "https://revisely.app/",
+    "downloadUrl": ["https://apps.apple.com/app/revisely/id6767990248", "https://play.google.com/store/apps/details?id=com.revisionbuddy.app"],
+    "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
+  }
+  </script>
+  <script>(function () {
+    var d = document.documentElement, l;
+    try { l = localStorage.getItem('rv.lang'); } catch (e) {}
+    var q = /[?&]lang=(ar|en)\b/.exec(location.search);
+    if (q) { l = q[1]; try { localStorage.setItem('rv.lang', l); } catch (e) {} }
+    if (l !== 'ar' && l !== 'en') l = /^ar\b/i.test(navigator.language || '') ? 'ar' : 'en';
+    d.lang = l; d.dir = l === 'ar' ? 'rtl' : 'ltr';
+  })();</script>
+  <link rel="stylesheet" href="/assets/account-nav.css">
+  <link rel="stylesheet" href="/assets/site-rtl.css">
+  <link rel="stylesheet" href="/assets/ramadan.css">
+</head>
+<body class="home recite-on ramadan" data-rm-phase="before" data-rm-start="2027-02-08" data-rm-eid="2027-03-09">
+  <svg class="rm-sprite" width="0" height="0" aria-hidden="true" focusable="false">
+  <defs>
+    <linearGradient id="rm-gold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe7a3"/><stop offset=".5" stop-color="#e6ab45"/><stop offset="1" stop-color="#a86a1e"/></linearGradient>
+    <linearGradient id="rm-band" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#9c621c"/><stop offset=".42" stop-color="#ffe08c"/><stop offset="1" stop-color="#b9792a"/></linearGradient>
+    <radialGradient id="rm-core" cx=".5" cy=".55" r=".5"><stop offset="0" stop-color="#fffdf0"/><stop offset=".35" stop-color="#fff0b8" stop-opacity=".9"/><stop offset="1" stop-color="#ffc45a" stop-opacity="0"/></radialGradient>
+    <radialGradient id="rm-halo" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#ffc85e" stop-opacity=".5"/><stop offset=".55" stop-color="#ffb347" stop-opacity=".16"/><stop offset="1" stop-color="#ffb347" stop-opacity="0"/></radialGradient>
+  </defs>
+  <symbol id="rm-lantern" viewBox="0 0 60 124">
+    <circle class="rm-halo" cx="30" cy="62" r="30" fill="url(#rm-halo)"/>
+    <circle cx="30" cy="6" r="4" fill="none" stroke="url(#rm-gold)" stroke-width="2.2"/>
+    <path d="M27.4 9.6h5.2l1.2 5.6h-7.6z" fill="url(#rm-gold)"/>
+    <path d="M12.5 31.5C12.5 22 20.3 15 30 15s17.5 7 17.5 16.5z" fill="url(#rm-gold)"/>
+    <g fill="#6e4512" opacity=".6"><circle cx="21.5" cy="26.5" r="1.5"/><circle cx="30" cy="21.6" r="1.7"/><circle cx="38.5" cy="26.5" r="1.5"/><path d="M28.4 28.6h3.2l-1.6-3z"/></g>
+    <rect x="10" y="31" width="40" height="6.2" rx="1.6" fill="url(#rm-band)"/>
+    <path d="M13.5 37h9v44h-9z" style="fill:var(--rm-glass-side,#f39a3b)"/>
+    <path d="M37.5 37h9v44h-9z" style="fill:var(--rm-glass-side,#f39a3b)"/>
+    <path d="M22.5 37h15v44h-15z" style="fill:var(--rm-glass,#ffc35a)"/>
+    <ellipse class="rm-flame" cx="30" cy="61" rx="13" ry="19" fill="url(#rm-core)"/>
+    <g fill="url(#rm-gold)">
+      <path d="M22.5 37h15v14.5c0-6-3.4-9.6-7.5-11.6-4.1 2-7.5 5.6-7.5 11.6z"/>
+      <path d="M13.5 37h9v4.6c-4.4 1.6-7 5.4-7 11.4h-2z"/>
+      <path d="M46.5 37h-9v4.6c4.4 1.6 7 5.4 7 11.4h2z"/>
+      <rect x="11.6" y="37" width="3" height="44"/><rect x="21" y="37" width="3" height="44"/>
+      <rect x="36" y="37" width="3" height="44"/><rect x="45.4" y="37" width="3" height="44"/>
+    </g>
+    <path d="M24 74h12M15 74h6M39 74h6" stroke="#8a5717" stroke-width="1" opacity=".55"/>
+    <rect x="9" y="81" width="42" height="6.2" rx="1.6" fill="url(#rm-band)"/>
+    <path d="M12.5 87.2h35l-9.2 13.6H21.7z" fill="url(#rm-gold)"/>
+    <path d="M17.6 92.4h24.8" stroke="#8a5717" stroke-width="1" opacity=".5"/>
+    <path d="M21.7 100.8h16.6l-5 7.2h-6.6z" fill="url(#rm-gold)"/>
+    <circle cx="30" cy="111.2" r="3.2" fill="url(#rm-gold)"/>
+    <path d="M30 114.4l-1.7 6.4h3.4z" fill="#b57a28"/>
+  </symbol>
+  <symbol id="rm-star" viewBox="0 0 24 24">
+    <path d="M12 2.1l2.9 2.9H19v4.1l2.9 2.9-2.9 2.9V19h-4.1L12 21.9 9.1 19H5v-4.1L2.1 12 5 9.1V5h4.1z" fill="url(#rm-gold)"/>
+    <path d="M12 6.4l1.7 1.7h2.2v2.2l1.7 1.7-1.7 1.7v2.2h-2.2L12 17.6l-1.7-1.7H8.1v-2.2L6.4 12l1.7-1.7V8.1h2.2z" fill="#fff3c8" opacity=".55"/>
+  </symbol>
+  <symbol id="rm-kareem" viewBox="0 -870 4090 1410"><path d="M118-97Q96-107 105-134Q126-193 133-201Q137-206 140-208Q143-211 144-212Q159-225 203-211Q294-181 364-129Q389-110 378-77Q371-55 367-42Q362-29 361-26Q349 2 326 1Q277-5 231-3Q185-2 142 9Q87 23 72 39Q73 46 79 85Q84 124 96 195Q108 265 115 307Q121 348 122 361Q124 395 120 431Q116 466 107 503Q101 524 85 521Q70 518 73 472Q76 427 28 187Q13 106 32 38Q51-29 73-56Q94-81 118-97ZM549-282Q546-271 539-258Q531-246 520-231Q498-201 486-198Q458-189 449-220Q443-242 415-245Q355-251 218-171Q165-140 140-180Q130-199 140-211Q149-220 170-235Q190-251 221-270Q372-366 457-365Q497-365 528-341Q559-317 549-282ZM526 59Q532 51 543 54Q563 61 582 72Q601 83 617 97Q625 105 620 115L572 191Q564 202 554 193Q550 189 537 181Q523 172 501 159L468 213Q461 223 450 215Q445 211 427 200Q408 189 377 170Q366 164 374 153L422 81Q428 73 439 76Q469 86 495 105ZM933-165Q944-149 953-135Q962-122 969-108Q1009-29 962 92Q904 243 803 269Q779 274 740 265Q724 261 690 248Q655 235 600 212Q584 206 589 190Q593 175 610 177Q654 181 688 180Q722 179 744 173Q789 161 851 114Q912 68 929 29Q935 6 919-18Q905-40 890-51Q877-61 881-84L896-154Q905-194 933-165ZM1471-823 1458-752Q1454-736 1434-730Q1301-694 1171-649Q1040-605 911-552Q1126-337 1099-139Q1084-28 977-11Q953-8 934-46Q895-124 917-145Q927-153 943-150Q985-141 1041-168Q1051-211 973-307Q957-327 939-346Q921-366 899-388Q870-365 851-387Q828-413 814-428Q800-444 795-451Q785-464 790-486Q822-626 911-669Q1025-725 1159-770Q1293-816 1445-850Q1472-855 1472-828Q1472-827 1472-825Q1471-824 1471-823ZM2268-458Q2343-306 2321-120Q2318-97 2311-75Q2303-53 2289-33Q2225 64 2085 79Q1988 89 1931 35Q1875-19 1876-107Q1878-199 1934-281Q1946-298 1954-290Q1964-280 1954-264Q1900-169 1936-109Q1971-51 2078-52Q2211-54 2286-133Q2282-220 2202-354Q2190-374 2196-385L2233-469Q2247-501 2268-458ZM2059-614Q2065-622 2076-619Q2096-612 2115-601Q2133-590 2149-576Q2157-568 2152-558L2104-482Q2097-472 2086-480Q2076-488 2014-525Q2003-532 2010-542ZM2463-725Q2483-760 2488-718Q2509-532 2512-378Q2515-222 2518-189Q2522-111 2613-105Q2644-103 2648-75Q2649-70 2649-60Q2648-51 2646-38Q2642-14 2635 1Q2629 15 2613 15Q2472 15 2463-121Q2461-152 2459-205Q2457-258 2455-332Q2453-400 2445-472Q2436-544 2421-621Q2416-647 2426-662ZM2845 6Q2835 33 2830 57Q2824 85 2804 82Q2780 78 2794 29Q2799 10 2802 1Q2805-8 2805-9Q2779-17 2757-33Q2734-49 2715-72Q2660 15 2614 15Q2591 15 2582-12Q2564-70 2596-100Q2601-105 2613-105Q2671-105 2723-166Q2731-176 2740-174Q2750-172 2762-159Q2799-116 2868-109Q2897-151 2932-190Q2966-229 3006-263Q3086-333 3146-346Q3192-355 3235-325Q3278-295 3289-249Q3274-177 3242-125Q3263-118 3287-113Q3311-108 3336-105Q3357-104 3362-59Q3366-13 3356 2Q3348 14 3337 15Q3258 24 3138-36Q3015 37 2845 6ZM3209-192Q3132-245 3040-191Q2949-137 2919-103Q2984-106 3071-130Q3157-154 3209-192ZM2939-545Q2945-553 2956-550Q2976-543 2995-532Q3013-521 3029-507Q3037-499 3032-489L2984-413Q2977-403 2966-411Q2956-419 2894-456Q2883-463 2890-473ZM3568-333Q3642-331 3670-149Q3673-132 3664-121L3615-57Q3602-41 3580-45Q3499-65 3447-117Q3405 14 3335 15Q3315 15 3306-14Q3297-43 3297-67Q3297-91 3318-101Q3322-103 3327-104Q3331-105 3335-105Q3389-108 3425-161Q3430-169 3446-194Q3461-220 3485-263Q3524-333 3568-333ZM3496-220Q3531-186 3586-174Q3587-217 3557-231Q3527-245 3496-220ZM3961-295Q3963-304 3968-306Q3979-309 4000-283Q4016-264 4030-236Q4044-208 4054-170Q4101-2 3994 136Q3932 216 3842 240Q3809 249 3786 238Q3742 219 3708 204Q3673 188 3648 176Q3632 167 3637 156Q3643 144 3659 148Q3727 168 3767 158Q3810 147 3877 107Q3995 36 4020-31Q4021-33 4021-37Q4012-84 3936-163Q3929-170 3932-182Z"/></symbol>
+  <symbol id="rm-eid" viewBox="20 -840 3360 1110"><path d="M470-804Q484-833 504-791Q514-771 526-754Q538-737 554-724Q575-707 558-685L534-653Q567-477 584-357Q600-238 599-175Q599-109 569-43Q550-1 430 10Q393 13 347 14Q300 15 244 14Q188 13 145 11Q101 8 70 3Q52 0 52-12Q51-38 50-64Q49-90 50-115Q50-134 67-129Q101-120 136-115Q170-110 206-109Q482-105 552-141Q554-161 464-648Q463-660 444-708Q434-732 445-754ZM289-580Q298-581 302-574Q307-566 304-560L283-507Q276-492 267-489Q242-483 232-471Q247-461 278-456Q309-451 318-445Q355-418 295-334Q271-302 249-296Q229-290 176-295Q151-297 131-301Q110-306 94-312Q79-318 79-328Q79-339 83-343Q88-348 104-349Q112-350 131-350Q149-350 177-351Q232-352 253-360L225-366Q212-369 202-375Q191-382 183-390Q167-408 171-428Q202-556 289-580ZM894-295Q896-304 901-306Q912-309 933-283Q949-264 963-236Q977-208 987-170Q1034-2 927 136Q865 216 775 240Q742 249 719 238Q675 219 641 204Q606 188 581 176Q565 167 570 156Q576 144 592 148Q660 168 700 158Q743 147 810 107Q928 36 953-31Q954-33 954-37Q945-84 869-163Q862-170 865-182ZM1135-725Q1155-760 1160-718Q1181-532 1184-378Q1187-222 1190-189Q1194-111 1285-105Q1316-103 1320-75Q1321-70 1321-60Q1320-51 1318-38Q1314-14 1307 1Q1301 15 1285 15Q1144 15 1135-121Q1133-152 1131-205Q1129-258 1127-332Q1125-400 1117-472Q1108-544 1093-621Q1088-647 1098-662ZM1467-145Q1498-107 1529-104Q1557-101 1561-84Q1564-72 1561-42Q1560-27 1557-16Q1553-6 1550 1Q1544 15 1529 15Q1473 15 1421-49Q1359 15 1285 15Q1264 15 1258-12L1249-53Q1246-69 1257-86Q1268-104 1285-105Q1404-114 1431-164Q1440-179 1450-179Q1465-179 1465-162Q1465-154 1466-150Q1467-146 1467-145ZM1390 108Q1396 100 1407 103Q1427 110 1446 121Q1464 132 1480 146Q1488 154 1483 164L1435 240Q1428 250 1417 242Q1407 234 1345 197Q1334 190 1341 180ZM1762-333Q1836-331 1864-149Q1867-132 1858-121L1809-57Q1796-41 1774-45Q1693-65 1641-117Q1599 14 1529 15Q1509 15 1500-14Q1491-43 1491-67Q1491-91 1512-101Q1516-103 1521-104Q1525-105 1529-105Q1583-108 1619-161Q1624-169 1640-194Q1655-220 1679-263Q1718-333 1762-333ZM1690-220Q1725-186 1780-174Q1781-217 1751-231Q1721-245 1690-220ZM2714-69Q2721-41 2714-17Q2703 15 2681 15Q2604 13 2578-119Q2546-43 2502-23Q2481-13 2448-9Q2415-5 2370-5Q2233-5 2288-156Q2294-172 2305-172Q2314-172 2322-153Q2329-135 2345-132Q2439-117 2512-145Q2551-160 2559-189Q2559-194 2556-220Q2553-247 2546-293Q2533-385 2531-406Q2530-426 2540-451L2563-502Q2569-516 2580-516Q2590-516 2592-500Q2607-378 2619-299Q2631-220 2641-183Q2660-110 2681-104Q2707-96 2714-69ZM2863-145Q2894-107 2925-104Q2953-101 2957-84Q2960-72 2957-42Q2956-27 2953-16Q2949-6 2946 1Q2940 15 2925 15Q2869 15 2817-49Q2755 15 2681 15Q2660 15 2654-12L2645-53Q2642-69 2653-86Q2664-104 2681-105Q2800-114 2827-164Q2836-179 2846-179Q2861-179 2861-162Q2861-154 2862-150Q2863-146 2863-145ZM2842 60Q2848 52 2859 55Q2879 62 2898 73Q2917 84 2933 98Q2941 106 2936 116L2888 192Q2880 203 2870 194Q2866 190 2853 182Q2839 173 2817 160L2784 214Q2777 224 2766 216Q2761 212 2743 201Q2724 190 2693 171Q2682 165 2690 154L2738 82Q2744 74 2755 77Q2785 87 2811 106ZM3348-248 3328-167Q3325-155 3303-145Q3293-141 3256-126Q3219-111 3157-86L2925 15Q2890 15 2880-34Q2870-83 2919-104Q2939-112 2954-118Q2968-125 2978-129Q2925-173 2940-238Q2971-372 3084-425Q3112-438 3151-420Q3189-402 3230-360Q3251-338 3245-325Q3240-313 3195-325Q3149-338 3086-323Q3020-308 3000-264Q2994-253 3028-222Q3113-149 3272-250Q3283-257 3293-263Q3302-269 3309-273Q3363-307 3348-248Z"/></symbol>
+  <symbol id="rm-crescent" viewBox="0 0 24 24">
+    <path d="M11 3.06A9 9 0 1 0 20.54 14.84 7.6 7.6 0 0 1 11 3.06z" fill="url(#rm-gold)"/>
+  </symbol>
+</svg>
+  <div class="rm-sky" aria-hidden="true"></div>
+  <a class="skip" href="#main" data-t="h.skip">Skip to content</a>
+
+  <div class="rm-banner">
+    <span class="rm-banner-hang" aria-hidden="true"><svg class="rm-lantern rm-gold" viewBox="0 0 60 124"><use href="#rm-lantern"/></svg></span>
+    <p class="rm-greet">
+      <svg class="rm-moon" viewBox="0 0 24 24" aria-hidden="true"><use href="#rm-crescent"/></svg>
+      <strong data-rm-when="before" data-rm-days>Ramadan in 52 days</strong>
+      <span class="rm-clock" data-rm-when="before" data-rm-clock aria-hidden="true"></span>
+      <span class="rm-greet-line" data-rm-when="before" data-t="ramadan.habitShort">Build your Qur’an habit before it begins.</span>
+      <a class="rm-greet-cta public-only" data-rm-when="before" href="/get/?c=ramadan" data-t="ramadan.ctaShort">Start today</a>
+      <strong data-rm-when="during" data-t="ramadan.kareem">Ramadan Kareem</strong>
+      <span class="rm-greet-ar" data-rm-when="during" aria-hidden="true"><svg viewBox="0 0 4090 1410"><use href="#rm-kareem"/></svg></span>
+      <span class="rm-greet-line" data-rm-when="during" data-t="ramadan.line">May this month bring you closer to the Qur’an.</span>
+      <strong data-rm-when="eid" data-t="ramadan.eid">Eid Mubarak</strong>
+      <span class="rm-greet-ar rm-greet-eid" data-rm-when="eid" aria-hidden="true"><svg viewBox="0 0 3360 1110"><use href="#rm-eid"/></svg></span>
+      <span class="rm-greet-line" data-rm-when="eid" data-t="ramadan.eidLine">May Allah accept from us and from you.</span>
+    </p>
+    <span class="rm-banner-hang" aria-hidden="true"><svg class="rm-lantern rm-rose" viewBox="0 0 60 124"><use href="#rm-lantern"/></svg></span>
+  </div>
+  <header class="site-header">
+    <div class="wrap">
+      <a class="brand" href="/" aria-label="Revisely, home" data-t-aria="h.brand">
+        <picture>
+          <source srcset="/assets/img/logo-dark.svg" media="(prefers-color-scheme: dark)">
+          <img src="/assets/img/logo-light.svg" width="108" height="32" alt="">
+        </picture>
+      </a>
+      <nav class="site-nav" aria-label="Main" data-acct-nav>
+        <a class="hide-sm" href="/premium/" data-t="nav.premium">Premium</a>
+        <a class="hide-sm" href="/apply/" data-t="nav.program">Open Door</a>
+        <a class="hide-sm" href="#mistakes" data-when="RECITE_SECTION" data-t="h.nav.mistakes">Mark mistakes</a>
+        <a href="#revo">Revo</a>
+        <a class="hide-sm" href="/support/" data-t="nav.support">Support</a>
+        <button class="lang" type="button" data-lang-switch data-t="lang">عربي</button>
+        <a class="acct-btn" href="/account/" data-account-btn aria-label="Sign in"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8.5" r="3.6"/><path d="M5 19.5c.9-3.3 3.6-5.1 7-5.1s6.1 1.8 7 5.1"/></svg></a>
+        <a class="pill" href="https://apps.apple.com/app/revisely/id6767990248" data-t="nav.download">Download</a>
+        <button class="menu-btn" type="button" data-menu aria-expanded="false" aria-label="Menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+      </nav>
+      <div class="menu-panel" data-menu-panel hidden>
+        <p class="menu-who" data-menu-who hidden></p>
+        <a href="/account/" data-menu-account data-t="nav.signin">Sign in</a>
+        <a href="/premium/" data-t="nav.premium">Premium</a>
+        <a href="/apply/" data-t="nav.program">Open Door</a>
+        <a href="/support/" data-t="nav.support">Support</a>
+        <hr data-menu-signout hidden>
+        <button type="button" data-menu-signout data-t="a.signout" hidden>Sign out</button>
+      </div>
+    </div>
+    <div class="rm-lights rm-head" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+  </header>
+  <div class="rm-hangers" aria-hidden="true">
+    <div class="rm-side rm-side-start">
+      <span class="rm-hang rm-h-a rm-hl"><svg class="rm-lantern rm-gold" viewBox="0 0 60 124"><use href="#rm-lantern"/></svg></span>
+      <span class="rm-hang rm-h-b"><svg class="rm-orn" viewBox="0 0 24 24"><use href="#rm-star"/></svg></span>
+      <span class="rm-hang rm-h-c"><svg class="rm-orn" viewBox="0 0 24 24"><use href="#rm-crescent"/></svg></span>
+      <span class="rm-hang rm-h-d"><svg class="rm-orn" viewBox="0 0 24 24"><use href="#rm-star"/></svg></span>
+    </div>
+    <div class="rm-side rm-side-end">
+      <span class="rm-hang rm-h-a rm-hl"><svg class="rm-lantern rm-rose" viewBox="0 0 60 124"><use href="#rm-lantern"/></svg></span>
+      <span class="rm-hang rm-h-b"><svg class="rm-orn" viewBox="0 0 24 24"><use href="#rm-crescent"/></svg></span>
+      <span class="rm-hang rm-h-c"><svg class="rm-orn" viewBox="0 0 24 24"><use href="#rm-star"/></svg></span>
+      <span class="rm-hang rm-h-d rm-hl"><svg class="rm-lantern rm-jade" viewBox="0 0 60 124"><use href="#rm-lantern"/></svg></span>
+    </div>
+  </div>
+
+  <main id="main">
+    <!-- The slideshow: one idea a slide, all of its words here in the page. site.js adds the dots,
+         moves it on every 7 s until someone moves it themselves, and plays the current slide's loop. -->
+    <section class="show" id="features" aria-roledescription="carousel" aria-label="Revisely, in seven slides" data-t-aria="h.show">
+      <div class="show-track" id="slides" tabindex="0" role="group" aria-label="Slides" data-t-aria="h.slides">
+
+        <section class="slide s-pitch is-active" role="group" aria-roledescription="slide" aria-label="1 of 7" data-t-aria="h.of1" data-name="Revisely" data-name-t="h.s1.name">
+          <div class="copy">
+            <h1 class="display" data-t-html="h.s1.title"><span style="white-space: nowrap">Even one verse</span> <span style="color: var(--accent)">counts.</span></h1>
+            <p class="line" data-t="h.s1.line">Revisely gives you a little revision every day, rotating through everything you’ve memorized.</p>
+            <p class="watch"><a href="#mistakes" data-t="h.s1.watch">Watch it mark mistakes</a></p>
+            <p class="line ar-only" data-t="h.appEnglish" hidden>The app’s screens are in English for now, and its mushaf is in the Uthmani script.</p>
+            <div class="stores">
+              <a class="badge-link" href="https://apps.apple.com/app/revisely/id6767990248">
+                <picture>
+                  <source srcset="https://toolbox.marketingtools.apple.com/api/v2/badges/download-on-the-app-store/white/en-us" media="(prefers-color-scheme: dark)">
+                  <img src="https://toolbox.marketingtools.apple.com/api/v2/badges/download-on-the-app-store/black/en-us" width="156" height="52" alt="Download on the App Store" data-t-alt="h.badge">
+                </picture>
+              </a>
+              <!-- Google's badge as Google gives it (its PNG has a margin of its own, which the CSS takes back). -->
+              <a class="badge-link play" href="https://play.google.com/store/apps/details?id=com.revisionbuddy.app">
+                <img src="https://play.google.com/intl/en_us/badges/static/images/badges/en_badge_web_generic.png" width="646" height="250" alt="Get it on Google Play">
+              </a>
+            </div>
+          </div>
+          <div class="visual fan" role="img" aria-label="Revisely’s Home three times, fanned like cards, in its three accents: Indigo, Crimson and Jade. Each shows today’s revision, starting at Al-Mujadila in Juz 28, with Start revision." data-t-aria="h.s1.alt">
+            <div class="screen c1">
+              <picture>
+                <source srcset="/assets/img/slides/fan-crimson-dark.webp" media="(prefers-color-scheme: dark)">
+                <img src="/assets/img/slides/fan-crimson-light.webp" width="600" height="1304" decoding="async" alt="">
+              </picture>
+            </div>
+            <div class="screen c3">
+              <picture>
+                <source srcset="/assets/img/slides/fan-jade-dark.webp" media="(prefers-color-scheme: dark)">
+                <img src="/assets/img/slides/fan-jade-light.webp" width="600" height="1304" decoding="async" alt="">
+              </picture>
+            </div>
+            <div class="screen c2">
+              <picture>
+                <source srcset="/assets/img/slides/fan-indigo-dark.webp" media="(prefers-color-scheme: dark)">
+                <img src="/assets/img/slides/fan-indigo-light.webp" width="600" height="1304" fetchpriority="high" alt="">
+              </picture>
+            </div>
+          </div>
+        </section>
+
+        <section class="slide" role="group" aria-roledescription="slide" aria-label="2 of 7" data-t-aria="h.of2" data-name="Today" data-name-t="h.s2.name">
+          <div class="copy">
+            <span class="kicker" data-t="h.s2.kicker">Today</span>
+            <h2 class="title" data-t="h.s2.title">Know where today starts.</h2>
+            <p class="line" data-t="h.s2.line">Each day has its portion: today, Al&#8209;Mujadila to At&#8209;Tahrim in Juz 28. Everything else you’ve memorized comes round in turn.</p>
+          </div>
+          <div class="visual">
+            <div class="screen">
+              <picture>
+                <source srcset="/assets/img/slides/today-dark.webp" media="(prefers-color-scheme: dark)">
+                <img src="/assets/img/slides/today-light.webp" width="600" height="1304" decoding="async"
+                  data-t-alt="h.s2.alt"
+                  alt="Home, with today’s revision: it starts at Al-Mujadila and runs 20 pages to At-Tahrim, in Juz 28, with Start revision. Below it, 20.4% of the Quran memorized, the 30 juz dots, and the last three sittings.">
+              </picture>
+            </div>
+          </div>
+        </section>
+
+        <section class="slide" role="group" aria-roledescription="slide" aria-label="3 of 7" data-t-aria="h.of3" data-name="Time and record" data-name-t="h.s3.name">
+          <div class="copy">
+            <span class="kicker" data-t="h.s3.kicker">Time and record</span>
+            <h2 class="title" data-t="h.s3.title">Time and record your recitation.</h2>
+            <p class="line" data-t="h.s3.line">A stopwatch and a recorder on the page. Each sitting is saved to your day with its ayahs and minutes, to listen back later.</p>
+          </div>
+          <div class="visual">
+            <div class="screen" data-clip-light="/assets/clips/recite" data-t-light="13.5" data-clip-dark="/assets/clips/session-dark" data-t-dark="3.2">
+              <picture>
+                <source srcset="/assets/img/slides/recite-dark.webp" media="(prefers-color-scheme: dark)">
+                <img src="/assets/img/slides/recite-light.webp" width="600" height="1304" loading="lazy" decoding="async"
+                  data-t-alt="h.s3.alt"
+                  alt="A sitting in the mushaf, timed: the stopwatch counts up over the page, with Pause and End, while the recitation is recorded.">
+              </picture>
+              <video muted loop playsinline preload="none" disablepictureinpicture disableremoteplayback aria-hidden="true" tabindex="-1"></video>
+            </div>
+          </div>
+        </section>
+
+        <section class="slide" role="group" aria-roledescription="slide" aria-label="4 of 7" data-t-aria="h.of4" data-name="Search" data-name-t="h.s4.name">
+          <div class="copy">
+            <span class="kicker" data-t="h.s4.kicker">Search</span>
+            <h2 class="title" data-t="h.s4.title">Find any ayah in a few words.</h2>
+            <p class="line" data-t="h.s4.line">Type a few words of an ayah, or say them on iPhone, and go straight to it: here, Ayat al&#8209;Kursi in Al&#8209;Baqarah.</p>
+          </div>
+          <div class="visual">
+            <div class="screen" data-clip-light="/assets/clips/search" data-t-light="7.6">
+              <picture>
+                <source srcset="/assets/img/slides/search-dark.webp" media="(prefers-color-scheme: dark)">
+                <img src="/assets/img/slides/search-light.webp" width="600" height="1304" loading="lazy" decoding="async"
+                  data-t-alt="h.s4.alt"
+                  alt="Searching the Quran for the opening words of Ayat al-Kursi finds Al-Baqarah 255 and Ali ’Imran 2. Al-Baqarah 255 opens on its page, with the ayah highlighted.">
+              </picture>
+              <video muted loop playsinline preload="none" disablepictureinpicture disableremoteplayback aria-hidden="true" tabindex="-1"></video>
+            </div>
+          </div>
+        </section>
+
+        <section class="slide" role="group" aria-roledescription="slide" aria-label="5 of 7" data-t-aria="h.of5" data-name="Activity" data-name-t="h.s6.name">
+          <div class="copy">
+            <span class="kicker" data-t="h.s6.kicker">Activity</span>
+            <h2 class="title" data-t="h.s6.title">Every day at a glance.</h2>
+            <p class="line" data-t="h.s6.line">A calendar of what you revised, memorized and read, and the juz you haven’t revised in a while.</p>
+          </div>
+          <div class="visual">
+            <div class="screen" data-clip-light="/assets/clips/activity" data-t-light="3.0">
+              <picture>
+                <source srcset="/assets/img/slides/activity-dark.webp" media="(prefers-color-scheme: dark)">
+                <img src="/assets/img/slides/activity-light.webp" width="600" height="1304" loading="lazy" decoding="async"
+                  data-t-alt="h.s6.alt"
+                  alt="Activity for October: a calendar with a ring for each day, filled on days with revision, and the day picked below it, with what was revised, memorized and read that day.">
+              </picture>
+              <video muted loop playsinline preload="none" disablepictureinpicture disableremoteplayback aria-hidden="true" tabindex="-1"></video>
+            </div>
+          </div>
+        </section>
+
+        <section class="slide" role="group" aria-roledescription="slide" aria-label="6 of 7" data-t-aria="h.of6" data-name="Widgets" data-name-t="h.sw.name">
+          <div class="copy">
+            <span class="kicker" data-t="h.sw.kicker">Widgets</span>
+            <h2 class="title" data-t="h.sw.title">Today’s revision on your Home Screen.</h2>
+            <p class="line" data-t="h.sw.line">See where today starts and how much is left without opening the app, with the next prayer and the Qibla beside it.</p>
+          </div>
+          <div class="visual">
+            <div class="screen">
+              <img src="/assets/img/slides/widgets.webp" width="600" height="1304" loading="lazy" decoding="async"
+                data-t-alt="h.sw.alt"
+                alt="An iPhone Home Screen with three Revisely widgets: Today, Al-Mujadila to At-Tahrim in Juz 28, 20 pages left, with Start; the next prayer, Fajr at 5:19 AM; and the Qibla, 49° northeast.">
+            </div>
+          </div>
+        </section>
+
+        <section class="slide" role="group" aria-roledescription="slide" aria-label="7 of 7" data-t-aria="h.of7" data-name="Offline" data-name-t="h.s8.name">
+          <div class="copy">
+            <span class="kicker" data-t="h.s8.kicker">Offline</span>
+            <h2 class="title" data-t="h.s8.title">Works without a connection.</h2>
+            <p class="line" data-t="h.s8.line">Download the whole mushaf once and revise anywhere. What you log offline is kept on your phone and syncs when you’re back.</p>
+          </div>
+          <div class="visual">
+            <div class="screen">
+              <picture>
+                <source srcset="/assets/img/slides/offline-dark.webp" media="(prefers-color-scheme: dark)">
+                <img src="/assets/img/slides/offline-light.webp" width="600" height="1304" loading="lazy" decoding="async"
+                  data-t-alt="h.s8.alt"
+                  alt="The mushaf open at the start of Al-Mulk, in Juz 29.">
+              </picture>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <div class="controls">
+        <button class="ctl prev" type="button" aria-label="Previous slide" data-t-aria="h.prev"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
+        <div class="dots" role="group" aria-label="Choose a slide" data-t-aria="h.dots"></div>
+        <button class="ctl next" type="button" aria-label="Next slide" data-t-aria="h.next"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button>
+        <button class="ctl toggle" type="button" aria-label="Pause the slideshow"><svg class="i-pause" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/></svg><svg class="i-play" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M8 5v14l11-7z"/></svg></button>
+      </div>
+    </section>
+
+    <!-- Recite and Mark mistakes (mistake detection), #mistakes: the store listing links here. On dev.revisely.app only
+         until the release. site.css hides
+         everything marked data-when="RECITE_SECTION" unless <body> has the class recite-on, which the worker adds
+         where RECITE_SECTION is "1" (wrangler.dev.jsonc). revisely.app serves this page straight from the assets, so
+         at the release the one line is <body class="home recite-on"> below (worker/__tests__/reciteSection.test.ts).
+         The screens are Revisely Dev's own (E2E flow 18; scripts/site-clips/recite.py). -->
+    <section class="rm-count" aria-labelledby="rm-count-title">
+      <div class="wrap">
+        <div class="rm-count-card">
+          <span class="rm-count-hang rm-count-hang-start" aria-hidden="true"><svg class="rm-lantern rm-gold" viewBox="0 0 60 124"><use href="#rm-lantern"/></svg></span>
+          <span class="rm-count-hang rm-count-hang-end" aria-hidden="true"><svg class="rm-lantern rm-jade" viewBox="0 0 60 124"><use href="#rm-lantern"/></svg></span>
+          <p class="rm-kicker"><svg class="rm-moon" viewBox="0 0 24 24" aria-hidden="true"><use href="#rm-crescent"/></svg><span data-t="ramadan.kicker">Ramadan 1448</span></p>
+          <h2 class="rm-count-title" id="rm-count-title"><span data-rm-when="before" data-t="ramadan.soonTitle">Ramadan is almost here.</span><span data-rm-when="during" data-t="ramadan.kareemTitle">Ramadan Kareem.</span><span data-rm-when="eid" data-t="ramadan.eidTitle">Eid Mubarak.</span></h2>
+          <div class="rm-timer" data-rm-when="before" role="timer" aria-labelledby="rm-count-title">
+            <div class="rm-unit"><b data-rm-n="d">00</b><span data-t="ramadan.u.d">days</span></div><div class="rm-unit"><b data-rm-n="h">00</b><span data-t="ramadan.u.h">hours</span></div><div class="rm-unit"><b data-rm-n="m">00</b><span data-t="ramadan.u.m">minutes</span></div><div class="rm-unit"><b data-rm-n="s">00</b><span data-t="ramadan.u.s">seconds</span></div>
+          </div>
+          <p class="rm-expected" data-rm-when="before" data-rm-expected>Expected around Monday, February 8, 2027 (the first fast), depending on the moon sighting.</p>
+          <p class="rm-count-text" data-rm-when="before" data-t="ramadan.habit">Build your Qur’an habit now: a little revision every day, so Ramadan finds you ready instead of starting from zero.</p>
+          <p class="rm-count-text" data-rm-when="during" data-t="ramadan.duringText">This blessed month, keep the Qur’an you’ve memorized close: a little revision every day, alongside your fasting and your night prayers.</p>
+          <p class="rm-count-text" data-rm-when="eid" data-t="ramadan.eidText">May Allah accept your fasting and your prayers. Keep the habit you built this Ramadan going, a little every day.</p>
+          <a class="rm-cta" href="/get/?c=ramadan"><span data-rm-when="before" data-t="ramadan.cta">Start your habit today</span><span data-rm-when="during" data-t="ramadan.ctaDuring">Revise with Revisely</span><span data-rm-when="eid" data-t="ramadan.ctaEid">Keep the habit going</span></a>
+        </div>
+      </div>
+    </section>
+
+    <section class="recite" id="mistakes" aria-labelledby="recite-title" data-when="RECITE_SECTION">
+      <div class="wrap">
+        <div class="recite-head">
+          <span class="kicker" data-t="h.rc.kicker">New in Revisely Premium</span>
+          <h2 id="recite-title" class="title" data-t="h.rc.title">See your mistakes as you recite.</h2>
+          <p class="line" data-t="h.rc.line">Recite from memory and Revisely follows you on the mushaf’s page. Turn on Mark mistakes, and a wrong, missed or extra word turns red, and a haraka or letter slip amber, as you go. Tap one to see what you said.</p>
+        </div>
+        <div class="film">
+          <div class="visual">
+            <!-- The film (the most important thing on the page, Majd, Dec 17 2026): clips/mistakes(-dark).{mp4,webm,jpg}, the 1.0.5 store
+                 app's take on An-Naml 23 (scripts/site-clips/README.md, "The Mark mistakes film"). The still behind it is its poster, the
+                 red word's card. Each moment below seeks it: data-at is the second its part starts in the film. -->
+            <div class="screen" id="mistakes-screen" data-clip-light="/assets/clips/mistakes" data-clip-dark="/assets/clips/mistakes-dark">
+              <picture>
+                <source srcset="/assets/clips/mistakes-dark.jpg" media="(prefers-color-scheme: dark)">
+                <img src="/assets/clips/mistakes.jpg" width="600" height="1304" loading="lazy" decoding="async"
+                  data-t-alt="h.rc.film.alt"
+                  alt="Mark mistakes in the reader: An-Naml, ayah 23, recited from memory. The page follows the line, a wrong word turns red and a haraka slip amber as they are said, and the wrong word’s card shows what was heard beside what was expected. After the take, the mistake stays on the page, lighter.">
+              </picture>
+              <video muted loop playsinline preload="none" disablepictureinpicture disableremoteplayback aria-hidden="true" tabindex="-1"></video>
+            </div>
+            <button class="clip-toggle" type="button" data-playing="false" aria-label="Play the video" data-t-aria="h.rc.play"><svg class="i-pause" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M6.5 4.5h4v15h-4zM13.5 4.5h4v15h-4z"/></svg><svg class="i-play" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M7 4.5v15l13-7.5z"/></svg></button>
+          </div>
+          <ol class="moments" aria-label="In the video" data-t-aria="h.rc.moments">
+          <li><button type="button" data-at="0"><b data-t="h.rc.s1.title">The page follows you</b><span data-t="h.rc.s1.p">Tap the mic in the reader and start anywhere on the page. Revisely finds your place and follows along.</span></button></li>
+          <li><button type="button" data-at="12.6"><b data-t="h.rc.s2.title">Every mistake, explained</b><span data-t="h.rc.s2.p">Tap a mark to see what was expected and what was heard, and to hear the ayah. A haraka or letter it couldn’t hear clearly is Not clear, never wrong, and Not a mistake takes a mark off.</span></button></li>
+          <li><button type="button" data-at="26.1"><b data-t="h.rc.s3.title">Until it sticks</b><span data-t="h.rc.s3.p">A mistake stays on the page, lighter, until you’ve said it right on two different days.</span></button></li>
+          <li class="still"><div><b data-t="h.rc.s4.title">Test me</b><span data-t="h.rc.s4.p">One ayah at random from what you’ve memorized, or from one juz. Choose how far to go, from half a page to three pages, and carry on from it until you see Hasbuk. Stop sooner and it’s kept as stopped early.</span></div></li>
+          </ol>
+        </div>
+        <ul class="points">
+          <li><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.2 4.2L19 7"/></svg><span data-t-html="h.rc.p1">Mark mistakes is part of Revisely Premium. During early access, which has no end date yet, Premium is free for every account, and for everyone who signs up. After it ends, Premium will be paid, and every account that got it during early access keeps it for life, with features added later, bi-idhnillah. <a href="/terms/#premium-early-access">What that means</a></span></li>
+          <li><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.2 4.2L19 7"/></svg><span data-t="h.rc.p2">Following along as you recite stays free for everyone.</span></li>
+        </ul>
+        <p class="note" data-t="h.rc.note">It’s AI and can make mistakes, so check anything that matters against the mushaf.</p>
+      </div>
+    </section>
+
+    <section class="revo" id="revo" aria-labelledby="revo-title">
+      <div class="wrap">
+        <div class="revo-copy">
+          <span class="revo-mark"><i aria-hidden="true"><svg viewBox="26 26 224 212"><path fill="#fff" d="M204.6 231.96C194.3 231.27 186.44 226.23 178.89 215.47C173.75 208.15 169.27 198.09 165.38 185.15C162.64 176.07 160.15 164.73 157.79 150.71C157.67 150.01 157.49 149.02 157.38 148.5C157.19 147.62 156.64 144.76 156.16 142.19C155.87 140.65 155.76 139.61 155.8 138.82C155.83 138.33 155.76 137.56 155.56 136.09C155.41 134.96 155.29 133.89 155.29 133.71C155.29 133.22 155.6 132.7 156.06 132.41C156.43 132.18 156.48 132.17 158.55 132.02C168.04 131.35 176.37 129.12 186.17 124.64C199.05 118.75 210.77 109.91 218.24 100.46C221.83 95.92 224.08 91.35 224.83 87.06C225.19 85.03 225.24 81.67 224.95 79.5C224.42 75.53 222.92 72.12 220.41 69.21C217.14 65.41 212.96 62.43 207.68 60.13C206.29 59.53 203.4 58.47 202.34 58.17C200.18 57.56 195.83 56.67 193.29 56.32C192.11 56.15 190.91 55.87 190.03 55.55C189.33 55.29 188.19 55.14 187.77 55.24C187.54 55.3 186.75 56.32 184.98 58.86C181.62 63.67 178.37 69.1 175.09 75.4C168.18 88.67 161.66 103.5 154.92 121.27C147.48 140.88 144.18 148.73 138.47 160.33C131.74 174.01 125.9 183.85 118.73 193.63C110.9 204.3 103.34 212.21 94.97 218.49C88.34 223.47 82.61 226.55 76.2 228.6C70.38 230.46 63.7 231.35 57.75 231.06C51.17 230.74 46.11 229.54 41.52 227.22C39.24 226.06 37.8 225.06 36.33 223.57C35.12 222.35 34.41 221.37 33.67 219.88C32.46 217.46 32 215.31 32 212.14C32 210.34 32.1 209.52 32.48 208.02C33.75 203.05 37.83 197.98 42.14 196C43.03 195.6 44.26 195.19 45.3 194.97C46.47 194.71 48.81 194.61 50.09 194.76C52.99 195.1 55.52 196.33 57.36 198.3C58.63 199.64 59.31 200.95 59.77 202.88C59.88 203.36 59.91 203.84 59.91 205.01C59.91 206.54 59.83 207.28 59.53 208.52C58.93 211.07 57.37 213.54 55.25 215.32C53.04 217.16 50.78 218.14 48.16 218.4C47.37 218.48 47.15 218.57 46.74 219.02C46.32 219.46 46.25 219.79 46.51 220.03C46.7 220.2 48.03 220.65 49.43 221.02C58.23 223.35 66.79 222.17 75.03 217.51C82.84 213.09 90.38 206.41 97.41 197.64C102.48 191.32 106.45 184.95 111.91 174.41C114.76 168.91 118.07 161.82 129.9 135.89C134.6 125.59 137.72 118.9 142.04 109.88C145.43 102.83 151.01 91.37 153.37 86.66C157.72 77.94 162.62 69.21 166.84 62.62C168.02 60.79 170.34 57.34 171.16 56.2C171.63 55.56 171.45 55.13 170.67 55.07C169.78 55 164.35 55.27 160.42 55.58C153.79 56.12 148.72 56.8 142.88 57.96C126.31 61.25 110.42 66.61 96.53 73.6C87.78 78 81.26 82.23 75.52 87.23C74.04 88.51 71.09 91.45 69.9 92.8C65.3 98.05 62.77 103.34 62.05 109.19C61.81 111.07 61.91 113.41 62.26 114.48C62.52 115.3 63.43 117.04 63.93 117.7C65.48 119.74 67.89 121.45 70.82 122.58C75.46 124.38 85.8 124.46 94.07 122.77C105.89 120.36 116.35 114.24 124.82 104.8C127.06 102.3 130.15 98.12 133.16 93.49C134.87 90.87 135.12 90.44 136.45 87.81C138.4 83.93 140.15 80.08 141.98 75.65C142.37 74.7 142.78 73.76 142.9 73.56C143.17 73.08 144.57 71.66 145.07 71.33C146.19 70.61 147.91 70.58 149.06 71.25C150.31 71.97 151.03 73.22 151.03 74.66C151.03 75.77 150.81 76.33 149.88 77.51C149.76 77.65 149.47 78.26 149.23 78.84C145.87 87.12 141.88 95.03 138.29 100.54C135.73 104.47 131.04 110.61 128.1 113.85C120.44 122.32 110.91 128.11 100.05 130.88C95.4 132.06 91.05 132.66 85.53 132.86C79.51 133.09 74.62 132.41 70.03 130.72C69.56 130.55 68.65 130.22 68.02 129.98C65.89 129.2 63.08 127.61 61.26 126.16C60.48 125.54 58.57 123.64 57.98 122.9C57.46 122.25 56.5 120.83 56.12 120.14C55.66 119.31 55.12 118.02 54.58 116.48C53.32 112.85 52.94 110.44 53.02 106.58C53.07 104.41 53.16 103.45 53.53 101.49C54.52 96.25 56.88 91.19 60.49 86.58C62.97 83.41 66.59 79.83 70.3 76.85C85.06 65.01 109.54 55.4 137.07 50.63C142.24 49.73 151.11 48.53 156.72 47.97C164.4 47.2 172.88 46.88 174.5 47.3C175.08 47.45 177.91 47.48 178.28 47.35C178.4 47.3 179.17 46.58 179.99 45.76C186.43 39.27 193.35 35.16 200.66 33.46C201.36 33.3 202.27 33.08 202.67 32.97C204.18 32.57 205.88 32.26 207.46 32.1C208.76 31.97 212.95 31.97 213.93 32.1C216.39 32.43 218.47 32.85 219.07 33.15C219.61 33.41 220.31 34.04 220.65 34.57C221.42 35.77 221.42 37.55 220.65 38.74C220.14 39.55 219.3 40.17 218.4 40.43C217.78 40.61 216.55 40.62 215.82 40.44C214.01 40.01 213.26 39.94 210.7 39.95C208.02 39.95 207.3 40.02 205.37 40.46C204.13 40.74 203.6 40.94 202.26 41.68C200.43 42.68 198.18 44.29 196.1 46.09C194.76 47.26 194.36 47.69 194.36 47.99C194.36 48.39 194.56 48.48 195.88 48.71C198.57 49.16 201.01 49.67 203.86 50.38C204.56 50.55 206.09 50.92 207.26 51.2C213.45 52.68 219.11 54.63 223.56 56.8C228.5 59.21 232.31 61.87 235.72 65.29C239.58 69.16 241.86 73.41 242.83 78.55C243.6 82.61 243.42 87.25 242.34 91.54C241.08 96.55 238.01 102.17 233.77 107.29C228.09 114.15 220.26 120.53 211.19 125.7C201.85 131.03 191.1 135.16 180.81 137.36C176 138.39 170.86 139.12 166.05 139.44C163.77 139.6 163.75 139.61 164.01 141.08C164.82 145.62 165.37 148.18 166.28 151.61C168.64 160.61 170.37 166.01 173.08 172.95C177.56 184.4 183.39 195.14 188.91 202.1C192.4 206.49 196.47 210.28 200.27 212.65C204.63 215.37 209.51 216.72 214.33 216.53C218.88 216.35 222.13 215.05 224.71 212.36C227.17 209.81 228.69 206.28 229.28 201.73C229.95 196.66 229.2 189.5 227.48 184.31C225.36 177.93 221.63 171.1 216.46 164.15C215.06 162.26 214.26 161.02 214.09 160.47C213.79 159.47 213.91 158.2 214.4 157.34C215.12 156.1 216.38 155.38 217.82 155.38C219.41 155.38 220.34 155.98 221.64 157.82C222.01 158.35 222.56 159.11 222.86 159.51C227.82 166.21 231.33 172.35 233.88 178.76C234.58 180.53 236 184.81 236.48 186.62C237.82 191.6 238.42 196.84 238.19 201.35C237.8 208.68 236.06 214.06 232.48 218.98C229.94 222.47 226.92 225.28 223.47 227.37C222.38 228.04 219.95 229.24 218.76 229.71C216 230.79 212.98 231.52 209.98 231.83C208.46 231.99 205.94 232.05 204.6 231.96Z"/></svg></i>Revo</span>
+          <h2 id="revo-title" class="title" data-t="h.revo.title">Ask Revo how your revision is going.</h2>
+          <p data-t="h.revo.p">Revo is an optional assistant in Revisely. Ask how your week went or what to revise first, and it answers from your own revision. Ask how something in the app works, and it explains.</p>
+          <ul class="asks" aria-label="Things to ask Revo" data-t-aria="h.revo.asks">
+            <li data-t="h.revo.a1">How was my week?</li>
+            <li data-t="h.revo.a2">What should I revise first?</li>
+            <li data-t="h.revo.a3">How do I log revision from the masjid?</li>
+            <li data-t="h.revo.a4">How did today go?</li>
+          </ul>
+          <ul class="points">
+            <li><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.2 4.2L19 7"/></svg><span data-t="h.revo.p1">Off until you turn it on. Turning it off in Settings deletes its conversations and what it remembers.</span></li>
+            <li><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.2 4.2L19 7"/></svg><span data-t="h.revo.p2">It only suggests: nothing in your plan changes unless you tap it.</span></li>
+          </ul>
+          <p class="note" data-t-html="h.revo.note">Revo can make mistakes, so check anything that matters against the mushaf. <a href="/privacy/#revo">What Revo sends, and what’s kept</a></p>
+        </div>
+        <div class="visual">
+          <div class="screen" id="revo-screen" data-clip-light="/assets/clips/revo-light" data-clip-dark="/assets/clips/revo-dark">
+            <picture>
+              <source srcset="/assets/clips/revo-dark.jpg" media="(prefers-color-scheme: dark)">
+              <img src="/assets/clips/revo-light.jpg" width="600" height="1304" loading="lazy" decoding="async"
+                data-t-alt="h.revo.alt"
+                alt="Revo’s introduction in the app. Its R draws itself and becomes Revo’s mark: “Revo. Your revision coach, inside Revisely.” Example questions follow, each with an example picture: how the week went, with a chart of the pages revised each day; what to revise first, “Start with Juz 29. It’s been 12 days.”; how to log revision done at the masjid, through Activity, Today and +; and how today went, with Your day in review. It ends on “Meet Revo: Ask about your revision, or how anything in the app works,” with Turn on Revo and Later.">
+            </picture>
+            <video muted loop playsinline preload="none" disablepictureinpicture disableremoteplayback aria-hidden="true" tabindex="-1"></video>
+          </div>
+          <button class="clip-toggle" type="button" data-playing="false" aria-label="Play Revo’s introduction"><svg class="i-pause" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M6.5 4.5h4v15h-4zM13.5 4.5h4v15h-4z"/></svg><svg class="i-play" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M7 4.5v15l13-7.5z"/></svg></button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Revo's answers from the tafsir (REVO-44 to REVO-49, in the store app since 1.0.5). The picture: img/revo/tafsir-(light|dark).webp,
+         site-media-105.md N2; until it exists the phone is empty. -->
+    <section class="tafsir" id="tafsir" aria-labelledby="tafsir-title">
+      <div class="wrap">
+        <div class="visual">
+          <div class="screen">
+            <picture>
+              <source srcset="/assets/img/revo/tafsir-dark.webp" media="(prefers-color-scheme: dark)">
+              <img src="/assets/img/revo/tafsir-light.webp" width="600" height="1304" loading="lazy" decoding="async" onerror="this.closest('.screen').classList.add('is-empty')"
+                data-t-alt="h.tf.alt"
+                alt="Revo about An-Naml’s page, opened from the R at its foot: the question “What’s happening here?”, Revo’s answer, and under it, From the tafsir, Ibn Kathir’s own words with the ayahs they are about.">
+            </picture>
+          </div>
+        </div>
+        <div class="tafsir-copy">
+          <span class="kicker" data-t="h.tf.kicker">Revo and the tafsir</span>
+          <h2 id="tafsir-title" class="title" data-t="h.tf.title">Ask what an ayah means.</h2>
+          <p data-t="h.tf.p">Hold an ayah, or tap the R at the foot of the page, and ask. Revo answers only from the tafsir you choose, Ibn Kathir, al‑Sa’di, al‑Tabari or al‑Qurtubi, and quotes the book’s own words under its answer.</p>
+          <ul class="points">
+            <li><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.2 4.2L19 7"/></svg><span data-t="h.tf.p1">Ibn Kathir until you choose others in Settings → Revo AI → Tafsir.</span></li>
+            <li><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.2 4.2L19 7"/></svg><span data-t="h.tf.p2">It gives no rulings. For those, ask a scholar.</span></li>
+          </ul>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="rm-lights rm-foot" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+    <div class="wrap rm-foot-greet">
+      <p><svg class="rm-moon" viewBox="0 0 24 24" aria-hidden="true"><use href="#rm-crescent"/></svg><span data-rm-when="before" data-t="ramadan.footSoon">Getting ready for Ramadan with you, from everyone at Revisely.</span><span data-rm-when="during" data-t="ramadan.foot">Ramadan Kareem from everyone at Revisely.</span><span data-rm-when="eid" data-t="ramadan.footEid">Eid Mubarak from everyone at Revisely.</span></p>
+    </div>
+    <div class="wrap">
+      <p class="latin"><bdi>© 2026 Revisely LLC</bdi></p>
+      <nav aria-label="Footer" data-acct-nav>
+        <a href="/premium/" data-t="nav.premium">Premium</a>
+        <a href="/apply/" data-t="nav.program">Open Door</a>
+        <a href="/account/" data-t="nav.account">Account</a>
+        <a href="/privacy/" data-t="foot.privacy">Privacy</a>
+        <a href="/terms/" data-t="foot.terms">Terms</a>
+        <a href="/support/" data-t="foot.support">Support</a>
+        <a href="/donate/" data-t="foot.donate">Donate</a>
+        <a href="mailto:support@revisely.app">support@revisely.app</a>
+      </nav>
+    </div>
+  </footer>
+
+  <script src="/assets/site.js" defer></script>
+<script src="/assets/strings.js"></script>
+<script src="/assets/strings-site.js"></script>
+<script src="/assets/site-i18n.js"></script>
+<script type="module" src="/assets/account-nav.js"></script>
+<script src="/assets/ramadan.js" defer></script>
+</body>
+</html>
