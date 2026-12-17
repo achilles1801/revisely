@@ -449,12 +449,13 @@ jobs:
 
       # Open Door's review (functions/src/support/review.ts), the console's role changes and the tester
       # backup's read of an account (testerResetAdmin.ts) against the Auth and Firestore emulators: the
-      # real transactions, queries and cursors. One file at a time: review's tests empty the database.
+      # real transactions, queries and cursors. Storage for scripts/port-account.js and its undo. One file at
+      # a time: review's tests empty the database.
       - name: Functions against the emulators
         id: review
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         working-directory: functions
-        run: bash ../scripts/emulators.sh exec auth,firestore demo-revisely 'npx jest --ci --runInBand "\.emulator\.test"'
+        run: bash ../scripts/emulators.sh exec auth,firestore,storage demo-revisely 'npx jest --ci --runInBand "\.emulator\.test"'
 
   # -----------------------------------------------------------------------
   # Scenario and property tests (tests/scenarios, BEHAVIOUR.md): the app's own
