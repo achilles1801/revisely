@@ -1,0 +1,103 @@
+# Capture only (capture/site-media-105, never merged): the website's Revo and the tafsir picture. A new account, the reader
+# on An-Naml (page 379), the R at the page's foot, Revo turned on, then a question about the page; the answer comes from
+# the emulator's recorded Ibn Kathir reply (functions/test-recordings/anthropic/revo-tafsir.json, the gift question).
+#   env THEME  light or dark
+#   env NAME   the screenshots' prefix
+appId: com.revisionbuddy.app
+---
+- runFlow:
+    file: new-account.yaml
+    env:
+      CLOCK: 2026-11-14T10:00
+      BOUNDARY: midnight
+- runScript:
+    file: ../scripts/server-revo.js
+    env:
+      MODE: tester
+- runScript:
+    file: ../scripts/server-revo.js
+    env:
+      MODE: warm
+- runFlow:
+    when:
+      true: ${THEME == 'dark'}
+    commands:
+      - openLink:
+          link: revisely://e2e/theme?choice=dark
+          optional: true
+      - runFlow: open-link-prompt.yaml
+- runFlow: relaunch.yaml
+- openLink:
+    link: revisely://read?page=379
+    optional: true
+- repeat:
+    while:
+      notVisible:
+        id: reader-background
+    times: 6
+    commands:
+      - runFlow: open-link-prompt.yaml
+      - extendedWaitUntil:
+          visible:
+            id: reader-background
+          timeout: 4000
+          optional: true
+      - runFlow:
+          when:
+            notVisible:
+              id: reader-background
+          commands:
+            - openLink:
+                link: revisely://read?page=379
+                optional: true
+- extendedWaitUntil:
+    visible:
+      id: reader-revo
+    timeout: 15000
+- takeScreenshot: ${NAME}-0-page
+- tapOn:
+    id: reader-revo
+- runFlow: revo-moment-skip.yaml
+- extendedWaitUntil:
+    visible: "Meet Revo"
+    timeout: 40000
+- tapOn:
+    id: revo-turn-on
+- extendedWaitUntil:
+    visible:
+      id: revo-input
+    timeout: 90000
+- takeScreenshot: ${NAME}-1-open
+- tapOn:
+    id: revo-input
+- inputText: "Why did she send Sulayman a gift?"
+- tapOn:
+    id: revo-send
+- extendedWaitUntil:
+    visible:
+      id: revo-tafsir-sources
+    timeout: 120000
+- extendedWaitUntil:
+    visible:
+      id: no-such-thing-hold
+    timeout: 2000
+    optional: true
+- takeScreenshot: ${NAME}-2-answer
+- tapOn:
+    id: "revo-tafsir-source-.*"
+- extendedWaitUntil:
+    visible:
+      id: revo-tafsir-passage
+    timeout: 10000
+- extendedWaitUntil:
+    visible:
+      id: no-such-thing-hold
+    timeout: 1500
+    optional: true
+- takeScreenshot: ${NAME}-3-passage
+- scrollUntilVisible:
+    element:
+      id: revo-tafsir-passage
+    direction: DOWN
+    optional: true
+- takeScreenshot: ${NAME}-4-passage-scrolled
