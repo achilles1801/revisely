@@ -27,6 +27,36 @@ appId: com.revisionbuddy.app
           optional: true
       - runFlow: open-link-prompt.yaml
 - runFlow: relaunch.yaml
+# Revo on, from Home's button (as flow 09), then closed.
+- extendedWaitUntil:
+    visible:
+      id: revo-button
+    timeout: 15000
+- runFlow:
+    file: tap-to-open.yaml
+    env:
+      ID: revo-button
+      OPENS: "whats-new-moment-skip|whats-new-revo-moment|revo-optin"
+- runFlow: revo-moment-skip.yaml
+- extendedWaitUntil:
+    visible: "Meet Revo"
+    timeout: 40000
+- tapOn:
+    id: revo-turn-on
+- extendedWaitUntil:
+    visible:
+      id: revo-input
+    timeout: 90000
+- runFlow: close-sheet.yaml
+- extendedWaitUntil:
+    notVisible:
+      id: revo-input
+    timeout: 10000
+# Page 379 on the phone (E2E builds fetch no page images; the recite-live link puts An-Naml's page there).
+- openLink:
+    link: revisely://e2e/recite-live?on=1
+    optional: true
+- runFlow: open-link-prompt.yaml
 - openLink:
     link: revisely://read?page=379
     optional: true
@@ -54,19 +84,18 @@ appId: com.revisionbuddy.app
     visible:
       id: reader-revo
     timeout: 15000
+- extendedWaitUntil:
+    visible:
+      id: no-such-thing-hold
+    timeout: 1500
+    optional: true
 - takeScreenshot: ${NAME}-0-page
 - tapOn:
     id: reader-revo
-- runFlow: revo-moment-skip.yaml
-- extendedWaitUntil:
-    visible: "Meet Revo"
-    timeout: 40000
-- tapOn:
-    id: revo-turn-on
 - extendedWaitUntil:
     visible:
       id: revo-input
-    timeout: 90000
+    timeout: 30000
 - takeScreenshot: ${NAME}-1-open
 - tapOn:
     id: revo-input
