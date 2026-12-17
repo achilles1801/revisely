@@ -523,7 +523,11 @@ current basic sounds". October 2026's version was removed for the voices it offe
   tone. Silent mode and Focus are the phone's, as for any notification.
 - **ATHAN-2.** A voice is chosen for every prayer at once (Settings → Prayer → Athan voice), which leaves which
   prayers play the athan as they are, or for one prayer from its sound, which sets that prayer to the athan. A
-  prayer's sound is reached from Prayer notifications and from the prayer sheet's times (a prayer's row). Fajr
+  prayer's sound is reached from Prayer notifications and from the prayer sheet's times (a prayer's row, its bell on
+  or off). Choosing a sound there, or a voice for that prayer, turns the prayer's notification on when it was off
+  (asking for notifications first, once the sound's sheet has gone, where they aren't allowed yet): a prayer set to
+  the athan is one that sounds. (Majd, Dec 17 2026: "i didn't get any sound notification when it was time for
+  isha", after setting Isha to the athan from the prayer sheet; its bell stayed off, so nothing was scheduled.) Fajr
   takes the voice's own Fajr athan when the voice has one. The voices are one list (Majd, Nov 23 2026: "there
   should be just one consolidated list for all the athan options people can choose from"): every voice in it can
   be chosen, and a row shows the voice's name and its size only. A Fajr athan with no voice of its own style is
