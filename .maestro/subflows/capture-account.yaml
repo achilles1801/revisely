@@ -1,0 +1,37 @@
+# Capture only (capture/site-media-105): a new account, seeded as the screenshots account ("Asiyah", today Juz 28), at
+# 9:41 on Thursday 17 December 2026 (capture-seeder.sh's CAPTURE_NOW), then a cold start so the app reads it.
+#   env THEME  light or dark
+appId: com.revisionbuddy.app
+---
+- runFlow:
+    file: new-account.yaml
+    env:
+      CLOCK: 2026-12-17T09:41
+      BOUNDARY: midnight
+- runFlow: backup-notice.yaml
+- runFlow: app-sent.yaml
+- runScript:
+    file: ../scripts/capture-seed.js
+    env:
+      ASK: '1'
+- repeat:
+    while:
+      true: ${!output.seeded}
+    times: 60
+    commands:
+      - extendedWaitUntil:
+          visible:
+            id: no-such-thing-hold
+          timeout: 3000
+          optional: true
+      - runScript: ../scripts/capture-seed.js
+- assertTrue: ${output.seeded}
+- runFlow:
+    when:
+      true: ${THEME == 'dark'}
+    commands:
+      - openLink:
+          link: revisely://e2e/theme?choice=dark
+          optional: true
+      - runFlow: open-link-prompt.yaml
+- runFlow: relaunch.yaml

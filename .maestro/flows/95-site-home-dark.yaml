@@ -1,0 +1,7 @@
+# Capture only (capture/site-media-105, never merged): Home in each accent and Al-Mulk's page, dark.
+appId: com.revisionbuddy.app
+---
+- runFlow:
+    file: ../subflows/site-home.yaml
+    env:
+      THEME: dark

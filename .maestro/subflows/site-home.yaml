@@ -1,0 +1,75 @@
+# Capture only (capture/site-media-105, never merged): the website's Home pictures in each accent (places 1-3) and Al-Mulk's
+# page in the reader (place 9), on the screenshots account (capture-account.yaml).
+#   env THEME  light or dark
+appId: com.revisionbuddy.app
+---
+- runFlow:
+    file: capture-account.yaml
+    env:
+      THEME: ${THEME}
+- extendedWaitUntil:
+    visible:
+      id: today-post
+    timeout: 30000
+- extendedWaitUntil:
+    visible:
+      id: no-such-thing-hold
+    timeout: 2500
+    optional: true
+- takeScreenshot: home-indigo-${THEME}
+- runScript:
+    file: ../scripts/capture-accent.js
+    env:
+      ACCENT: crimson
+- runFlow: relaunch.yaml
+- extendedWaitUntil:
+    visible:
+      id: today-post
+    timeout: 30000
+- extendedWaitUntil:
+    visible:
+      id: no-such-thing-hold
+    timeout: 2500
+    optional: true
+- takeScreenshot: home-crimson-${THEME}
+- runScript:
+    file: ../scripts/capture-accent.js
+    env:
+      ACCENT: jade
+- runFlow: relaunch.yaml
+- extendedWaitUntil:
+    visible:
+      id: today-post
+    timeout: 30000
+- extendedWaitUntil:
+    visible:
+      id: no-such-thing-hold
+    timeout: 2500
+    optional: true
+- takeScreenshot: home-jade-${THEME}
+- runScript:
+    file: ../scripts/capture-accent.js
+    env:
+      ACCENT: indigo
+- runFlow: relaunch.yaml
+- openLink:
+    link: revisely://read?page=562
+    optional: true
+- runFlow: open-link-prompt.yaml
+- extendedWaitUntil:
+    visible:
+      id: reader-background
+    timeout: 20000
+- extendedWaitUntil:
+    visible:
+      id: no-such-thing-hold
+    timeout: 6000
+    optional: true
+- takeScreenshot: offline-${THEME}
+- runFlow: reader-controls.yaml
+- extendedWaitUntil:
+    visible:
+      id: no-such-thing-hold
+    timeout: 1500
+    optional: true
+- takeScreenshot: offline-controls-${THEME}
