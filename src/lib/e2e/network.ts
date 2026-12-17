@@ -36,7 +36,9 @@ export function reachable(url: string): boolean {
   const local = host != null && (LOCAL_HOSTS.has(host) || host === e2eHost().toLowerCase());
   // Capture only (capture/site-media-105, never merged): the public bucket's mushaf pages, for the website's pictures.
   const pages = /^https:\/\/storage\.googleapis\.com\/revision-buddy-3a398\.firebasestorage\.app\/mushaf\//.test(url);
-  return (local || pages) && !offline;
+  // And QuranEnc's translations, so search's ayah shows its meaning in the website's search loop.
+  const meanings = /^https:\/\/quranenc\.com\/api\//.test(url);
+  return (local || pages || meanings) && !offline;
 }
 
 // Firestore's back channels (the long GETs its streams read from) on iOS go to
