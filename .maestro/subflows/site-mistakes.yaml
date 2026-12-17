@@ -1,0 +1,162 @@
+# Capture only (capture/site-media-105, never merged): the website's Mark mistakes film. A new account with Premium,
+# the reader on An-Naml 23 (page 379), then one recorded take filmed: the mic's menu, Recite, the band following,
+# the wrong word red and the haraka slip amber, the red word's card, Stop and the summary.
+#   env THEME  light or dark
+#   env NAME   the recording's name
+appId: com.revisionbuddy.app
+---
+- runFlow:
+    file: new-account.yaml
+    env:
+      CLOCK: 2026-11-14T10:00
+      BOUNDARY: midnight
+- runScript:
+    file: ../scripts/server-revo.js
+    env:
+      MODE: tester
+- runScript:
+    file: ../scripts/warm-premium.js
+- runFlow:
+    when:
+      true: ${THEME == 'dark'}
+    commands:
+      - openLink:
+          link: revisely://e2e/theme?choice=dark
+          optional: true
+      - runFlow: open-link-prompt.yaml
+- runFlow: relaunch.yaml
+- openLink:
+    link: revisely://e2e/recite-live?on=1
+    optional: true
+- runFlow: open-link-prompt.yaml
+- openLink:
+    link: revisely://read?page=379
+    optional: true
+- repeat:
+    while:
+      notVisible:
+        id: reader-background
+    times: 6
+    commands:
+      - runFlow: open-link-prompt.yaml
+      - extendedWaitUntil:
+          visible:
+            id: reader-background
+          timeout: 4000
+          optional: true
+      - runFlow:
+          when:
+            notVisible:
+              id: reader-background
+          commands:
+            - openLink:
+                link: revisely://read?page=379
+                optional: true
+- runFlow: reader-controls.yaml
+# Premium on, off camera (Revisely Dev's free grant in the functions emulator).
+- longPressOn:
+    id: recite-mic
+- extendedWaitUntil:
+    visible:
+      id: recite-mode-menu
+    timeout: 5000
+- runFlow:
+    when:
+      visible:
+        id: recite-mistakes-locked
+    commands:
+      - tapOn:
+          id: recite-mistakes
+      - extendedWaitUntil:
+          visible:
+            id: check-intro
+          timeout: 5000
+      - tapOn:
+          id: check-intro-get
+      - extendedWaitUntil:
+          visible: "Turn on"
+          timeout: 5000
+      - tapOn: "Turn on"
+      - extendedWaitUntil:
+          notVisible:
+            id: check-intro
+          timeout: 30000
+- runFlow:
+    when:
+      visible:
+        id: recite-mode-menu
+    commands:
+      - runFlow: close-sheet.yaml
+- runFlow: reader-controls.yaml
+- extendedWaitUntil:
+    visible:
+      id: recite-mic
+    timeout: 5000
+
+# The film.
+- startRecording: ${NAME}
+- extendedWaitUntil:
+    visible:
+      id: no-such-thing-hold
+    timeout: 1500
+    optional: true
+- longPressOn:
+    id: recite-mic
+- extendedWaitUntil:
+    visible:
+      id: recite-mistakes-on
+    timeout: 10000
+- extendedWaitUntil:
+    visible:
+      id: no-such-thing-hold
+    timeout: 1500
+    optional: true
+- tapOn:
+    id: recite-mode-recite
+- extendedWaitUntil:
+    visible:
+      id: recite-notice-agree
+    timeout: 5000
+- tapOn:
+    id: recite-notice-agree
+    waitToSettleTimeoutMs: 500
+- extendedWaitUntil:
+    visible:
+      id: recite-words
+    timeout: 10000
+- extendedWaitUntil:
+    visible:
+      id: live-mark-word
+    timeout: 15000
+- extendedWaitUntil:
+    visible:
+      id: recite-note
+    timeout: 10000
+- extendedWaitUntil:
+    notVisible:
+      id: recite-note
+    timeout: 30000
+- tapOn:
+    id: live-mark-word
+- extendedWaitUntil:
+    visible:
+      id: mark-card
+    timeout: 5000
+- extendedWaitUntil:
+    visible:
+      id: no-such-thing-hold
+    timeout: 2500
+    optional: true
+- runFlow: close-sheet.yaml
+- extendedWaitUntil:
+    notVisible:
+      id: mark-card
+    timeout: 5000
+- runFlow: recite-stop-summary.yaml
+- extendedWaitUntil:
+    visible:
+      id: no-such-thing-hold
+    timeout: 3000
+    optional: true
+- stopRecording
+- takeScreenshot: ${NAME}-summary
