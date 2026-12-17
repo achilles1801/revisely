@@ -111,22 +111,48 @@ appId: com.revisionbuddy.app
       id: no-such-thing-hold
     timeout: 2000
     optional: true
-- takeScreenshot: ${NAME}-2-answer
-- tapOn:
-    id: "revo-tafsir-source-.*"
-- extendedWaitUntil:
-    visible:
-      id: revo-tafsir-passage
-    timeout: 10000
+- hideKeyboard
 - extendedWaitUntil:
     visible:
       id: no-such-thing-hold
     timeout: 1500
     optional: true
-- takeScreenshot: ${NAME}-3-passage
-- scrollUntilVisible:
-    element:
-      id: revo-tafsir-passage
-    direction: DOWN
+- takeScreenshot: ${NAME}-2-answer-end
+# Back up the conversation: the question, the answer, then From the tafsir.
+- swipe:
+    start: 50%, 30%
+    end: 50%, 60%
+    duration: 900
+- extendedWaitUntil:
+    visible:
+      id: no-such-thing-hold
+    timeout: 1200
     optional: true
-- takeScreenshot: ${NAME}-4-passage-scrolled
+- takeScreenshot: ${NAME}-3-up1
+- swipe:
+    start: 50%, 30%
+    end: 50%, 60%
+    duration: 900
+- extendedWaitUntil:
+    visible:
+      id: no-such-thing-hold
+    timeout: 1200
+    optional: true
+- takeScreenshot: ${NAME}-4-up2
+- swipe:
+    start: 50%, 30%
+    end: 50%, 70%
+    duration: 900
+- extendedWaitUntil:
+    visible:
+      id: no-such-thing-hold
+    timeout: 1200
+    optional: true
+- takeScreenshot: ${NAME}-5-up3
+- tapOn: "Tap for the passage"
+- extendedWaitUntil:
+    visible:
+      id: no-such-thing-hold
+    timeout: 2500
+    optional: true
+- takeScreenshot: ${NAME}-6-passage
