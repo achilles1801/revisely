@@ -498,7 +498,7 @@ export const NEW_GUIDE_SECTIONS: readonly GuideSection[] = [
     covers: ['ATHAN-1', 'ATHAN-2', 'ATHAN-3', 'ATHAN-4', 'ATHAN-5'],
     routes: ['Settings', 'PrayerNotifications', 'AthanVoice'],
     text: lines(
-      '- A prayer’s notification can play the athan: Settings → Prayer → “Prayer notifications” → a prayer that is on → “Sound” → “Athan”, then “Voice” to choose it for that prayer. Tapping a prayer’s name in Home’s prayer times opens it too, and choosing a sound or voice there for a prayer that is off turns its notification on. Settings → Prayer → “Athan voice” chooses one voice for every prayer set to the athan. Fajr uses the voice’s Fajr athan if it has one; a voice named for Fajr is for Fajr only.',
+      '- A prayer’s notification can play the athan: Settings → Prayer → “Prayer notifications” → a prayer that is on → “Sound” → “Athan”, then “Voice” to choose it for that prayer. Tapping a prayer’s name in Home’s prayer times opens it too. Settings → Prayer → “Athan voice” chooses one voice for every prayer set to the athan. Fajr uses the voice’s Fajr athan if it has one; a voice named for Fajr is for Fajr only.',
       '- An iPhone notification plays only an athan’s first 30 seconds. A reminder before the prayer keeps the standard tone. Silent mode and Focus still apply.',
       '- A voice downloads when chosen (play listens first); until then, the standard tone. If none load: “Try again”. Android doesn’t have the athan yet.',
       '- To hear the whole athan, tap the prayer’s notification within 15 minutes of it: the app opens and plays it from the start, with “Stop”. It needs a connection, and it stops if the app is left.',
