@@ -1,6 +1,12 @@
 {
   "assets/account.js": "be631e96c12a38bb",
   "assets/apply.js": "468e477c9e76a594",
+  "assets/clips/film-draft-a.jpg": null,
+  "assets/clips/film-draft-a.mp4": null,
+  "assets/clips/film-draft-a.webm": null,
+  "assets/clips/film-draft-b.jpg": null,
+  "assets/clips/film-draft-b.mp4": null,
+  "assets/clips/film-draft-b.webm": null,
   "assets/clips/mistakes-dark.jpg": null,
   "assets/clips/mistakes-dark.mp4": null,
   "assets/clips/mistakes-dark.webm": null,
@@ -11,6 +17,7 @@
   "assets/site.js": "1531cba4017eddc4",
   "assets/strings-site.js": "33600f26d5b27c1a",
   "assets/strings.js": "5316ace283d48206",
+  "film/index.html": null,
   "get/index.html": "acbaa7aa0904b3ff",
   "index.html": "5ebf25270c74754b"
 }
