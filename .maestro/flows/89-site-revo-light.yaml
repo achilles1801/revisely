@@ -5,6 +5,16 @@ appId: com.revisionbuddy.app
     file: ../subflows/capture-account.yaml
     env:
       THEME: light
+# Revo open to this account (a tester), as site-tafsir.yaml does, then the app read again.
+- runScript:
+    file: ../scripts/server-revo.js
+    env:
+      MODE: tester
+- runScript:
+    file: ../scripts/server-revo.js
+    env:
+      MODE: warm
+- runFlow: ../subflows/relaunch.yaml
 - extendedWaitUntil:
     visible:
       id: revo-button

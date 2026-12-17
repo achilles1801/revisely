@@ -15,9 +15,9 @@ appId: com.revisionbuddy.app
     timeout: 1500
     optional: true
 - tapOn: "Start revision"
+# The session opens with its controls hidden: its header (session-page) shows after the tap below.
 - extendedWaitUntil:
-    visible:
-      id: session-page
+    visible: "Tap the page for the controls"
     timeout: 15000
 - extendedWaitUntil:
     visible:
@@ -26,6 +26,10 @@ appId: com.revisionbuddy.app
     optional: true
 - tapOn:
     point: 50%, 50%
+- extendedWaitUntil:
+    visible:
+      id: session-page
+    timeout: 5000
 - extendedWaitUntil:
     visible:
       id: no-such-thing-hold
