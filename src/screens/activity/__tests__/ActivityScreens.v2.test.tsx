@@ -10,6 +10,13 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { journalDayFromEntries, shiftDay } from '../../../lib/journal';
 import { getRevisionDayForUser } from '../../../lib/fajrBoundary';
 import type { JournalEntry, JournalNote, ReadingSession, RevisionLog, User } from '../../../types';
+import { setRamadanChoice } from '../../../lib/ramadanTheme';
+
+// The Ramadan theme is On by default (THEME-2); these screens are tested as a phone that turned it off has them
+// (the theme's own tests: components/ramadan, the Ramadan scenarios).
+beforeEach(() => {
+  void setRamadanChoice('off');
+});
 
 // Activity as it was before its blocks: what lib/activityBlocks falls back to if it is ever gated again.
 // Every account has the blocks since the November 2026 release; components/activity/__tests__ test them.

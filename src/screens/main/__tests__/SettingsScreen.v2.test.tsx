@@ -120,6 +120,13 @@ import SettingsScreen from '../SettingsScreen';
 import { DesignProvider } from '../../../design/DesignContext';
 import { ThemeProvider } from '../../../context/ThemeContext';
 import { DEFAULT_ACCENT, paletteV2 } from '../../../theme/v2';
+import { setRamadanChoice } from '../../../lib/ramadanTheme';
+
+// The Ramadan theme is On by default (THEME-2); these screens are tested as a phone that turned it off has them
+// (the theme's own tests: components/ramadan, the Ramadan scenarios).
+beforeEach(() => {
+  void setRamadanChoice('off');
+});
 
 
 const palette = paletteV2(false, DEFAULT_ACCENT);

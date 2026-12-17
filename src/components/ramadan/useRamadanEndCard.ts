@@ -58,5 +58,7 @@ export function useRamadanEndCard(complete: boolean): { dressed: boolean; line: 
         : phase.kind === 'eid'
           ? t('ramadan.endCard.eid')
           : null;
-  return { dressed: shows && complete, line, khatmah: shows && khatmah };
+  // Dressed in Ramadan and on Eid only: the theme is On all year by default (THEME-2), and outside the month the
+  // confetti stays as ever.
+  return { dressed: shows && complete && inMonth, line, khatmah: shows && khatmah };
 }

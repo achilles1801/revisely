@@ -1,6 +1,7 @@
 // The Ramadan row's own page (BEHAVIOUR.md THEME-6; Majd's pick of the v2 mocks, Nov 26 2026): the ayah of the month, the
 // days revised, a moon for each day with the last ten nights marked, the khatmah (pages revised or read since 1 Ramadan,
 // of 604), and what was revised and read. Its figures are lib/ramadanStats', the same as the row's and the end card's.
+// Before the month (the theme is On all year by default): the days to go, the first day and the month's moons, no figures.
 
 import React, { useEffect, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
@@ -9,6 +10,7 @@ import { useNavigation } from '@react-navigation/native';
 import { TopSafeAreaView } from '../../components/SafeAreaView';
 import { TopBar } from '../../components/v2/TopBar';
 import { MoonStrip } from '../../components/ramadan/MoonStrip';
+import { ramadanRowValue } from '../../components/ramadan/RamadanRow';
 import { useRamadanMonth } from '../../components/ramadan/useRamadanMonth';
 import { useApp } from '../../context/AppContext';
 import { useTheme } from '../../context/ThemeContext';
@@ -19,7 +21,7 @@ import { getQuranWords, loadQuranWords } from '../../lib/recite/quranWords';
 import { counting } from '../../lib/release/countTime';
 import { QURAN_PAGES } from '../../lib/ramadanStats';
 import { arabicFullV2, layoutV2, typeV2 } from '../../theme/v2';
-import { formatNumber, t } from '../../i18n';
+import { formatNumber, formatNumeral, t } from '../../i18n';
 import { drawnArabic } from '../../lib/recite/drawn';
 
 /** Al-Baqarah 185's first words, in the mushaf's script from the app's word data: "the month of Ramadan in which the Qur'an was sent down". */
@@ -55,6 +57,8 @@ export default function ActivityRamadanScreen() {
   const soFar = stats.daysSoFar;
   const done = stats.revisedDays.length;
   const share = Math.min(1, stats.covered / QURAN_PAGES);
+  /** Before the month, the row's own figure: "53 days" (the days to go). */
+  const before = phase.kind === 'before' ? ramadanRowValue(month) : null;
   const row = (label: string, pages: number, minutes: number, testID: string) => (
     <View style={[styles.factRow, { borderBottomColor: palette.separator }]} testID={testID}>
       <View style={styles.factWords}>
@@ -78,12 +82,27 @@ export default function ActivityRamadanScreen() {
           </View>
         ) : null}
         <View style={styles.block}>
-          <View style={styles.big}>
-            <Text style={[styles.bigNumber, { color: palette.text }]} testID="ramadan-page-days">
-              {t('ramadan.page.ofDays', { done, days: soFar })}
-            </Text>
-            <Text style={[typeV2.body, { color: palette.secondary }]}>{t('ramadan.page.daysRevised')}</Text>
-          </View>
+          {phase.kind === 'before' ? (
+            // Before the month (the theme On all year, THEME-2): the days to go and the first day, never "0 of 0".
+            <>
+              <View style={styles.big}>
+                <Text style={[styles.bigNumber, { color: palette.text }]} testID="ramadan-page-days">
+                  {formatNumeral(before?.figure ?? '')}
+                </Text>
+                {before?.unit ? <Text style={[typeV2.body, { color: palette.secondary }]}>{before.unit}</Text> : null}
+              </View>
+              <Text style={[typeV2.meta, { color: palette.secondary }]} testID="ramadan-page-begins">
+                {t('ramadan.page.begins', { date: formatDayLong(dates.start) })}
+              </Text>
+            </>
+          ) : (
+            <View style={styles.big}>
+              <Text style={[styles.bigNumber, { color: palette.text }]} testID="ramadan-page-days">
+                {t('ramadan.page.ofDays', { done, days: soFar })}
+              </Text>
+              <Text style={[typeV2.body, { color: palette.secondary }]}>{t('ramadan.page.daysRevised')}</Text>
+            </View>
+          )}
           {phase.kind === 'during' ? (
             <Text style={[typeV2.meta, { color: palette.secondary }]}>{t('ramadan.page.sub', { day: phase.day, date: formatDayLong(today) })}</Text>
           ) : null}
@@ -106,24 +125,29 @@ export default function ActivityRamadanScreen() {
           />
           <Text style={[typeV2.meta, styles.end, { color: palette.secondary }]}>{t('ramadan.page.lastTen')}</Text>
         </View>
-        <View style={[styles.block, { borderTopWidth: layoutV2.hairline, borderTopColor: palette.separator }]} testID="ramadan-khatmah">
-          <View style={styles.factRowPlain}>
-            <Text style={[styles.factTitle, { color: palette.text, flex: 1 }]}>{t('ramadan.page.khatmah')}</Text>
-            <Text style={[styles.factNumber, { color: palette.text }]}>{formatNumber(stats.covered)}</Text>
-            <Text style={[typeV2.meta, { color: palette.secondary }]}>{t('ramadan.page.khatmahUnit')}</Text>
-          </View>
-          <View style={[styles.track, { backgroundColor: palette.separator }]}>
-            <View style={[styles.fillBar, { width: `${share * 100}%`, backgroundColor: palette.doneText }]} />
-          </View>
-          <Text style={[typeV2.meta, { color: palette.secondary }]}>{t('ramadan.page.khatmahLine')}</Text>
-        </View>
-        <View style={[styles.gap, { backgroundColor: palette.fill }]} />
-        {row(t('ramadan.page.revised'), stats.pagesRevised, stats.minutesRevised, 'ramadan-page-revised')}
-        {row(t('ramadan.page.read'), stats.pagesRead, stats.minutesRead, 'ramadan-page-read')}
-        {!counted && stats.minutesRevised === 0 && stats.minutesRead === 0 ? (
-          <Text style={[typeV2.meta, styles.notCounted, { color: palette.secondary }]} testID="ramadan-not-counted">
-            {t('howLong.notCounted')}
-          </Text>
+        {/* The month's figures from 1 Ramadan: nothing to count before it. */}
+        {phase.kind !== 'before' ? (
+          <>
+            <View style={[styles.block, { borderTopWidth: layoutV2.hairline, borderTopColor: palette.separator }]} testID="ramadan-khatmah">
+              <View style={styles.factRowPlain}>
+                <Text style={[styles.factTitle, { color: palette.text, flex: 1 }]}>{t('ramadan.page.khatmah')}</Text>
+                <Text style={[styles.factNumber, { color: palette.text }]}>{formatNumber(stats.covered)}</Text>
+                <Text style={[typeV2.meta, { color: palette.secondary }]}>{t('ramadan.page.khatmahUnit')}</Text>
+              </View>
+              <View style={[styles.track, { backgroundColor: palette.separator }]}>
+                <View style={[styles.fillBar, { width: `${share * 100}%`, backgroundColor: palette.doneText }]} />
+              </View>
+              <Text style={[typeV2.meta, { color: palette.secondary }]}>{t('ramadan.page.khatmahLine')}</Text>
+            </View>
+            <View style={[styles.gap, { backgroundColor: palette.fill }]} />
+            {row(t('ramadan.page.revised'), stats.pagesRevised, stats.minutesRevised, 'ramadan-page-revised')}
+            {row(t('ramadan.page.read'), stats.pagesRead, stats.minutesRead, 'ramadan-page-read')}
+            {!counted && stats.minutesRevised === 0 && stats.minutesRead === 0 ? (
+              <Text style={[typeV2.meta, styles.notCounted, { color: palette.secondary }]} testID="ramadan-not-counted">
+                {t('howLong.notCounted')}
+              </Text>
+            ) : null}
+          </>
         ) : null}
       </ScrollView>
     </TopSafeAreaView>
