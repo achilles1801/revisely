@@ -1,0 +1,8 @@
+# Capture only (capture/site-media-105, never merged): the website's Revo and the tafsir picture, dark.
+appId: com.revisionbuddy.app
+---
+- runFlow:
+    file: ../subflows/site-tafsir.yaml
+    env:
+      THEME: dark
+      NAME: tafsir-dark
