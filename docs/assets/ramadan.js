@@ -83,10 +83,13 @@
       all('.rm-sprite, .rm-sky, .rm-banner, .rm-lights, .rm-hangers, .rm-foot-greet, .rm-count', function (el) {
         el.parentNode.removeChild(el);
       });
-      body.classList.remove('ramadan');
+      body.classList.remove('ramadan', 'rm-on');
       body.removeAttribute('data-rm-phase');
       return;
     }
+    // The words that follow the date show once this has put in the visitor's phase (ramadan.css): a page without
+    // JavaScript, or where this file didn't load, keeps the decorations and never shows a day or a phase gone stale.
+    body.classList.add('rm-on');
     if (body.getAttribute('data-rm-phase') !== p) body.setAttribute('data-rm-phase', p);
     if (p === 'before') {
       var l = left(now, start);

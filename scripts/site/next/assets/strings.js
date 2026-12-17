@@ -7,7 +7,7 @@ window.RV_STRINGS = {
     'nav.support': 'Support', 'nav.getApp': 'Get the app', 'nav.download': 'Download', 'soon.small': 'Coming to', 'nav.menu': 'Menu', 'nav.close': 'Close', lang: 'عربي',
     'foot.privacy': 'Privacy', 'foot.terms': 'Terms', 'foot.support': 'Support', 'get.more': 'What is Revisely?',
     'doc.englishOnly': 'This page is in English only.',
-    // The Ramadan greeting (dev.revisely.app while RAMADAN_THEME is on; worker/ramadan.ts).
+    // The Ramadan greeting (while RAMADAN_THEME is on: dev.revisely.app and revisely.app; worker/ramadan.ts).
     'ramadan.kareem': 'Ramadan Kareem', 'ramadan.line': 'May this month bring you closer to the Qur’an.',
     'ramadan.foot': 'Ramadan Kareem from everyone at Revisely.',
     // Before Ramadan (ramadan.js counts down): {n} is a number, {date} the expected first day, written by the page.
