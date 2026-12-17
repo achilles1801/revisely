@@ -439,7 +439,7 @@ export const NEW_GUIDE_SECTIONS: readonly GuideSection[] = [
     covers: ['THEME-1', 'THEME-2', 'THEME-3', 'THEME-4', 'THEME-5', 'THEME-6', 'THEME-7', 'THEME-8'],
     routes: ['ActivityRamadan', 'Settings', 'Dashboard'],
     text: lines(
-      '- Settings → Appearance → “Ramadan theme”: On (everyone’s until they choose), Auto (two weeks before to three days after Eid) or Off. Decoration only, never on a page, session or take.',
+      '- Settings → Appearance → “Ramadan theme”: Auto (two weeks before to three days after Eid), On or Off. Decoration only, never on a page, session or take.',
       '- Activity: a Ramadan row and its page; the end card says the day. Khatmah by Eid: pages left ÷ days left; openPage at the first page not yet.',
     ),
   },
