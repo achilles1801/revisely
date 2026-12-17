@@ -1,6 +1,6 @@
 """Make a Maestro recording (startRecording) ready for cut.py: the website's Mark mistakes film.
 
-    python3 scripts/site-clips/film.py <recording.mp4> <out.mp4> --scheme light|dark
+    python3 scripts/site-clips/film.py <recording.mp4> <out.mp4> --scheme light|dark [--keep-bar]
 
 The recording is an E2E build's (1206x2622, variable frame rate: a frame only when the screen changes, and simctl repeats
 a timestamp now and then). This makes it a steady 30 fps at the site's 600x1304 as cut.py does (cfr_of: each frame shown
@@ -31,12 +31,15 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('src'); ap.add_argument('out')
     ap.add_argument('--scheme', choices=['light', 'dark'], required=True)
+    ap.add_argument('--keep-bar', action='store_true',
+                    help="keep the recording's own status bar (a capture run that overrides it to 9:41 with a plain battery)")
     a = ap.parse_args()
     ground = (255, 255, 255) if a.scheme == 'light' else (0, 0, 0)
     bar = Image.open(os.path.join(SLIDES, BAR_FROM[a.scheme])).convert('RGB').crop((0, 0, SIZE[0], BAR))
     bar = bar.point(lambda v: 255 if v >= 248 else v) if a.scheme == 'light' else bar.point(lambda v: 0 if v <= 6 else v)
     over = Image.new('RGBA', SIZE, (0, 0, 0, 0))
-    over.paste(bar, (0, 0))
+    if not a.keep_bar:
+        over.paste(bar, (0, 0))
     over.paste(ground + (255,), (0, LINE, SIZE[0], SIZE[1]))
     with tempfile.TemporaryDirectory() as tmp:
         png = os.path.join(tmp, 'over.png')
