@@ -1,12 +1,12 @@
 /**
  * @jest-environment jsdom
  */
-// scripts/site/next/assets/ramadan.js on a page as the worker dresses it: the phase and the countdown on the visitor's own clock
+// docs/assets/ramadan.js on a page as the worker dresses it: the phase and the countdown on the visitor's own clock
 // (here the test's, set by hand), in English and in Arabic, moving on by itself, and gone after Eid.
 import fs from 'fs';
 import path from 'path';
 
-import { dressForRamadan } from '../ramadan';
+import { dressForRamadan, undressForRamadan } from '../ramadan';
 
 const ROOT = path.join(__dirname, '..', '..');
 // eslint-disable-next-line @typescript-eslint/no-require-imports
@@ -27,7 +27,7 @@ function load(now: number, lang: 'en' | 'ar' = 'en') {
     listening.push([type, fn]);
     addListener(type, fn, o);
   }) as typeof document.addEventListener;
-  const page = dressForRamadan(read('docs/index.html'), { phase: 'before', dates, now });
+  const page = dressForRamadan(undressForRamadan(read('docs/index.html')), { phase: 'before', dates, now });
   document.documentElement.innerHTML = page.replace(/^[\s\S]*?<html[^>]*>/, '').replace(/<\/html>\s*$/, '');
   for (const s of Array.from(document.querySelectorAll('script'))) s.remove();
   document.documentElement.lang = lang;
@@ -60,6 +60,8 @@ describe("the Ramadan theme's countdown and phases", () => {
     load(local(2026, 11, 21, 12, 0, 0));
     expect(phase()).toBe('before');
     expect(document.body.classList.contains('rm-live')).toBe(true);
+    // The words that follow the date show once the script has put in the phase (ramadan.css hides them until then).
+    expect(document.body.classList.contains('rm-on')).toBe(true);
     expect(text('[data-rm-days]')).toBe('Ramadan in 78 days');
     expect(text('[data-rm-clock]')).toBe('12:00:00');
     expect(units()).toEqual(['78', '12', '00', '00']);
@@ -136,6 +138,7 @@ describe("the Ramadan theme's countdown and phases", () => {
     jest.setSystemTime(local(2027, 3, 12, 0, 0, 1));
     rerender();
     expect(document.body.classList.contains('ramadan')).toBe(false);
+    expect(document.body.classList.contains('rm-on')).toBe(false);
     expect(phase()).toBeNull();
     for (const sel of [
       '.rm-banner',

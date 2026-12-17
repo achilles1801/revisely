@@ -233,6 +233,11 @@ body.ramadan[data-rm-phase="during"] [data-rm-when]:not([data-rm-when~="during"]
 body.ramadan[data-rm-phase="eid"] [data-rm-when]:not([data-rm-when~="eid"]) { display: none !important; }
 /* The live numbers wait for ramadan.js, so they never jump from the worker's guess to the visitor's clock. */
 body.ramadan:not(.rm-live) .rm-clock, body.ramadan:not(.rm-live) .rm-unit b { visibility: hidden; }
+/* The pages carry the theme in their HTML (scripts/site/ramadan-bake.mjs), so its words wait for ramadan.js to put in the
+   visitor's phase: without it (no JavaScript, or the file failed to load) the strip keeps its place and lanterns but no
+   words, and the home's card and the footer's line stay out. Nothing then says a day or a phase gone stale. */
+body.ramadan:not(.rm-on) .rm-greet { visibility: hidden; }
+body.ramadan:not(.rm-on) .rm-count, body.ramadan:not(.rm-on) .rm-foot-greet { display: none; }
 
 /* The strip's clock before Ramadan, and its link (wider screens). */
 body.ramadan .rm-clock {
