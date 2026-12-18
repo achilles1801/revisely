@@ -18,4 +18,7 @@ config.resolver.resolveRequest = (ctx, name, platform) => {
   return (upstreamResolve || ctx.resolveRequest)(ctx, n, platform);
 };
 
+// Probe only: function names kept in the bundle, so the Hermes profile names what ran.
+config.transformer.minifierConfig = { ...(config.transformer.minifierConfig || {}), mangle: false, compress: false, keep_fnames: true, keep_classnames: true };
+
 module.exports = config;
