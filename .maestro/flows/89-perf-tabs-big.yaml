@@ -1,0 +1,16 @@
+# Probe only (never merged): tab presses and a pushed screen on Android, a seeded account (Activity's 305 pages).
+# e2e-perf: yes
+appId: com.revisionbuddy.app
+---
+- runFlow:
+    file: ../subflows/new-account.yaml
+    env:
+      CLOCK: 2026-12-18T12:00
+      BOUNDARY: midnight
+- runFlow: ../subflows/seed-activity.yaml
+- runFlow:
+    file: ../subflows/relaunch-recordings.yaml
+    env:
+      SET: activity
+- runFlow: ../subflows/backup-notice.yaml
+- runFlow: ../subflows/perf-tabs-body.yaml
