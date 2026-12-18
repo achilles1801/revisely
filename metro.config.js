@@ -11,4 +11,11 @@ config.resolver.assetExts.push("dat");
 process.env.REVISELY_UPSTREAM_BABEL_TRANSFORMER = config.transformer.babelTransformerPath;
 config.transformer.babelTransformerPath = require.resolve("./metro/babelTransformer");
 
+// Probe only: React's profiling renderer, so <Profiler> reports in a release build.
+const upstreamResolve = config.resolver.resolveRequest;
+config.resolver.resolveRequest = (ctx, name, platform) => {
+  const n = name.endsWith("/implementations/ReactFabric-prod") ? name.replace(/-prod$/, "-profiling") : name;
+  return (upstreamResolve || ctx.resolveRequest)(ctx, n, platform);
+};
+
 module.exports = config;

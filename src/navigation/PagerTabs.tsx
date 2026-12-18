@@ -17,7 +17,7 @@
 //   once the pager is still, and Android's page textures are switched from the
 //   UI thread. A render mid-swipe froze the pager on Android until it was drawn.
 
-import React, { createContext, ReactNode, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import React, { Profiler, createContext, ReactNode, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { I18nManager, Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
 import {
   createNavigatorFactory,
@@ -45,6 +45,7 @@ import Animated, {
   withSpring,
 } from 'react-native-reanimated';
 import { useHaptics } from '../design/haptics';
+import { onProf, plog } from '../lib/probeProf';
 
 // Right to left (an RTL language; BEHAVIOUR.md LANG-1), the row lays the tabs out from the right
 // and a swipe to the next tab goes right, but a transform and a finger's travel don't flip by
@@ -245,6 +246,7 @@ function PagerTabs({
   // tab already is left to finish: restarting it from rest dropped the fling's
   // speed (the tab changes once the pager is still, below).
   useEffect(() => {
+    plog(`PIDX ${index}`);
     if (target.value === index) return;
     target.value = index;
     moving.value = 1;
@@ -355,17 +357,21 @@ function PagerTabs({
             <Animated.View style={[styles.row, { width: width * count }, row]} testID="tab-pager-row">
               {pages.map((route, i) => (
                 <PagerPage key={route.key} name={route.name} width={width} focused={i === index} moving={moving}>
+                  <Profiler id={`page:${route.name}`} onRender={onProf}>
                   {mounted.has(route.key) ? descriptors[route.key].render() : null}
+                  </Profiler>
                 </PagerPage>
               ))}
             </Animated.View>
           </GestureDetector>
+          <Profiler id="tabbar" onRender={onProf}>
           {tabBar({
             state,
             descriptors,
             navigation,
             position,
           })}
+          </Profiler>
         </View>
       </PagerGestureContext.Provider>
     </NavigationContent>

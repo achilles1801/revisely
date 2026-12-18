@@ -22,6 +22,7 @@ import { dayChangesKey } from '../../lib/offline/dayItems';
 export function useActivityReload(load: () => void, day?: string, everyChange = false) {
   useFocusEffect(
     useCallback(() => {
+      console.log(`PLOAD activity-focus at ${performance.now().toFixed(0)}`);
       load();
     }, [load]),
   );
