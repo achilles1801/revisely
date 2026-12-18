@@ -27,11 +27,37 @@ export function localDigits(text: string, language: string): string {
  * A number in the language's digits: "١٢", "٢٠٫٥", "١٢٣٤". No thousands separator unless asked
  * (`useGrouping`): numbers here are counts, and a year or a print (1441) must never read "١٬٤٤١".
  */
-export function localNumber(n: number, language: string, options: Intl.NumberFormatOptions = {}): string {
-  if (!usesArabicIndic(language)) return n.toLocaleString(language, options);
-  // i18n-ignore (Western digits, swapped for Arabic-Indic on the next line)
-  const western = n.toLocaleString('en-US', { useGrouping: false, ...options });
+export function localNumber(n: number, language: string, options?: Intl.NumberFormatOptions): string {
+  if (!usesArabicIndic(language)) return numberText(n, language, options);
+  const plain = !options || Object.keys(options).length === 0;
+  // A count with no options is its own digits: no formatter is asked (LANG-7).
+  const western =
+    plain && isPlainInteger(n)
+      ? String(n)
+      : numberText(n, 'en-US', { useGrouping: false, ...options }); // i18n-ignore (Western digits, swapped for Arabic-Indic on the next line)
   return localDigits(western.replace(/,/g, '٬').replace(/\./g, '٫').replace(/%/g, '٪'), language);
+}
+
+/** A whole number that every locale writes with its digits alone (and a sign): not -0, not past what a number holds exactly. */
+export function isPlainInteger(n: number): boolean {
+  return Number.isSafeInteger(n) && !(n === 0 && 1 / n < 0);
+}
+
+const numberFormats = new Map<string, Intl.NumberFormat>();
+
+/**
+ * `n.toLocaleString(locale, options)`, with the formatter made once for each locale and set of options (LANG-7).
+ * toLocaleString makes a new one on every call, and on Android making one costs a millisecond or more (Hermes asks
+ * Java's ICU for it): the Read tab's 114 rows spent 300–390 ms of each visit there (CI's Android emulator, Dec 18 2026).
+ */
+export function numberText(n: number, locale: string, options?: Intl.NumberFormatOptions): string {
+  const key = options ? `${locale}|${JSON.stringify(options)}` : locale;
+  let format = numberFormats.get(key);
+  if (!format) {
+    format = new Intl.NumberFormat(locale, options);
+    numberFormats.set(key, format);
+  }
+  return format.format(n);
 }
 
 /** A number already written with Western digits ("0.4", from toFixed) in the language's digits: "٠٫٤". */

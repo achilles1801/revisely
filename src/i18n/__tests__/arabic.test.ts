@@ -149,8 +149,9 @@ describe('Arabic on screen', () => {
     });
 
     it('a day in a date has its whole name: an iPhone’s short one leaves the article out («ثلاثاء»)', () => {
-      const asked = jest.spyOn(Date.prototype, 'toLocaleDateString');
-      expect(dayMonth(new Date(2026, 9, 6), { month: 'short', weekday: 'short' })).toMatch(/^الثلاثاء/);
+      // What the formatter is made with (made once and kept, LANG-7: a date nothing else in this file asks for).
+      const asked = jest.spyOn(Intl, 'DateTimeFormat');
+      expect(dayMonth(new Date(2026, 9, 6), { month: 'short', weekday: 'short', year: true })).toMatch(/^الثلاثاء/);
       expect(asked.mock.calls.map((c) => c[1]?.weekday)).toEqual(['long']);
       asked.mockRestore();
     });

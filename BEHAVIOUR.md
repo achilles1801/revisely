@@ -3816,6 +3816,15 @@ by hand, carried pages, the Fajr boundary, every zone, Arabic) and checks these 
   Arabic in any region opens in Arabic), else English. Settings → Appearance → Language picks English, Arabic or the
   phone's, kept on the phone, and restarts the app into it. Tests and E2E builds are always English and never show
   the choice. (Until 1.0.5 the store app offered English alone, and only Revisely Dev had Arabic.)
+- **LANG-7.** Writing a number, a date or a time never slows a screen: each is written by a formatter made once for
+  its language and options and kept, never one made for the call, and a whole number with no options is written from
+  its own digits. The text is exactly what it was, in English and in Arabic, in every time zone, and when the phone's
+  zone changes while the app is open. Dates and times in the phone's own style (a clock time's 12 or 24 hours) follow
+  the phone's settings as they are each time the app comes back to the front. (Majd's Android phone, Dec 18 2026: "it's
+  still rly slow navigating around the app especially when i click and switch through the tabs. i don't have this issue
+  at all on my iphone". On Android a formatter costs a millisecond or more to make, several times an iPhone's, and
+  every number and date made its own: the Read tab's 114 rows spent 300–390 ms of each visit there and Activity about
+  250 ms, on CI's Android emulator.)
 
 ## The Ramadan theme
 
