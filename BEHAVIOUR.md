@@ -688,7 +688,10 @@ current basic sounds". October 2026's version was removed for the voices it offe
   lost (Nov 29 2026, seen in CI; it took a change being sent in the first second or two after a cold start). The launch's
   re-derive of the pages from the sessions works from the sessions as they are when it works the pages out: a session that
   arrives while it reads the pages logged by hand is in it (Dec 18 2026: one that arrived then was left out, and its pages
-  went back to the day they were revised before, on the phone and on the server).
+  went back to the day they were revised before, on the phone and on the server). Nor does it run on an answer that lacks a
+  session the phone last saw the server hold: it waits for one that has it (a launch's first answer can come without the
+  session just saved, and a re-derive from it wrote the days before to the server, which other phones, the widget and Revo
+  read). A session deleted on another phone is re-derived without at the launch after.
 - **SYNC-9.** A revision session finished shows in Activity at once, as on Home: the day's ring and the week, the sections,
   and the day's own page (its Revised block), offline too, and whatever waits ahead of it in the outbox (a take's record
   that can't get through, however long the take). Activity reads the items the server writes beside each session, so it

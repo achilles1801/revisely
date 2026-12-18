@@ -7,7 +7,7 @@
 import type { ReactElement } from 'react';
 import { setNow, setZone, ZONES } from '../harness/clock';
 import { newAccount, pagesRange } from '../harness/account';
-import { getServerDoc, setServerDoc, timestamp } from '../harness/serverDocs';
+import { deleteServerDoc, getServerDoc, setServerDoc, timestamp } from '../harness/serverDocs';
 import { Home, homeStack } from '../harness/screens';
 import { Phone, type Booted, revoMomentSeen } from '../harness/phone';
 
@@ -85,4 +85,84 @@ it('[SYNC-8] [AHEAD-6] a session that arrives while the launch re-derives the pa
     expect([p, String(doc?.lastRevisedAt).slice(0, 10), doc?.totalRevisionCount]).toEqual([p, TODAY, 2]);
   }
   await app.close();
+});
+
+it('[SYNC-8] the launch’s re-derive waits for an answer that has the sessions this phone last saw: a first answer without one never sets its pages back', async () => {
+  setZone(ZONES.london);
+  setNow(`${TODAY} 19:00`);
+  const phone = new Phone();
+  const made = await newAccount(phone, { memorized: PAGES, user: { dailyPageCapacity: PAGES.length } });
+  const uid = made.uid;
+  await made.untilSynced();
+  await made.close();
+  revoMomentSeen(phone, uid);
+  await revisedOn(uid, BEFORE, 1);
+  await revisedOn(uid, TODAY, 2);
+  // The phone sees today's session (and keeps it in its copy).
+  const first = await phone.open(homeStack);
+  await new Home(first).ready();
+  await first.until(() => first.app.logs.some((l) => l.date === TODAY), 'today’s session');
+  await first.untilSynced();
+  await first.close();
+
+  // The next launch's first answer comes without it, as a launch right after saving one can get.
+  await deleteServerDoc(`users/${uid}/sessions/${TODAY}`);
+  const app = await phone.open(homeStack);
+  await new Home(app).ready();
+  await app.until(() => app.app.logs.length > 0 && !app.app.logs.some((l) => l.date === TODAY), 'the answer without today’s session');
+  await app.idle(2000);
+  await app.untilSynced();
+  const { lastRevisedInput } = app.mods.require<typeof import('../../../src/lib/lastRevised')>('src/lib/lastRevised');
+  const lastOf = () => PAGES.map((p) => lastRevisedInput(app.app.user, app.app.pages, TODAY).last(p));
+  const onServer = async () => {
+    const out: string[] = [];
+    for (const p of PAGES) out.push(String((await getServerDoc(`users/${uid}/pages/${p}`))?.lastRevisedAt).slice(0, 10));
+    return out;
+  };
+  // Nothing set back, here or on the server.
+  expect(lastOf()).toEqual(PAGES.map(() => TODAY));
+  expect(await onServer()).toEqual(PAGES.map(() => TODAY));
+
+  // The next answer has it: still today, and the re-derive has run on it.
+  await revisedOn(uid, TODAY, 2);
+  await app.until(() => app.app.logs.some((l) => l.date === TODAY), 'today’s session back');
+  await app.idle(1500);
+  await app.untilSynced();
+  expect(lastOf()).toEqual(PAGES.map(() => TODAY));
+  expect(await onServer()).toEqual(PAGES.map(() => TODAY));
+  await app.close();
+});
+
+it('[SYNC-8] a session deleted on another phone is re-derived without at the launch after (the phone’s copy has dropped it)', async () => {
+  setZone(ZONES.london);
+  setNow(`${TODAY} 19:00`);
+  const phone = new Phone();
+  const made = await newAccount(phone, { memorized: PAGES, user: { dailyPageCapacity: PAGES.length } });
+  const uid = made.uid;
+  await made.untilSynced();
+  await made.close();
+  revoMomentSeen(phone, uid);
+  await revisedOn(uid, BEFORE, 1);
+  await revisedOn(uid, TODAY, 2);
+  const first = await phone.open(homeStack);
+  await new Home(first).ready();
+  await first.until(() => first.app.logs.some((l) => l.date === TODAY), 'today’s session');
+  await first.close();
+  // Another phone deletes today's session (and its item); its pages still say today.
+  await deleteServerDoc(`users/${uid}/sessions/${TODAY}`);
+  await deleteServerDoc(`users/${uid}/revisions/${TODAY}`);
+  // This launch waits (the copy had it); the one after re-derives without it.
+  const waiting = await phone.open(homeStack);
+  await new Home(waiting).ready();
+  await waiting.until(() => waiting.app.logs.length > 0 && !waiting.app.logs.some((l) => l.date === TODAY), 'the answer without it');
+  await waiting.idle(1500);
+  await waiting.close();
+  const after = await phone.open(homeStack);
+  await new Home(after).ready();
+  const { lastRevisedInput } = after.mods.require<typeof import('../../../src/lib/lastRevised')>('src/lib/lastRevised');
+  const lastOf = () => PAGES.map((p) => lastRevisedInput(after.app.user, after.app.pages, TODAY).last(p));
+  await after.until(() => lastOf().every((d) => d === BEFORE), 'the pages re-derived without the deleted session');
+  await after.untilSynced();
+  expect(String((await getServerDoc(`users/${uid}/pages/${PAGES[0]}`))?.lastRevisedAt).slice(0, 10)).toBe(BEFORE);
+  await after.close();
 });
