@@ -395,7 +395,7 @@ function PagerPage({
   moving: SharedValue<number>;
   children: ReactNode;
 }) {
-  const layer = useAnimatedProps(() => (ANDROID ? { renderToHardwareTextureAndroid: moving.value === 1 } : {}));
+  const layer = useAnimatedProps(() => ({}));
   return (
     <Animated.View
       animatedProps={layer}
