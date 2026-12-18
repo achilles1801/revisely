@@ -112,6 +112,8 @@ export default {
         "android.permission.SYSTEM_ALERT_WINDOW",
         "android.permission.READ_EXTERNAL_STORAGE",
         "android.permission.WRITE_EXTERNAL_STORAGE",
+        // Probe only: moves the fingerprint so CI builds natively with the Reanimated flag.
+        "android.permission.PROBE_REANIMATED_FAST_PATH",
         // Prayer times, the Qibla and Fajr ask for Accuracy.Balanced: coarse location is enough, and Play asks for a
         // declaration for precise location (Dec 15 2026).
         "android.permission.ACCESS_FINE_LOCATION"
