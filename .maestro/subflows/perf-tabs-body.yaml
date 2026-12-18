@@ -1,0 +1,65 @@
+# Probe only (never merged): idle, tab presses, a pushed screen and back, swipes; 4 s still after each.
+appId: com.revisionbuddy.app
+---
+- extendedWaitUntil:
+    visible: 'never-shown-perf-idle'
+    timeout: 10000
+    optional: true
+- repeat:
+    times: 3
+    commands:
+      - tapOn:
+          id: tab-Read
+      - extendedWaitUntil:
+          visible: 'never-shown-perf-a'
+          timeout: 4000
+          optional: true
+      - tapOn:
+          id: tab-Home
+      - extendedWaitUntil:
+          visible: 'never-shown-perf-b'
+          timeout: 4000
+          optional: true
+      - tapOn:
+          id: tab-ActivityTab
+      - extendedWaitUntil:
+          visible: 'never-shown-perf-c'
+          timeout: 4000
+          optional: true
+      - tapOn:
+          id: tab-Home
+      - extendedWaitUntil:
+          visible: 'never-shown-perf-d'
+          timeout: 4000
+          optional: true
+- repeat:
+    times: 2
+    commands:
+      - tapOn:
+          id: open-settings
+      - extendedWaitUntil:
+          visible: 'never-shown-perf-e'
+          timeout: 4000
+          optional: true
+      - back
+      - extendedWaitUntil:
+          visible: 'never-shown-perf-f'
+          timeout: 4000
+          optional: true
+- repeat:
+    times: 2
+    commands:
+      - swipe:
+          direction: LEFT
+          duration: 350
+      - extendedWaitUntil:
+          visible: 'never-shown-perf-g'
+          timeout: 3000
+          optional: true
+      - swipe:
+          direction: RIGHT
+          duration: 350
+      - extendedWaitUntil:
+          visible: 'never-shown-perf-h'
+          timeout: 3000
+          optional: true
