@@ -693,6 +693,15 @@ current basic sounds". October 2026's version was removed for the voices it offe
   server's (Majd, Dec 6 2026: "it was SUPER slow to update in activity and in today's journal like i literally had to
   close out and reopen revisely just to see it … it should never be this slow"; his last take's record waited 1 min 45 s
   in the outbox, and the session's writes behind it).
+- **SYNC-10.** News from the server for one listener never costs a walk of another's documents. Firestore checks, for
+  every listener, which of its documents are "in limbo" (shown here, no longer confirmed by the server), and it did so
+  on every piece of news for any listener, by walking all of that listener's documents: the account's 604 pages, for
+  each answer to each query and each write taken. The app's bundle wraps that check (`metro/firestoreLimbo.js`): it runs
+  when the listener's documents, the keys the server confirmed or its limbo keys have changed since it last ran, and
+  otherwise answers what it would have found, no change. A document that goes into or out of limbo is found exactly as
+  before. (Majd's Android phone, Dec 18 2026: "it's still rly slow navigating around the app especially when i click and
+  switch through the tabs". The walk was 116-296 ms of the JavaScript thread on every return to Home or Activity, on a
+  new account too, on CI's Android emulator.)
 - **AUTH-2.** When the app finds the phone signed out at launch, though a sign-in was saved on it (the
   account's sign-ins were ended on the server, or it was disabled or deleted), the sign-in screen says "You were
   signed out. Sign in again to carry on." until the next sign-in, and Sentry hears of it once, with no account
