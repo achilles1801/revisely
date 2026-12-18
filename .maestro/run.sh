@@ -243,6 +243,26 @@ run_flow() {
       "$flow" > "$out/maestro.log" 2>&1
   else
     set_android_zone "$zone" || return 1
+    # Probe only: a flow marked e2e-perf is sampled every second (host time; the app's gfxinfo and CPU ticks).
+    local poller=
+    if grep -q '^# e2e-perf' "$flow"; then
+      # The job's emulator has animations off (disable-animations), which Android reports as Reduce Motion: on for this one.
+      for k in animator_duration_scale transition_animation_scale window_animation_scale; do
+        adb -s "$DEVICE" shell settings put global $k 1 >/dev/null 2>&1
+      done
+      echo "PERF animations: $(adb -s "$DEVICE" shell settings get global animator_duration_scale | tr -d '\r')"
+      (
+        while :; do
+          pid=$(adb -s "$DEVICE" shell pidof com.revisionbuddy.app 2>/dev/null | tr -d '\r')
+          if [ -n "$pid" ]; then
+            echo "T $(date +%s.%N) $pid"
+            adb -s "$DEVICE" shell "cut -d' ' -f2,14,15 /proc/$pid/stat; echo -n 'main '; cut -d' ' -f2,14,15 /proc/$pid/task/$pid/stat; for t in /proc/$pid/task/*; do cut -d' ' -f2,14,15 \$t/stat; done | grep -E '^\((mqt|RenderThread|hwuiTask)' ; dumpsys gfxinfo com.revisionbuddy.app | grep -E 'Total frames|Janky frames:|Number Slow|Number Frame deadline'" 2>/dev/null | tr -d '\r'
+          fi
+          sleep 0.3
+        done
+      ) > "$out/perf.txt" 2>&1 &
+      poller=$!
+    fi
     with_limit "$FLOW_LIMIT" "$MAESTRO" --device "$DEVICE" test \
       -e E2E_AUTH_URL="$AUTH_URL" -e E2E_FIRESTORE_URL="$FIRESTORE_URL" -e E2E_FUNCTIONS_URL="$FUNCTIONS_URL" \
       -e E2E_IPHONE="$IPHONE" \
@@ -250,6 +270,16 @@ run_flow() {
       --format junit --output "$out/report.xml" --debug-output "$out/debug" \
       --test-output-dir "$out/run" \
       "$flow" > "$out/maestro.log" 2>&1
+    local status=$?
+    if [ -n "$poller" ]; then
+      kill "$poller" 2>/dev/null
+      for k in animator_duration_scale transition_animation_scale window_animation_scale; do
+        adb -s "$DEVICE" shell settings put global $k 0 >/dev/null 2>&1
+      done
+      sed 's/^/PERF /' "$out/perf.txt"
+      find "$out/debug" -name 'maestro.log' -exec grep -h 'onCommandStart' {} + | sed 's/^/CMD /' | cut -c1-160 | head -400
+    fi
+    return $status
   fi
 }
 
