@@ -22,6 +22,8 @@ const { FIRESTORE_RN_FILE } = require('./firestoreCompare');
 /** The scan as the plugin renames it, and the three objects the last scan left. */
 const SCAN = '__reviselyLimboScan';
 const SEEN = { docs: '__reviselyLimboDocs', synced: '__reviselyLimboSynced', limbo: '__reviselyLimboKeys' };
+/** On globalThis: how often the scan ran and how often it was skipped, so a build can show the wrapper is in it. */
+const COUNTS = '__reviselyLimbo';
 
 /**
  * What the scan reads, from its own code: `this.current`, then `const e = this.<limbo>; this.<limbo> = …(),
@@ -125,7 +127,12 @@ function scanCalledByApplyChanges(t, methods) {
 function wrapperSource(name, shape) {
   return `class X { ${name}() {
     if (!this.current) return [];
-    if (this.${SEEN.docs} === this.${shape.docs} && this.${SEEN.synced} === this.${shape.synced} && this.${SEEN.limbo} === this.${shape.limbo}) return [];
+    const count = globalThis.${COUNTS} || (globalThis.${COUNTS} = { scans: 0, skips: 0 });
+    if (this.${SEEN.docs} === this.${shape.docs} && this.${SEEN.synced} === this.${shape.synced} && this.${SEEN.limbo} === this.${shape.limbo}) {
+      count.skips++;
+      return [];
+    }
+    count.scans++;
     const changes = this.${SCAN}();
     this.${SEEN.docs} = this.${shape.docs};
     this.${SEEN.synced} = this.${shape.synced};
@@ -156,4 +163,4 @@ function firestoreLimboPlugin({ template, types: t }) {
   };
 }
 
-module.exports = { FIRESTORE_RN_FILE, SCAN, SEEN, firestoreLimboPlugin, limboScanShape, scanCalledByApplyChanges, wrapperSource };
+module.exports = { FIRESTORE_RN_FILE, SCAN, SEEN, COUNTS, firestoreLimboPlugin, limboScanShape, scanCalledByApplyChanges, wrapperSource };
