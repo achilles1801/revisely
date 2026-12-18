@@ -17,7 +17,8 @@ export const HISTORY_DAYS = 400;
 export async function loadActivityHistory(day: string): Promise<HistoryItem[]> {
   const [y, m, d] = day.split('-').map(Number);
   const from = dateToLocalISODay(new Date(y, m - 1, d - HISTORY_DAYS));
-  const r = await firestoreService.getActivityItemsBetween(from, day);
+  // The Revised items only: the memorization items and reads aren't the streak's (TAB-5).
+  const r = await firestoreService.getActivityItemsBetween(from, day, undefined, false, ['revisions']);
   return historyOf(r.revisions);
 }
 
