@@ -1,13 +1,13 @@
 // The Ramadan theme's string lights (lib/ramadanTheme): a thin wire scalloping along the top of the tab bar, a small
 // bulb at each low point, amber, the accent and copper (warm white in dark) in turn, twinkling out of step on the UI
-// thread. Inside the bar's top edge, above its icons; lit and still with Reduce Motion. No touches.
+// thread. Inside the bar's top edge, above its icons; lit and still with Reduce Motion and on Android (still.ts). No touches.
 
 import React, { useEffect, useState } from 'react';
 import { LayoutChangeEvent, StyleSheet, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import Animated, { cancelAnimation, Easing, SharedValue, useAnimatedStyle, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
 import { useTheme } from '../../context/ThemeContext';
-import { useReduceMotion } from '../../design/motion';
+import { useRamadanStill } from './still';
 import { ramadanV2 } from '../../theme/v2';
 
 /** About one scallop per this many points of width. */
@@ -41,19 +41,19 @@ export function bulbBrightness(clock: number, index: number): number {
 export function StringLights({ inset = 0, testID = 'ramadan-lights' }: { inset?: number; testID?: string } = {}) {
   const { isDark, palette } = useTheme();
   const tokens = ramadanV2(isDark, palette.accent);
-  const reduceMotion = useReduceMotion();
+  const still = useRamadanStill();
   const [width, setWidth] = useState(0);
   const clock = useSharedValue(0);
 
   useEffect(() => {
-    if (reduceMotion) {
+    if (still) {
       cancelAnimation(clock);
       return;
     }
     clock.value = 0;
     clock.value = withRepeat(withTiming(1, { duration: CYCLE, easing: Easing.linear }), -1, false);
     return () => cancelAnimation(clock);
-  }, [reduceMotion, clock]);
+  }, [still, clock]);
 
   const { count, span } = scallops(width);
   // Each scallop's low point is SAG below the ends: a quadratic's control sits twice as low.
@@ -85,7 +85,7 @@ export function StringLights({ inset = 0, testID = 'ramadan-lights' }: { inset?:
               cap={tokens.wire}
               halo={isDark ? 0.35 : 0.2}
               clock={clock}
-              still={reduceMotion}
+              still={still}
             />
           ))}
         </>
