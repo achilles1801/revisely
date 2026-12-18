@@ -71,12 +71,15 @@ appId: com.revisionbuddy.app
     timeout: 20000
 - tapOn:
     id: insights-recitation-see-all
+# Takes are the page's last section: nothing can scroll it to the middle, so centring it is a race Maestro sometimes loses
+# (it scrolls until the timeout, the section in full view all along: #1500's iOS runs, Dec 18 2026). In view, then one
+# scroll more to the page's end, where the screenshot has always been taken.
 - scrollUntilVisible:
     element:
       id: insights-recitation-takes
     direction: DOWN
-    centerElement: true
     timeout: 20000
+- scroll
 - runFlow:
     file: shot.yaml
     env:
