@@ -979,6 +979,12 @@ current basic sounds". October 2026's version was removed for the voices it offe
   Android phone, Dec 18 2026: "it's still rly slow navigating around the app especially when i click and switch through
   the tabs". Each return to Activity built and drew its rows again and wrote a year of items four times, with nothing
   changed.)
+- **TAB-7.** Activity's first visit builds only what it shows. The calendar view's items and days, which came before
+  Activity's sections, are built only for an account without the sections (none signed in), and each page's surahs are found
+  once, each caller getting its own copy. Coverage's shelf works out each page's recency once, for its pages and both of its
+  views (it was three times). (Dec 18 2026, the same report as TAB-5: every first tap of Activity built all of
+  the old view's items and days and showed none, about half a second of the JavaScript thread on CI's Android emulator with
+  305 pages of history; `screens/activity/ActivityScreen.tsx`, `lib/quranData.ts`, `lib/shelf/books.ts`.)
 
 ## Sheets and updates
 
