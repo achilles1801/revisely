@@ -680,6 +680,7 @@ export const GUIDE_INTERNAL: Readonly<Record<string, string>> = {
   'TRANS-9': 'layout: another ayah in the verse sheet shows from its top; nothing for Revo to explain',
   'TAB-1': 'layout: a sideways swipe never presses the row under the finger; nothing for Revo to explain',
   'TAB-6': 'timing: a read that comes back the same draws nothing and writes nothing (speed on Android); nothing for Revo to explain',
+  'TAB-7': 'timing: Activity’s first visit builds only what it shows (speed on Android); nothing for Revo to explain',
   'READ-3': 'layout: the player’s Play and the mic are one colour; nothing to do',
   'TAB-3': 'layout: coming back from a pushed screen moves nothing on the screen beneath, and the tab bar and Revo’s button are there at once; nothing for Revo to explain',
   'TAB-4': 'layout: leaving Settings any way brings the tab bar back; a screen with unsaved changes asks before a swipe takes it away; nothing for Revo to explain',
