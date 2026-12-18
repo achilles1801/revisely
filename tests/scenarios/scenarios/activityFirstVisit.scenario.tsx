@@ -91,4 +91,26 @@ describe('Activity’s first visit', () => {
     expect(getSurahsForPage(1).map((s) => s.number)).toEqual([1]);
     expect(getSurahsForPage(604).map((s) => s.number)).toEqual([112, 113, 114]);
   });
+
+  it('[TAB-7] Coverage’s shelf works out each page’s recency once, for its pages and both of its views', () => {
+    const { shelfOf } = require('../../../src/lib/shelf/books') as typeof import('../../../src/lib/shelf/books');
+    const { lastRevisedRows } = require('../../../src/lib/lastRevised') as typeof import('../../../src/lib/lastRevised');
+    const { shiftDay } = require('../../../src/lib/dayKeys') as typeof import('../../../src/lib/dayKeys');
+    const { getPagesForJuz } = require('../../../src/lib/quranData') as typeof import('../../../src/lib/quranData');
+    const today = '2026-12-01';
+    const memorized = [1, 2, 30].flatMap(getPagesForJuz);
+    // Some pages never revised, the rest a few days to a month ago.
+    const last = (p: number) => (p % 7 === 0 ? null : shiftDay(today, -(p % 30)));
+    const input = { memorized, last, since: () => shiftDay(today, -60), today, cycleDays: 23 };
+    const asked = new Map<number, number>();
+    const shelf = shelfOf({ ...input, last: (p: number) => (asked.set(p, (asked.get(p) ?? 0) + 1), last(p)) });
+    expect(asked.size).toBe(memorized.length);
+    expect(Math.max(...asked.values())).toBe(1);
+    // The same shelf: each book and surah dated by its own pages, as Last revised has them.
+    const juz = new Map(lastRevisedRows('juz', input).map((r) => [r.number, r.oldest]));
+    for (const b of shelf.books) expect(b.oldest).toEqual(juz.get(b.number));
+    const surahs = new Map(lastRevisedRows('surah', input).map((r) => [r.number, r.oldest]));
+    expect(shelf.surahs.size).toBe(surahs.size);
+    for (const [n, part] of shelf.surahs) expect(part.oldest).toEqual(surahs.get(n));
+  });
 });
