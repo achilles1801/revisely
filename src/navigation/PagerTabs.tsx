@@ -212,7 +212,7 @@ function PagerTabs({
   const [mounted, setMounted] = useState<ReadonlySet<string>>(() => new Set([state.routes[index].key]));
   useEffect(() => {
     const want = state.routes
-      .filter((_, i) => Math.abs(i - index) <= 1 && i >= min && i <= max)
+      .filter((_, i) => i === index && i >= min && i <= max)
       .map((r) => r.key);
     want.push(state.routes[index].key);
     if (want.every((k) => mounted.has(k))) return;
