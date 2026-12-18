@@ -82,9 +82,13 @@ const NoRoute = createContext<Route<string> | undefined>(undefined);
  */
 export function useRevoFootprint(): number {
   const route = useContext(NavigationRouteContext ?? NoRoute);
-  const isPresent = useSyncExternalStore(subscribe, () => present, () => present);
-  const inFront = useSyncExternalStore(subscribe, () => present && buttonRoute, () => present && buttonRoute);
+  const name = route?.name;
+  // One answer read from the store, so a screen renders only when its own room changes (TAB-5): the screen in front
+  // changing between one with the button and one without (Home to Read and back) changes nothing for a screen that
+  // has a route. Read apart, every screen that leaves this room rendered whole on each such change, though its room
+  // stayed the same (Android's tab lag, Dec 18 2026: Home and Activity, about 100 ms together on CI's emulator).
   // Outside a screen (a component tested alone): the screen in front, as RevoHost reports it.
-  const shown = route ? isPresent && REVO_BUTTON_ROUTES.has(route.name) : inFront;
+  const shownNow = () => present && (name != null ? REVO_BUTTON_ROUTES.has(name) : buttonRoute);
+  const shown = useSyncExternalStore(subscribe, shownNow, shownNow);
   return shown ? REVO_BUTTON_FOOTPRINT : 0;
 }
