@@ -142,6 +142,9 @@ let shared: { uid: string; day: string; items: HistoryItem[] } | null = null;
 const listeners = new Set<() => void>();
 
 export function shareActivityHistory(uid: string, day: string, items: HistoryItem[]): void {
+  // Read again and the same (Home reads it each time it is shown): nothing to tell. Revo rebuilt its whole context from
+  // every new copy, about 190 ms of the JavaScript thread on each return to Home on CI's Android emulator (TAB-5).
+  if (shared && shared.uid === uid && shared.day === day && sameHistory(shared.items, items)) return;
   shared = { uid, day, items };
   for (const l of listeners) l();
 }
