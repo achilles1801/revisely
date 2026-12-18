@@ -1168,7 +1168,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
     const answered = forThisUid.sessions ?? [];
     const have = new Set(answered.map((x) => x.date));
     // Past the sessions the app reads (SESSIONS_READ), an older one drops out of the answer by itself.
-    const oldest = answered.length >= SESSIONS_READ ? answered.reduce((d, x) => (x.date < d ? x.date : d), answered[0].date) : '';
+    const oldest =
+      answered.length >= SESSIONS_READ ? answered.reduce((d, x) => (x.date < d ? x.date : d), answered[0].date) : '';
     if (copySessions.current.days.some((day) => day >= oldest && !have.has(day))) return;
     hasSelfHealedOnLoad.current = true;
     syncPagesFromLogs(pages, () => viewRef.current?.sessions.map(firestoreSessionToLog) ?? logs).catch((err) =>
