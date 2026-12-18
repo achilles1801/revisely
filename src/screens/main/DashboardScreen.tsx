@@ -284,8 +284,10 @@ export default function DashboardScreen() {
     const uid = user.id;
     const load = () => {
       const read = ++latestRead;
+      const t0 = performance.now();
       loadActivityHistory(to)
         .then((items) => {
+          console.log(`PLOAD history ${(performance.now() - t0).toFixed(0)}ms n=${items.length} at ${performance.now().toFixed(0)}`);
           if (cancelled || read !== latestRead) return;
           setHistory((had) => (had && sameHistory(had, items) ? had : items));
           shareActivityHistory(uid, to, items);

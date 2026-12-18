@@ -82,6 +82,10 @@ void stopTrace.reportLeftover();
 /** How long the splash waits for a restart into the right direction (LANG-1) before showing the app as it is. */
 const RESTART_FALLBACK_MS = 3000;
 
+import { Profiler } from 'react';
+import { onProf, startStallWatch } from './src/lib/probeProf';
+startStallWatch();
+
 function App() {
   // Amiri (classical Naskh) for all Arabic UI text. If loading fails we still
   // render — text falls back to the system Arabic face rather than blocking
@@ -134,6 +138,7 @@ function App() {
   if (!fontsSettled) return null;
 
   return (
+    <Profiler id="root" onRender={onProf}>
     <GestureHandlerRootView style={{ flex: 1 }}>
       {textScaleKnown ? null : <TextScaleProbe />}
       <SafeAreaProvider>
@@ -145,7 +150,10 @@ function App() {
                     inside the context providers — otherwise any sheet content
                     calling useTheme()/useApp() throws when it opens. */}
                 <BottomSheetModalProvider>
+                  <Profiler id="nav" onRender={onProf}>
                   <RootNavigator />
+                  </Profiler>
+                  <Profiler id="controllers" onRender={onProf}>
                   <DesignGate />
                   <AndroidSystemTheme />
                   <RecordingBackupController />
@@ -154,6 +162,7 @@ function App() {
                   <PrayerSync />
                   <AthanOnTap />
                   <RevisionRemindersSync />
+                  </Profiler>
                   {/* Last: over everything when this version is no longer supported. */}
                   <UpdateRequiredGate />
                 </BottomSheetModalProvider>
@@ -163,6 +172,7 @@ function App() {
         </DesignProvider>
       </SafeAreaProvider>
     </GestureHandlerRootView>
+    </Profiler>
   );
 }
 
