@@ -799,6 +799,10 @@ current basic sounds". October 2026's version was removed for the voices it offe
   tabs disappear after leaving settings"). A screen with unsaved changes (Edit schedule, a day of it) refuses a back swipe
   itself and asks, so it never goes from the screen while the app still has it in front: Edit schedule did, and every swipe
   out of Settings after it left Home without its tab bar.
+- **TAB-5.** Showing a tab again renders only what changed on it. Read coming back into view updates its recent pages and
+  never renders the surah list again (Dec 18 2026: Majd, on his Android phone, "it's still rly slow navigating around the
+  app especially when i click and switch through the tabs"; each tap on Read rendered every surah row again, about half a
+  second of the JavaScript thread on CI's Android emulator while the tabs slid; `screens/read/ReadIndexScreen.tsx`).
 - **HOME-1.** Home's top bar is the timer chip while a timer runs (on the left) and Settings (on the right), nothing else
   (Majd, Nov 23 2026: "i say we remove the qibla button/icon completely. that way opening the prayer sheet stays and the
   qibla is next to it on the sheet if users wanna use it and it also makes the home page way cleaner"). The Prayer sheet

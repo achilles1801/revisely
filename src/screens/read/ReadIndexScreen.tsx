@@ -107,9 +107,13 @@ export default function ReadIndexScreen() {
     refreshRecent();
   }, [refreshRecent]);
 
-  const openPage = (pageNumber: number) => {
-    navigation.navigate('QuranReader', { pageNumber, source: 'index' });
-  };
+  // Stable, so the surah rows below (memo) don't render again when only the header changes.
+  const openPage = useCallback(
+    (pageNumber: number) => {
+      navigation.navigate('QuranReader', { pageNumber, source: 'index' });
+    },
+    [navigation],
+  );
 
   const juzGroups = useMemo<JuzGroup[]>(() => {
     const groups = new Map<number, JuzGroup>();
@@ -185,6 +189,11 @@ export default function ReadIndexScreen() {
       )}
     </View>
   );
+  // Each focus reads the recent pages again (their "5 minutes ago"), which renders this screen: only the header changes,
+  // so the juz groups are memo and this is stable. Before, every tap on Read rendered all of the list's surahs again, about
+  // half a second of the JavaScript thread on Android while the tabs slid (BEHAVIOUR.md TAB-5, Dec 18 2026).
+  const renderJuz = useCallback(({ item }: { item: JuzGroup }) => <JuzGroupV2 group={item} onOpen={openPage} />, [openPage]);
+
   return (
     <TopSafeAreaView style={[styles.container, { backgroundColor: v2Palette.bg }]}>
       <FlatList
@@ -197,19 +206,24 @@ export default function ReadIndexScreen() {
         keyExtractor={(item) => `juz-group-${item.juz}`}
         ListHeaderComponent={headerV2}
         contentInsetAdjustmentBehavior="never" contentContainerStyle={{ paddingBottom: tabFootprint + layoutV2.rowPad }}
-        renderItem={({ item }) => (
-          <View testID={`read-juz-${item.juz}`}>
-            <SectionTitleV2 title={t('read.index.juzSection', { n: item.juz })} />
-            {item.surahs.map((s) => (
-              <SurahRowV2 key={s.key} row={s} onPress={() => openPage(s.startPage)} />
-            ))}
-          </View>
-        )}
+        renderItem={renderJuz}
         testID="read-index-v2"
       />
     </TopSafeAreaView>
   );
 }
+
+/** A juz's header and its surahs. Memo: it renders again only when the theme or the language does (READ-1's rows). */
+const JuzGroupV2 = React.memo(function JuzGroupV2({ group, onOpen }: { group: JuzGroup; onOpen: (page: number) => void }) {
+  return (
+    <View testID={`read-juz-${group.juz}`}>
+      <SectionTitleV2 title={t('read.index.juzSection', { n: group.juz })} />
+      {group.surahs.map((s) => (
+        <SurahRowV2 key={s.key} row={s} onOpen={onOpen} />
+      ))}
+    </View>
+  );
+});
 
 function getFirstSurahOnPage(pageNumber: number): SurahOnPage | undefined {
   return getSurahsForPage(pageNumber)[0];
@@ -291,7 +305,7 @@ function RecentRowV2({ entry, onPress }: { entry: ReadingHistoryEntry; onPress: 
   );
 }
 
-function SurahRowV2({ row, onPress }: { row: SurahRow; onPress: () => void }) {
+function SurahRowV2({ row, onOpen }: { row: SurahRow; onOpen: (page: number) => void }) {
   const { palette } = useTheme();
   const nameLines = useNameLines();
   const place = placeWord(row.revelationPlace);
@@ -301,7 +315,7 @@ function SurahRowV2({ row, onPress }: { row: SurahRow; onPress: () => void }) {
       : t('read.index.surahMetaNoVerses', { place, page: row.startPage });
   return (
     <Tap
-      onPress={onPress}
+      onPress={() => onOpen(row.startPage)}
       accessibilityRole="button"
       accessibilityLabel={`${formatNumber(row.number)}. ${row.nameDisplay}, ${spokenText(meta)}`}
       style={[v2.row, { borderBottomColor: palette.separator }]}
