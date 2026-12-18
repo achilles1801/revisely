@@ -1,12 +1,15 @@
-// A read that came back the same keeps the copy the screen has (TAB-5): lib/sameData, and today's memorizing copy on Home.
+// A read that came back the same costs nothing (BEHAVIOUR.md TAB-6). Home and Activity read their data again each time
+// they come into view (ACT-15, ACT-27); until Dec 18 2026 every answer was a new object, so each return drew the screen
+// again and wrote the saved copy again with nothing changed, on the JS thread a tab tap waits behind (Majd's Android
+// phone: "it's still rly slow navigating around the app especially when i click and switch through the tabs").
 import React from 'react';
 import { act, render } from '@testing-library/react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { keepSame, sameData } from '../sameData';
-import { keepMemorizedToday, useMemorizedKept } from '../memorizing/todayKept';
+import { keepSame, sameData } from '../../../src/lib/sameData';
+import { keepMemorizedToday, useMemorizedKept } from '../../../src/lib/memorizing/todayKept';
 
 describe('sameData', () => {
-  it('[TAB-5] two answers with the same data are the same, though they are new objects; any change is not', () => {
+  it('[TAB-6] two answers with the same data are the same, though they are new objects; any change is not', () => {
     const answer = () => ({ from: '2026-01-01', list: [{ id: 'a', day: '2026-01-02', pages: [1, 2], minutes: null }], sessions: null });
     expect(sameData(answer(), answer())).toBe(true);
     expect(sameData([], [])).toBe(true);
@@ -19,7 +22,7 @@ describe('sameData', () => {
     expect(sameData([1, 2], [2, 1])).toBe(false);
   });
 
-  it('[TAB-5] keepSame keeps the object the screen has for the same data, and takes a changed one', () => {
+  it('[TAB-6] keepSame keeps the object the screen has for the same data, and takes a changed one', () => {
     const had = [{ id: 'r1', pages: [5] }];
     expect(keepSame(had, [{ id: 'r1', pages: [5] }])).toBe(had);
     const next = [{ id: 'r1', pages: [5, 6] }];
@@ -29,7 +32,7 @@ describe('sameData', () => {
 });
 
 describe('today’s memorizing on Home', () => {
-  it('[TAB-5] the same answer on each return to Home draws nothing and writes nothing; a change does both', async () => {
+  it('[TAB-6] the same answer on each return to Home draws nothing and writes nothing; a change does both', async () => {
     const setItem = jest.spyOn(AsyncStorage, 'setItem');
     setItem.mockClear();
     let renders = 0;

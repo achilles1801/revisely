@@ -100,7 +100,7 @@ export function keepActivity<P extends Part>({ uid, copy }: ActivityAsk, part: P
   if (copy !== (forgotten.get(uid) ?? 0)) return;
   const parts = kept && kept.uid === uid ? kept.parts : {};
   // The answer that is kept already (Activity reads everything again each time it comes into view, ACT-27) stays as it
-  // is: the same object for what draws from it, and no write of a year of items to the phone's storage (TAB-5).
+  // is: the same object for what draws from it, and no write of a year of items to the phone's storage (TAB-6).
   const text = JSON.stringify(value);
   if (kept?.uid === uid && parts[part] !== undefined && written.get(key(uid, part)) === text) return;
   written.set(key(uid, part), text);

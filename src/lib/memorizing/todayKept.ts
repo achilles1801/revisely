@@ -61,7 +61,7 @@ export function useMemorizedKept(uid: string | null | undefined, day: string): K
 export function keepMemorizedToday(uid: string, day: string, { items, sessions }: KeptToday, stay = stayOf(uid)): void {
   if (!sameStay(uid, stay)) return;
   // Home reads today again each time it comes into view: the same answer changes nothing, draws nothing and is not
-  // written again (TAB-5).
+  // written again (TAB-6).
   if (kept && kept.uid === uid && kept.day === day && sameData(kept.items, items) && sameData(kept.sessions, sessions)) return;
   kept = { uid, day, items, sessions };
   emit();

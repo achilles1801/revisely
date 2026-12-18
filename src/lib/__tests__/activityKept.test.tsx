@@ -149,7 +149,7 @@ describe('[ACT-36] forgetting an account’s copy', () => {
 });
 
 // Activity reads everything again each time it comes into view (ACT-27): the same answer is the copy already kept.
-it('[TAB-5] the same answer again is the copy already kept: the same object, and nothing written to the phone', async () => {
+it('[TAB-6] the same answer again is the copy already kept: the same object, and nothing written to the phone', async () => {
   await act(async () => {});
   const multiSet = jest.spyOn(AsyncStorage, 'multiSet');
   multiSet.mockClear();
@@ -182,7 +182,7 @@ it('[TAB-5] the same answer again is the copy already kept: the same object, and
   multiSet.mockRestore();
 });
 
-it('[TAB-5] after its copy is forgotten, the same answer is kept and written again', async () => {
+it('[TAB-6] after its copy is forgotten, the same answer is kept and written again', async () => {
   await act(async () => {});
   const multiSet = jest.spyOn(AsyncStorage, 'multiSet');
   multiSet.mockClear();

@@ -277,7 +277,7 @@ export function ActivityBlocksViews({ today, noteDays, noteOf, onAddNote, onOpen
         if (owner !== getAuth().currentUser?.uid) return;
         answered(asked);
         const copy = { from: rangeFrom, to: rangeTo, data: got };
-        // The same answer keeps the copy on screen: nothing is drawn or built again (TAB-5).
+        // The same answer keeps the copy on screen: nothing is drawn or built again (TAB-6).
         setLoaded((had) => keepSame(had, copy));
         setFailed(false);
         if (ask) keepItems(ask, copy);

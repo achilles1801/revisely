@@ -950,6 +950,14 @@ current basic sounds". October 2026's version was removed for the voices it offe
   text size: it wraps, and is never cut, shrunk or held to a size. The Arabic is in the app's Arabic font with the room an ayah has
   (WORD-3), but it is no ayah: it has none of the mushaf's signs, and a tap does nothing. VoiceOver reads it and its reference as
   one, in its own language.
+- **TAB-6.** A read that comes back the same costs nothing. Home and Activity read their data again each time they come
+  into view (ACT-15, ACT-27), and when an answer holds what the screen already has, the screen keeps its copy: nothing is
+  drawn or built again (Activity's items, its year of memorizing, the timed readings, the daily log, the recordings;
+  Home's memorizing today and Al-Kahf's readings), and nothing is written to the phone's storage (Activity's kept copy,
+  ACT-36, and today's memorizing). An answer that differs in anything shows at once and is kept, as before. (Majd's
+  Android phone, Dec 18 2026: "it's still rly slow navigating around the app especially when i click and switch through
+  the tabs". Each return to Activity built and drew its rows again and wrote a year of items four times, with nothing
+  changed.)
 
 ## Sheets and updates
 

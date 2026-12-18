@@ -1,4 +1,4 @@
-// A read that came back the same keeps the copy the screen already has (BEHAVIOUR.md TAB-5).
+// A read that came back the same keeps the copy the screen already has (BEHAVIOUR.md TAB-6).
 //
 // Home and Activity read their data again each time they come into view (ACT-15, ACT-27). Each answer was a new
 // object, so every return rendered the whole screen again, built its rows again and wrote the saved copy again, though
