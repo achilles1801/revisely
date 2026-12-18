@@ -662,6 +662,7 @@ export const GUIDE_INTERNAL: Readonly<Record<string, string>> = {
   'LANG-3': 'layout: in Arabic a screen’s words start at the right, and words that aren’t the app’s own by their first letter; nothing for Revo to explain',
   'LANG-4': 'layout: in Arabic a comma, not a dot, stands beside a number; nothing for Revo to explain',
   'LANG-5': 'layout: Arabic words that aren’t the app’s own (a note, an answer) start at the right in the English app too; nothing for Revo to explain',
+  'LANG-7': 'timing: numbers, dates and times are written by formatters made once (speed on Android), their text unchanged; nothing for Revo to explain',
   'SHEET-1': 'layout: one sheet at a time, so the screen under them always takes taps again; nothing for Revo to explain',
   'SCHED-9': 'layout: Edit schedule’s days and the sections’ rows rest where they are laid out, whatever becomes of an animation; nothing for Revo to explain',
   'SHEET-3': 'layout: the prayer sheet and Jump to fit every phone and text size; nothing for Revo to explain',
