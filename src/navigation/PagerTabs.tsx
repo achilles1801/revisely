@@ -268,6 +268,19 @@ function PagerTabs({
   // nothing else (no scroll to the top, which is for a tab already shown).
   settleTabPress.current = (e) => {
     const { routes, index: now } = latest.current;
+    const to = routes.findIndex((r) => r.key === e.target);
+    if (to >= 0 && to !== now) {
+      // Probe: a press on another tab slides first and changes the tab once still, as a swipe does.
+      e.preventDefault();
+      target.value = to;
+      moving.value = 1;
+      position.value = withSpring(to, SPRING, (finished) => {
+        if (!finished) return;
+        moving.value = 0;
+        runOnJS(go)(to);
+      });
+      return;
+    }
     if (e.target !== routes[now]?.key || target.value === now) return;
     e.preventDefault();
     target.value = now;
