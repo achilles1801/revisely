@@ -80,6 +80,7 @@ import { useRecitation } from '../../lib/reciteInsights/useRecitation';
 import { useActivityReload } from './useActivityReload';
 import { getAuth } from 'firebase/auth';
 import { askActivity, itemsToDraw, keepItems, keptItemsFrom, useActivityKept, type ItemsCopy } from '../../lib/activityKept';
+import { keepSame } from '../../lib/sameData';
 import { listRecordings, onRecordingsChanged } from '../../lib/recordings';
 import { sortTakeAudio } from '../../lib/reciteMemory/apart';
 import { coverageSince } from '../../lib/recency';
@@ -276,7 +277,8 @@ export function ActivityBlocksViews({ today, noteDays, noteOf, onAddNote, onOpen
         if (owner !== getAuth().currentUser?.uid) return;
         answered(asked);
         const copy = { from: rangeFrom, to: rangeTo, data: got };
-        setLoaded(copy);
+        // The same answer keeps the copy on screen: nothing is drawn or built again (TAB-5).
+        setLoaded((had) => keepSame(had, copy));
         setFailed(false);
         if (ask) keepItems(ask, copy);
       })
@@ -458,7 +460,7 @@ export function ActivityBlocksViews({ today, noteDays, noteOf, onAddNote, onOpen
   const loadYear = useCallback(async () => {
     if (!insightsOn) return;
     await loadMemorizingYear(today)
-      .then(setYearOfMemorizing)
+      .then((year) => setYearOfMemorizing((had) => keepSame(had, year)))
       .catch((err) => logger.warn('Could not load the year of memorization for Insights', err));
   }, [insightsOn, today]);
   useActivityReload(loadYear, undefined, true);

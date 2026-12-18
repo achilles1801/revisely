@@ -4,6 +4,7 @@
 import { useCallback, useState } from 'react';
 import { useActivityReload } from '../components/activity/useActivityReload';
 import { shiftDay } from '../lib/dayKeys';
+import { keepSame } from '../lib/sameData';
 import { logger } from '../lib/logger';
 import type { MemorizingSession } from '../lib/memorizing/session';
 import { memorizingEnabled } from '../lib/release/memorizing';
@@ -19,7 +20,7 @@ export function useMemorizingSessions(uid: string | null | undefined, today: str
     if (!memorizingEnabled() || !uid) return;
     await firestoreService
       .getMemorizingSessionsBetween(shiftDay(today, -SESSION_DAYS), today, uid)
-      .then(setServed)
+      .then((sessions) => setServed((had) => keepSame(had, sessions)))
       .catch((err) => logger.warn('Could not read the memorizing sessions', err));
   }, [uid, today]);
   useActivityReload(load, undefined, true);

@@ -41,6 +41,8 @@ function inOrder<T>(write: () => Promise<T>): Promise<T> {
 }
 const listeners = new Set<() => void>();
 const emit = () => listeners.forEach((l) => l());
+/** Each part as it was last written to (or read from) the phone, by its storage key: the same again is not written. */
+const written = new Map<string, string>();
 
 // Read as the app starts, for the account last on this phone: the tab mounts right after Home's first frame.
 AsyncStorage.getItem(LAST)
@@ -53,6 +55,7 @@ AsyncStorage.getItem(LAST)
       if (!raw) return;
       try {
         (parts as Record<string, unknown>)[PARTS[i]] = JSON.parse(raw);
+        if (!written.has(key(uid, PARTS[i]))) written.set(key(uid, PARTS[i]), raw);
       } catch {
         // A broken part is left out; the next read writes it again.
       }
@@ -96,13 +99,21 @@ export const askActivity = (uid: string): ActivityAsk => ({ uid, copy: forgotten
 export function keepActivity<P extends Part>({ uid, copy }: ActivityAsk, part: P, value: NonNullable<ActivityKept[P]>): void {
   if (copy !== (forgotten.get(uid) ?? 0)) return;
   const parts = kept && kept.uid === uid ? kept.parts : {};
+  // The answer that is kept already (Activity reads everything again each time it comes into view, ACT-27) stays as it
+  // is: the same object for what draws from it, and no write of a year of items to the phone's storage (TAB-5).
+  const text = JSON.stringify(value);
+  if (kept?.uid === uid && parts[part] !== undefined && written.get(key(uid, part)) === text) return;
+  written.set(key(uid, part), text);
   kept = { uid, parts: { ...parts, [part]: value } };
   inOrder(() =>
     AsyncStorage.multiSet([
       [LAST, uid],
-      [key(uid, part), JSON.stringify(value)],
+      [key(uid, part), text],
     ]),
-  ).catch(() => undefined);
+  ).catch(() => {
+    // Not written: the same answer is tried again next time.
+    if (written.get(key(uid, part)) === text) written.delete(key(uid, part));
+  });
 }
 
 /**
@@ -111,6 +122,7 @@ export function keepActivity<P extends Part>({ uid, copy }: ActivityAsk, part: P
  */
 export async function forgetActivity(uid: string): Promise<void> {
   forgotten.set(uid, (forgotten.get(uid) ?? 0) + 1);
+  for (const p of PARTS) written.delete(key(uid, p));
   if (kept?.uid === uid) {
     kept = null;
     emit();
@@ -177,5 +189,6 @@ export function resetActivityKeptForTests(next: { uid: string; parts: ActivityKe
   kept = next;
   loaded = true;
   forgotten.clear();
+  written.clear();
   listeners.clear();
 }

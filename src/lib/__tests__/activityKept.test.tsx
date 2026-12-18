@@ -147,3 +147,51 @@ describe('[ACT-36] forgetting an account’s copy', () => {
     expect(activityKept('u1')).toBeNull();
   });
 });
+
+// Activity reads everything again each time it comes into view (ACT-27): the same answer is the copy already kept.
+it('[TAB-5] the same answer again is the copy already kept: the same object, and nothing written to the phone', async () => {
+  await act(async () => {});
+  const multiSet = jest.spyOn(AsyncStorage, 'multiSet');
+  multiSet.mockClear();
+  const fresh = () => ({ from: '2026-07-01', to: '2026-11-24', data: JSON.parse(JSON.stringify(data)) as ActivityItemsData });
+  keepItems(askActivity('u1'), fresh());
+  keepActivity(askActivity('u1'), 'readings', []);
+  await act(async () => {});
+  const had = activityKept('u1');
+  const writes = multiSet.mock.calls.length;
+  expect(writes).toBe(2);
+  // Activity shown three more times, nothing new on the server.
+  for (let i = 0; i < 3; i++) {
+    keepItems(askActivity('u1'), fresh());
+    keepActivity(askActivity('u1'), 'readings', []);
+  }
+  await act(async () => {});
+  expect(multiSet.mock.calls.length).toBe(writes);
+  expect(activityKept('u1')?.items).toBe(had?.items);
+  expect(activityKept('u1')?.readings).toBe(had?.readings);
+  // A change is kept and written, and so is the same answer for another account.
+  const changed = fresh();
+  changed.data.revisions[1].pages = [2, 3, 4];
+  keepItems(askActivity('u1'), changed);
+  await act(async () => {});
+  expect(multiSet.mock.calls.length).toBe(writes + 1);
+  expect(activityKept('u1')?.items?.data.revisions[1].pages).toEqual([2, 3, 4]);
+  keepItems(askActivity('u2'), fresh());
+  await act(async () => {});
+  expect(multiSet.mock.calls.length).toBe(writes + 2);
+  multiSet.mockRestore();
+});
+
+it('[TAB-5] after its copy is forgotten, the same answer is kept and written again', async () => {
+  await act(async () => {});
+  const multiSet = jest.spyOn(AsyncStorage, 'multiSet');
+  multiSet.mockClear();
+  keepActivity(askActivity('u1'), 'journal', []);
+  await forgetActivity('u1');
+  expect(activityKept('u1')).toBeNull();
+  keepActivity(askActivity('u1'), 'journal', []);
+  await act(async () => {});
+  expect(multiSet.mock.calls.length).toBe(2);
+  expect(activityKept('u1')?.journal).toEqual([]);
+  multiSet.mockRestore();
+});

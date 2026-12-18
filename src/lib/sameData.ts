@@ -1,0 +1,21 @@
+// A read that came back the same keeps the copy the screen already has (BEHAVIOUR.md TAB-5).
+//
+// Home and Activity read their data again each time they come into view (ACT-15, ACT-27). Each answer was a new
+// object, so every return rendered the whole screen again, built its rows again and wrote the saved copy again, though
+// nothing had changed. On Android that work is what a tab tap waits behind (Dec 18 2026).
+
+/** Two answers hold the same data: plain values as read from the server or the phone (no functions, no cycles). */
+export function sameData(a: unknown, b: unknown): boolean {
+  if (a === b) return true;
+  if (a == null || b == null) return false;
+  try {
+    return JSON.stringify(a) === JSON.stringify(b);
+  } catch {
+    return false;
+  }
+}
+
+/** `next`, or `prev` itself when it holds the same data: for `setState((had) => keepSame(had, answer))`. */
+export function keepSame<T>(prev: T, next: T): T {
+  return sameData(prev, next) ? prev : next;
+}
