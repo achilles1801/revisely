@@ -685,7 +685,10 @@ current basic sounds". October 2026's version was removed for the voices it offe
   a cold start, and however close together (a page marked memorized and unmarked at once). A page this app has just
   written stays in the account as it was written until an answer from the server has it: Firestore's first answer comes
   without a page whose write it acknowledged before it (603 pages, then 604), and what was done to the page in between was
-  lost (Nov 29 2026, seen in CI; it took a change being sent in the first second or two after a cold start).
+  lost (Nov 29 2026, seen in CI; it took a change being sent in the first second or two after a cold start). The launch's
+  re-derive of the pages from the sessions works from the sessions as they are when it works the pages out: a session that
+  arrives while it reads the pages logged by hand is in it (Dec 18 2026: one that arrived then was left out, and its pages
+  went back to the day they were revised before, on the phone and on the server).
 - **SYNC-9.** A revision session finished shows in Activity at once, as on Home: the day's ring and the week, the sections,
   and the day's own page (its Revised block), offline too, and whatever waits ahead of it in the outbox (a take's record
   that can't get through, however long the take). Activity reads the items the server writes beside each session, so it

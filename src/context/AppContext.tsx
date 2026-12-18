@@ -1080,7 +1080,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
   // Called after every log mutation AND at the end of loadData so stale page
   // state from older app versions (or pre-recompute deletes) self-heals.
   const syncPagesFromLogs = useCallback(
-    async (currentPages: UserPage[], freshLogs: RevisionLog[]) => {
+    // `freshLogs`: the sessions to re-derive from. Given as a function, they are read when the pages are worked out,
+    // after the read below: a session that arrives meanwhile is in them (SYNC-8).
+    async (currentPages: UserPage[], freshLogs: RevisionLog[] | (() => RevisionLog[])) => {
       if (currentPages.length === 0) return;
       // Pages logged by hand (Activity's + → Revised elsewhere) are revisions too (ACT-16):
       // read from the server, with those still waiting here (and without those deleted here). Left out,
@@ -1113,7 +1115,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
       const read = baseRef.current?.uid === forUid ? baseRef.current?.sessions : undefined;
       const completeSince =
         read && read.length >= SESSIONS_READ ? read.reduce((d, s) => (s.date < d ? s.date : d), read[0].date) : null;
-      const next = recomputePagesFromLogs(base, freshLogs, hand, completeSince);
+      // The sessions as they are now, not as they were before the read above: a launch's first answer can come without
+      // the latest session and the next with it, and the pages it revised were set back to the days before (Dec 18 2026,
+      // the catch-up scenario, 5 runs in 80).
+      const logsNow = typeof freshLogs === 'function' ? freshLogs() : freshLogs;
+      const next = recomputePagesFromLogs(base, logsNow, hand, completeSince);
       const changed = next
         .filter((p) => {
           const old = base.find((c) => c.pageNumber === p.pageNumber);
@@ -1152,7 +1158,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
     if (!forThisUid.pagesFresh || !forThisUid.sessionsFresh) return;
     if (pages.length === 0 || logs.length === 0) return;
     hasSelfHealedOnLoad.current = true;
-    syncPagesFromLogs(pages, logs).catch((err) => logger.warn('Self-heal failed', err));
+    syncPagesFromLogs(pages, () => viewRef.current?.sessions.map(firestoreSessionToLog) ?? logs).catch((err) =>
+      logger.warn('Self-heal failed', err),
+    );
   }, [forThisUid, pages, logs, syncPagesFromLogs]);
 
   // ============================================================================
@@ -1165,7 +1173,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     const forUid = uidRef.current;
     const b = baseRef.current;
     if (!forUid || !b || b.uid !== forUid || !b.pagesFresh || !b.sessionsFresh) return;
-    await syncPagesFromLogs(pagesRef.current, viewRef.current?.sessions.map(firestoreSessionToLog) ?? []);
+    await syncPagesFromLogs(pagesRef.current, () => viewRef.current?.sessions.map(firestoreSessionToLog) ?? []);
   }, [syncPagesFromLogs]);
 
   const loadData = useCallback(async () => {
@@ -1183,7 +1191,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     // that drifted from the canonical log history), only on the server's
     // data (never the copy on the phone), with the changes waiting on top.
     if (!b || b.uid !== forUid || !b.pagesFresh || !b.sessionsFresh) return;
-    await syncPagesFromLogs(pagesRef.current, viewRef.current?.sessions.map(firestoreSessionToLog) ?? []);
+    await syncPagesFromLogs(pagesRef.current, () => viewRef.current?.sessions.map(firestoreSessionToLog) ?? []);
   }, [syncPagesFromLogs]);
 
   // ============================================================================
