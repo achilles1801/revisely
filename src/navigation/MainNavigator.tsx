@@ -401,10 +401,10 @@ export function MainNavigator() {
         onClose={() => setPreviewOpen(false)}
       />
       {/* Revo (previewTester accounts): its button over the main screens, and its sheet. */}
-      <RevoHost />
+      <Profiler id="o:revo" onRender={onProf}><RevoHost /></Profiler>
       {/* Settings → Report a problem: its form, and the bar that captures a screen for it. */}
-      <ReportProblemHost />
-      <TimerAwayNote />
+      <Profiler id="o:report" onRender={onProf}><ReportProblemHost /></Profiler>
+      <Profiler id="o:away" onRender={onProf}><TimerAwayNote /></Profiler>
       {/* Your surahs' moments (SEAL-6, Revisely Dev): a surah done, a juz sealed, the Qur'an; nothing with the switch off. */}
       {surahSetsEnabled() ? <SurahSetsMoments /> : null}
       </Profiler>

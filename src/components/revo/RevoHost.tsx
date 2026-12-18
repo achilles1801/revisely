@@ -1,5 +1,6 @@
 import { devAreaOn } from '../../lib/release/devFeatures';
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { Profiler, useCallback, useEffect, useRef, useState } from 'react';
+import { onProf } from '../../lib/probeProf';
 import { Animated, Keyboard, Modal, Platform, StyleSheet, View } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useApp } from '../../context/AppContext';
@@ -105,7 +106,11 @@ export function RevoHost() {
   // and only the button goes at once.
   const [sheetOpen, setSheetOpen] = useState(false);
   if (!user || (!available && !sheetOpen)) return null;
-  return <RevoHostInner available={available} onOpenChange={setSheetOpen} />;
+  return (
+    <Profiler id="revo" onRender={onProf}>
+      <RevoHostInner available={available} onOpenChange={setSheetOpen} />
+    </Profiler>
+  );
 }
 
 function RevoHostInner({ available, onOpenChange }: { available: boolean; onOpenChange: (open: boolean) => void }) {
@@ -449,7 +454,9 @@ function RevoHostInner({ available, onOpenChange }: { available: boolean; onOpen
     <>
       {buttonShown && buttonSide ? (
         <Animated.View pointerEvents={fading ? 'none' : 'box-none'} style={[StyleSheet.absoluteFill, fading ? { opacity: fading } : null]}>
+          <Profiler id="revo:button" onRender={onProf}>
           <RevoButton bottom={bottom} dot={reviewWaiting} onPress={() => show()} side={buttonSide} onSide={setButtonSide} />
+          </Profiler>
         </Animated.View>
       ) : null}
       <Modal
@@ -473,6 +480,7 @@ function RevoHostInner({ available, onOpenChange }: { available: boolean; onOpen
           />
         </View>
       </Modal>
+      <Profiler id="revo:sheet" onRender={onProf}>
       <RevoSheetFrame visible={open} onClose={close} full={full} onFullChange={setFull}>
         <RevoBoundary resetKey={open}>
           {view.name === 'optin' ? (
@@ -542,6 +550,7 @@ function RevoHostInner({ available, onOpenChange }: { available: boolean; onOpen
           )}
         </RevoBoundary>
       </RevoSheetFrame>
+      </Profiler>
     </>
   );
 }

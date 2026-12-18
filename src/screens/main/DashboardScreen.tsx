@@ -1,4 +1,6 @@
 import React, { useMemo, useEffect, useState, useCallback, useRef } from 'react';
+import { Profiler } from 'react';
+import { onProf } from '../../lib/probeProf';
 import {
   View,
   StyleSheet,
@@ -711,6 +713,7 @@ export default function DashboardScreen() {
       {ramadan ? <RamadanHome fall={homeV3 ? screenHeight - tabBar : undefined} /> : null}
       {/* The theme's one card, the first time it shows on this phone (THEME-7). */}
       {ramadan ? <RamadanIntro /> : null}
+      <Profiler id="home:top" onRender={onProf}>
       <TopBar
         left={<RunningTimerChip onOpenQuran={() => navigation.getParent()?.navigate('Read')} />}
         center={ramadan ? <WithCrescent>{salam}</WithCrescent> : salam}
@@ -724,6 +727,8 @@ export default function DashboardScreen() {
         // Three icons on the right: both sides widen so the salam stays centred.
         sideWidth={TOP_BAR_SIDE}
       />
+      </Profiler>
+      <Profiler id="home:scroll" onRender={onProf}>
       <ScrollView
         ref={scrollRef}
         style={styles.scrollView}
@@ -865,7 +870,9 @@ export default function DashboardScreen() {
           </>
         ) : null}
       </ScrollView>
+      </Profiler>
       {editModal}
+      <Profiler id="home:sheets" onRender={onProf}>
       <UpdateReadySheet />
       <StoreUpdateSheet />
       <JumpSheet
@@ -905,6 +912,7 @@ export default function DashboardScreen() {
       ) : (
         <QiblaSheet visible={qiblaOpen} onClose={() => setQiblaOpen(false)} />
       )}
+      </Profiler>
     </TopSafeAreaView>
   );
 }
