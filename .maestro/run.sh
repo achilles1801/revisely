@@ -251,6 +251,7 @@ run_flow() {
         adb -s "$DEVICE" shell settings put global $k 1 >/dev/null 2>&1
       done
       echo "PERF animations: $(adb -s "$DEVICE" shell settings get global animator_duration_scale | tr -d '\r')"
+      adb -s "$DEVICE" logcat -G 16M >/dev/null 2>&1; adb -s "$DEVICE" logcat -c >/dev/null 2>&1
       (
         while :; do
           pid=$(adb -s "$DEVICE" shell pidof com.revisionbuddy.app 2>/dev/null | tr -d '\r')
@@ -277,6 +278,7 @@ run_flow() {
         adb -s "$DEVICE" shell settings put global $k 0 >/dev/null 2>&1
       done
       sed 's/^/PERF /' "$out/perf.txt"
+      adb -s "$DEVICE" logcat -d -v epoch -s ReactNativeJS:V 2>/dev/null | grep -E "PROF|PSTALL|PTAP|PLOAD|PIDX" | sed 's/^/PL /' | head -6000
       find "$out/debug" -name 'maestro.log' -exec grep -h 'onCommandStart' {} + | sed 's/^/CMD /' | cut -c1-160 | head -400
     fi
     return $status

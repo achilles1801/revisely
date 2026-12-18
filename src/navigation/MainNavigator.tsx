@@ -1,4 +1,5 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { Profiler, useCallback, useEffect, useState } from 'react';
+import { onProf } from '../lib/probeProf';
 import { Animated, StyleSheet, View } from 'react-native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { getFocusedRouteNameFromRoute, NavigatorScreenParams } from '@react-navigation/native';
@@ -394,6 +395,7 @@ export function MainNavigator() {
           ) : null}
         </Tab.Navigator>
       </View>
+      <Profiler id="overlays" onRender={onProf}>
       <SmartTrackingPreviewScreen
         visible={previewOpen}
         onClose={() => setPreviewOpen(false)}
@@ -405,6 +407,7 @@ export function MainNavigator() {
       <TimerAwayNote />
       {/* Your surahs' moments (SEAL-6, Revisely Dev): a surah done, a juz sealed, the Qur'an; nothing with the switch off. */}
       {surahSetsEnabled() ? <SurahSetsMoments /> : null}
+      </Profiler>
     </ReadingTimerProvider>
   );
 }
