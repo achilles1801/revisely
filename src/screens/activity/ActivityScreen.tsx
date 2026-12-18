@@ -87,17 +87,13 @@ export default function ActivityScreen() {
   const showTop = useCallback(() => scrollRef.current?.scrollTo({ y: 0, animated: !reduceMotion }), [reduceMotion]);
   const recordingDays = useMemo(() => recordings.map((rec) => rec.day), [recordings]);
 
-  // The calendar and the last few items of Activity before its sections (an account with no blocks, which is none signed in
-  // now). Built only for that: every account's first visit built all of its items and days, about half a second of the
-  // JavaScript thread on CI's Android emulator with 305 pages of history, and showed none of them (TAB-7).
-  const blocks = activityBlocksEnabled(user);
   const days = useMemo(
-    () => (blocks ? [] : buildActivityDays({ logs, readings, journal, recordingDays }, user)),
-    [blocks, logs, readings, journal, recordingDays, user],
+    () => buildActivityDays({ logs, readings, journal, recordingDays }, user),
+    [logs, readings, journal, recordingDays, user],
   );
   const items = useMemo(
-    () => (blocks ? [] : buildActivityItems({ logs, readings, journal, recordings }, user)),
-    [blocks, logs, readings, journal, recordings, user],
+    () => buildActivityItems({ logs, readings, journal, recordings }, user),
+    [logs, readings, journal, recordings, user],
   );
   // The calendar steps back no further than the account's first day.
   const firstDay = useMemo(() => journalFirstDay(user, days), [user, days]);
@@ -113,6 +109,7 @@ export default function ActivityScreen() {
   // Each day's note, for its entry under the calendar (ACT-34).
   const noteTexts = useMemo(() => new Map((journal ?? []).map((d) => [d.date, firstNoteText(d)])), [journal]);
   const noteOf = useCallback((day: string) => noteTexts.get(day) ?? null, [noteTexts]);
+  const blocks = activityBlocksEnabled(user);
   const [view, setView] = useState<ViewKind>('calendar');
   // Revo opened from here starts on the tab on show (REVO-38).
   useEffect(() => {

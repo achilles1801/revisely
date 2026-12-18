@@ -169,18 +169,10 @@ const rowOrder = (sort: LastRevisedSort) => (a: LastRevisedRow, b: LastRevisedRo
 export function lastRevisedRows(
   view: LastRevisedView,
   input: LastRevisedInput,
-  {
-    sort = 'waiting',
-    filter = 'all',
-    recency = new Map<number, PageRecency>(),
-  }: {
-    sort?: LastRevisedSort;
-    filter?: LastRevisedFilter;
-    /** Each page's recency as it is worked out, shared by callers that ask for several views of the same input (TAB-7). */
-    recency?: Map<number, PageRecency>;
-  } = {},
+  { sort = 'waiting', filter = 'all' }: { sort?: LastRevisedSort; filter?: LastRevisedFilter } = {},
 ): LastRevisedRow[] {
   const memorized = new Set(input.memorized);
+  const recency = new Map<number, PageRecency>();
   const of = (p: number) => {
     let r = recency.get(p);
     if (!r) recency.set(p, (r = pageRecency(p, input)));
