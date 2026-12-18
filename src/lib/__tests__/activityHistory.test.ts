@@ -1,5 +1,4 @@
-import { act, renderHook } from '@testing-library/react-native';
-import { sameHistory, shareActivityHistory, useSharedActivityHistory } from '../activityHistory';
+import { sameHistory } from '../activityHistory';
 import type { HistoryItem } from '../streakFromItems';
 
 const item = (over: Partial<HistoryItem> = {}): HistoryItem => ({
@@ -28,28 +27,5 @@ describe('sameHistory', () => {
     expect(sameHistory(a, [item({ countsFor: '2026-11-04' }), a[1]])).toBe(false);
     expect(sameHistory(a, [item({ occurredAt: null }), a[1]])).toBe(false);
     expect(sameHistory(a, [a[1], a[0]])).toBe(false);
-  });
-});
-
-// What Home read is shared with Revo and the session (useSharedActivityHistory). Home reads it again on every return.
-describe('shareActivityHistory', () => {
-  it('[TAB-5] the same items shared again render nothing; a change does', () => {
-    let renders = 0;
-    const { result } = renderHook(() => (renders++, useSharedActivityHistory('u1', '2026-11-03')));
-    act(() => shareActivityHistory('u1', '2026-11-03', [item()]));
-    const first = result.current;
-    expect(first).toEqual([item()]);
-    const had = renders;
-    // Home comes back three times with nothing new.
-    for (let i = 0; i < 3; i++) act(() => shareActivityHistory('u1', '2026-11-03', [item()]));
-    expect(renders).toBe(had);
-    expect(result.current).toBe(first);
-    // A page logged by hand in Activity: shared, and rendered.
-    act(() => shareActivityHistory('u1', '2026-11-03', [item(), item({ id: 'manual-1', pages: [7] })]));
-    expect(renders).toBe(had + 1);
-    expect(result.current).toHaveLength(2);
-    // Another account or day never keeps the old list.
-    act(() => shareActivityHistory('u2', '2026-11-03', [item(), item({ id: 'manual-1', pages: [7] })]));
-    expect(result.current).toBeNull();
   });
 });
