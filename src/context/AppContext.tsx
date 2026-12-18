@@ -457,6 +457,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   // Guard so the initial-load self-heal runs at most once per account and run.
   const hasSelfHealedOnLoad = useRef(false);
+  /** The sessions in the phone's copy at launch (what this phone last saw the server hold), for the launch's heal (SYNC-8). */
+  const copySessions = useRef<{ uid: string; days: string[] } | null>(null);
   // Tracks which user.id we've already (re)scheduled the daily reminder for
   // this session. The OS notification scheduler is per-device, so a fresh
   // install or a new device won't have any schedule even if the Firestore
@@ -665,6 +667,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         // What the phone's changes are built on (none without a copy).
         check.basis = cached ? resetMark(cached.user) : undefined;
         check.copyRead = true;
+        copySessions.current = { uid, days: (cached?.sessions ?? []).map((x) => x.date) };
         if (cached) {
           mutateBase((b) =>
             b && b.uid === uid
@@ -1080,7 +1083,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
   // Called after every log mutation AND at the end of loadData so stale page
   // state from older app versions (or pre-recompute deletes) self-heals.
   const syncPagesFromLogs = useCallback(
-    async (currentPages: UserPage[], freshLogs: RevisionLog[]) => {
+    // `freshLogs`: the sessions to re-derive from. Given as a function, they are read when the pages are worked out,
+    // after the read below: a session that arrives meanwhile is in them (SYNC-8).
+    async (currentPages: UserPage[], freshLogs: RevisionLog[] | (() => RevisionLog[])) => {
       if (currentPages.length === 0) return;
       // Pages logged by hand (Activity's + → Revised elsewhere) are revisions too (ACT-16):
       // read from the server, with those still waiting here (and without those deleted here). Left out,
@@ -1113,7 +1118,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
       const read = baseRef.current?.uid === forUid ? baseRef.current?.sessions : undefined;
       const completeSince =
         read && read.length >= SESSIONS_READ ? read.reduce((d, s) => (s.date < d ? s.date : d), read[0].date) : null;
-      const next = recomputePagesFromLogs(base, freshLogs, hand, completeSince);
+      // The sessions as they are now, not as they were before the read above: a launch's first answer can come without
+      // the latest session and the next with it, and the pages it revised were set back to the days before (Dec 18 2026,
+      // the catch-up scenario, 5 runs in 80).
+      const logsNow = typeof freshLogs === 'function' ? freshLogs() : freshLogs;
+      const next = recomputePagesFromLogs(base, logsNow, hand, completeSince);
       const changed = next
         .filter((p) => {
           const old = base.find((c) => c.pageNumber === p.pageNumber);
@@ -1151,9 +1160,22 @@ export function AppProvider({ children }: { children: ReactNode }) {
     if (hasSelfHealedOnLoad.current || !forThisUid) return;
     if (!forThisUid.pagesFresh || !forThisUid.sessionsFresh) return;
     if (pages.length === 0 || logs.length === 0) return;
+    // Not on an answer that lacks a session this phone last saw the server hold: a launch's first answer can come without
+    // the session just saved and the next with it (seen in the scenarios, Dec 18 2026), and a heal from it wrote the days
+    // before to the server, which other phones, the widget and Revo read. It waits for an answer that has it. A session
+    // deleted on another phone keeps it waiting this launch; the copy drops it, and the next launch heals.
+    if (copySessions.current?.uid !== uid) return;
+    const answered = forThisUid.sessions ?? [];
+    const have = new Set(answered.map((x) => x.date));
+    // Past the sessions the app reads (SESSIONS_READ), an older one drops out of the answer by itself.
+    const oldest =
+      answered.length >= SESSIONS_READ ? answered.reduce((d, x) => (x.date < d ? x.date : d), answered[0].date) : '';
+    if (copySessions.current.days.some((day) => day >= oldest && !have.has(day))) return;
     hasSelfHealedOnLoad.current = true;
-    syncPagesFromLogs(pages, logs).catch((err) => logger.warn('Self-heal failed', err));
-  }, [forThisUid, pages, logs, syncPagesFromLogs]);
+    syncPagesFromLogs(pages, () => viewRef.current?.sessions.map(firestoreSessionToLog) ?? logs).catch((err) =>
+      logger.warn('Self-heal failed', err),
+    );
+  }, [forThisUid, pages, logs, syncPagesFromLogs, uid, cacheChecked]);
 
   // ============================================================================
   // LOAD DATA (pull to refresh)
@@ -1165,7 +1187,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     const forUid = uidRef.current;
     const b = baseRef.current;
     if (!forUid || !b || b.uid !== forUid || !b.pagesFresh || !b.sessionsFresh) return;
-    await syncPagesFromLogs(pagesRef.current, viewRef.current?.sessions.map(firestoreSessionToLog) ?? []);
+    await syncPagesFromLogs(pagesRef.current, () => viewRef.current?.sessions.map(firestoreSessionToLog) ?? []);
   }, [syncPagesFromLogs]);
 
   const loadData = useCallback(async () => {
@@ -1183,7 +1205,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     // that drifted from the canonical log history), only on the server's
     // data (never the copy on the phone), with the changes waiting on top.
     if (!b || b.uid !== forUid || !b.pagesFresh || !b.sessionsFresh) return;
-    await syncPagesFromLogs(pagesRef.current, viewRef.current?.sessions.map(firestoreSessionToLog) ?? []);
+    await syncPagesFromLogs(pagesRef.current, () => viewRef.current?.sessions.map(firestoreSessionToLog) ?? []);
   }, [syncPagesFromLogs]);
 
   // ============================================================================

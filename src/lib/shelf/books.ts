@@ -78,9 +78,15 @@ function partOf<K extends Part['of']>(of: K, row: LastRevisedRow, total: number,
 export function shelfOf(input: ShelfInput): Shelf {
   const memorized = [...new Set(input.memorized)].filter((p) => p >= 1 && p <= 604).sort((a, b) => a - b);
   const asked = { ...input, memorized };
-  const pages = memorized.map((p) => pageRecency(p, input));
-  const juz = lastRevisedRows('juz', asked, { sort: 'mushaf' });
-  const surahs = lastRevisedRows('surah', asked, { sort: 'mushaf' });
+  // Each page's recency worked out once, for the pages and both views: it was three times (Activity's first visit, TAB-7).
+  const recency = new Map<number, PageRecency>();
+  const pages = memorized.map((p) => {
+    const r = pageRecency(p, input);
+    recency.set(p, r);
+    return r;
+  });
+  const juz = lastRevisedRows('juz', asked, { sort: 'mushaf', recency });
+  const surahs = lastRevisedRows('surah', asked, { sort: 'mushaf', recency });
   // With no plan, against the longest wait there is.
   const days = Math.max(1, input.cycleDays ?? Math.max(0, ...pages.filter((p) => p.state === 'dated').map((p) => p.wait)));
   const fresh = pages.filter((p) => p.state !== 'dated');
