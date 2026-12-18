@@ -88,6 +88,7 @@ import { primeSessionPlace } from '../../lib/sessionPlace';
 import { ownRevised, revisedAheadFor } from '../../lib/activityItems';
 import type { HistoryItem } from '../../lib/streakFromItems';
 import { handLogsOf, loadActivityHistory, sameHistory, shareActivityHistory, withPendingHandLogs } from '../../lib/activityHistory';
+import { keepSame } from '../../lib/sameData';
 import { canUncheck, handLoggedOn, takeBackHandLogged } from '../../lib/handLogged';
 import { accountDesignEnabled } from '../../lib/release/accountDesign';
 import { useAccountJourney, usePagesRevisedOnPhone } from '../../lib/accountJourney';
@@ -409,7 +410,7 @@ export default function DashboardScreen() {
       firestoreService
         .getReadingSessions(20)
         .then((s) => {
-          if (live) setReadingSessions(withPendingReadings(s));
+          if (live) setReadingSessions((had) => keepSame(had, withPendingReadings(s)));
         })
         .catch((err) => logger.warn('Failed to load reading sessions for Al-Kahf', err))
         .finally(() => {

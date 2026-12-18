@@ -55,6 +55,7 @@ import { copyText } from '../../lib/clipboard';
 type SheetAction = ContextMenuAction;
 import { typeV2 } from '../../theme/v2';
 import { useActivityReload } from './useActivityReload';
+import { keepSame } from '../../lib/sameData';
 import { joinedSince, keepTaken, overlayDayItems, type DayItems } from '../../lib/offline/dayItems';
 import { onApplied } from '../../lib/offline/sync';
 import type { OutboxEntry } from '../../lib/offline/ops';
@@ -311,7 +312,9 @@ export function DayBlocks({
       .then((items) => {
         if (n !== loads.current) return;
         served.current = { day, items };
-        setItems(withPending(items));
+        // The same answer keeps the day as drawn (TAB-6).
+        const shown = withPending(items);
+        setItems((had) => keepSame(had, shown));
       })
       .catch((err) => {
         logger.warn('Could not load the day’s Activity items', err);
@@ -322,7 +325,10 @@ export function DayBlocks({
       });
     sortTakeAudio()
       .then(() => listRecordings())
-      .then((all) => setRecs(all.filter((r) => r.day === day)))
+      .then((all) => {
+        const mine = all.filter((r) => r.day === day);
+        setRecs((had) => keepSame(had, mine));
+      })
       .catch((err) => logger.warn('Could not list the day’s recordings', err));
   }, [day, sessionFor]);
   // Recite's memory (Revisely Dev): the day's recitation takes have a block of their own, with their recordings.
