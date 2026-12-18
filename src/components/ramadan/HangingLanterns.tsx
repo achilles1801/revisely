@@ -1,7 +1,7 @@
 // The Ramadan theme's lanterns (lib/ramadanTheme): fanous on strings from a gently sagging rope. Home's three hang in the
 // start side of its top bar (empty unless the timer chip shows, and then they go); the Activity tab's too, five in the
 // last ten nights (THEME-5); the session's end card has a pair at each top corner (THEME-7). Each swings a few degrees
-// about its string's top, out of step with the others, on the UI thread; still with Reduce Motion or while its screen
+// about its string's top, out of step with the others, on the UI thread; still with Reduce Motion, on Android (still.ts) or while its screen
 // isn't in front. Behind everything, no touches.
 
 import React, { useEffect } from 'react';
@@ -12,7 +12,7 @@ import Animated, { cancelAnimation, Easing, useAnimatedStyle, useSharedValue, wi
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '../../context/ThemeContext';
 import { useReadingTimer } from '../../context/ReadingTimerContext';
-import { useReduceMotion } from '../../design/motion';
+import { useRamadanStill } from './still';
 import { ramadanV2, type RamadanTokens } from '../../theme/v2';
 import { Lantern, LANTERN_ASPECT, Sparkle } from './art';
 
@@ -103,7 +103,7 @@ export function HangingLanterns({
   const tokens = ramadanV2(isDark, palette.accent);
   const insets = useSafeAreaInsets();
   const { timer } = useReadingTimer();
-  const reduceMotion = useReduceMotion();
+  const still = useRamadanStill();
   const focused = useIsFocused();
   if (hideWithTimer && timer) return null;
   // Everything is placed from `side` (start and end follow the layout's direction). The rope is drawn left to right, so
@@ -126,7 +126,7 @@ export function HangingLanterns({
         <Sparkle size={6} color={tokens.gold} />
       </View>
       {set.lanterns.map((l, i) => (
-        <SwingingLantern key={i} set={set} edge={edge} lantern={l} tokens={tokens} moving={focused && !reduceMotion} />
+        <SwingingLantern key={i} set={set} edge={edge} lantern={l} tokens={tokens} moving={focused && !still} />
       ))}
     </View>
   );

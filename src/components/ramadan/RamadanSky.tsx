@@ -1,14 +1,14 @@
 // The Ramadan theme's falling light (lib/ramadanTheme): warm motes and a few sparkles drifting down over Home's glow,
 // swaying and twinkling, gone before the glow ends. Behind Home's content, so never over text; no touches.
 // Everything moves on the UI thread (Reanimated); it stops while Home isn't the screen in front, and with Reduce
-// Motion it's a still, starry glow.
+// Motion or on Android (still.ts) it's a still, starry glow.
 
 import React, { useEffect } from 'react';
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useIsFocused } from '@react-navigation/native';
 import Animated, { cancelAnimation, Easing, useAnimatedStyle, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
 import { useTheme } from '../../context/ThemeContext';
-import { useReduceMotion } from '../../design/motion';
+import { useRamadanStill } from './still';
 import { HERO_SHAPE, ramadanV2 } from '../../theme/v2';
 import { Sparkle } from './art';
 
@@ -78,7 +78,7 @@ export function RamadanSky({
   const { isDark, palette } = useTheme();
   const tokens = ramadanV2(isDark, palette.accent);
   const { width } = useWindowDimensions();
-  const reduceMotion = useReduceMotion();
+  const still = useRamadanStill();
   const focused = useIsFocused();
   const height = fall ?? (isDark ? HERO_SHAPE.dark.height : HERO_SHAPE.light.height);
   return (
@@ -97,8 +97,8 @@ export function RamadanSky({
           height={height}
           color={tokens.mote}
           brightness={tokens.moteOpacity * m.alpha}
-          still={reduceMotion}
-          moving={focused && !reduceMotion}
+          still={still}
+          moving={focused && !still}
         />
       ))}
     </View>

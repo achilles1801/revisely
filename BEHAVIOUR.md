@@ -3809,7 +3809,10 @@ by hand, carried pages, the Fajr boundary, every zone, Arabic) and checks these 
   the app for Ramadan and changes nothing it does (Majd, Nov 21 2026): on Home, light falling softly over the glow,
   lanterns hanging in the top bar's empty side (gone while the timer chip shows there) and a crescent by the greeting;
   string lights along the tab bar. None of it is drawn over the mushaf page, a revision session's page or a Recite take,
-  none of it takes a touch or is read by VoiceOver, and with Reduce Motion it stays still. Every app has it since 1.0.5
+  none of it takes a touch or is read by VoiceOver, and with Reduce Motion it stays still. On Android it is always
+  still, drawn the same (Dec 18 2026: on Majd's Android phone the store app was "INCREDIBLY slow and laggy almost unusable"
+  the day the theme came on for everyone; there Reanimated commits the whole screen for every frame of an animation that
+  never ends; `components/ramadan/still.ts`). Every app has it since 1.0.5
   (`RAMADAN_THEME_RELEASED`, Majd, Nov 21 2026: "When we release the next update the ramadan theme should be on by default with the
   option to take it off in settings"; `lib/ramadanTheme`, `components/ramadan`).
 - **THEME-2.** The Ramadan theme row offers Auto, On and Off (Majd, Nov 26 2026, his pick of the v2 mocks).

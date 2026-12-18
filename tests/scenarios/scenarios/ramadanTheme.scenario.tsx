@@ -80,6 +80,24 @@ async function ramadanDay12(): Promise<{ phone: Phone; uid: string }> {
   return { phone, uid };
 }
 
+/**
+ * Home in the store app on an iPhone or an Android phone, counting the endless animations its decorations start
+ * (Reanimated's withRepeat: the falling light's, the lanterns' swing).
+ */
+function homeOn(os: 'ios' | 'android', started: { count: number }) {
+  const stack = homeStack(false);
+  return (mods: Booted): ReactElement => {
+    jest.replaceProperty(mods.require<{ Platform: { OS: string } }>('react-native').Platform, 'OS', os);
+    const reanimated = mods.require<{ withRepeat: (...args: unknown[]) => unknown }>('react-native-reanimated');
+    const withRepeat = reanimated.withRepeat;
+    reanimated.withRepeat = (...args: unknown[]) => {
+      started.count += 1;
+      return withRepeat(...args);
+    };
+    return stack(mods);
+  };
+}
+
 async function openHome(phone: Phone, dev: boolean): Promise<{ app: OpenApp; home: Home }> {
   const app = await phone.open(homeStack(dev));
   const home = new Home(app);
@@ -348,6 +366,26 @@ describe('the Ramadan theme', () => {
     await navigate(app, (n) => (n.navigate as (name: string, params?: object) => void)('Settings', { page: 'appearance' }));
     await app.until(() => app.screen.queryByTestId('accent-row') != null, 'Settings');
     expect(app.screen.queryByTestId('settings-ramadan-theme')).not.toBeNull();
+    await app.close();
+  });
+
+  it('[THEME-1] on Android it is drawn the same and stays still: no endless animation, which made every screen slow there', async () => {
+    const phone = await account();
+    // An iPhone's Home: the light falls and the lanterns swing.
+    const iphone = { count: 0 };
+    let app = await phone.open(homeOn('ios', iphone));
+    await new Home(app).ready();
+    await app.until(() => shown(app).length === DECORATIONS.length, 'Home’s decorations');
+    expect(iphone.count).toBeGreaterThan(0);
+    await app.close();
+
+    // An Android phone's: the same decorations, none of them moving.
+    const android = { count: 0 };
+    app = await phone.open(homeOn('android', android));
+    await new Home(app).ready();
+    await app.until(() => shown(app).length === DECORATIONS.length, 'Home’s decorations');
+    await app.idle(300);
+    expect(android.count).toBe(0);
     await app.close();
   });
 });
