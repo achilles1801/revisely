@@ -12,6 +12,7 @@ import { MINI_PLAYER_GAP, MINI_PLAYER_HEIGHT } from '../components/player/MiniPl
 import { StringLights } from '../components/ramadan/StringLights';
 import { useRamadanTheme } from '../lib/ramadanTheme';
 import { t } from '../i18n';
+import { plog } from '../lib/probeProf';
 
 type IconName = keyof typeof Ionicons.glyphMap;
 
@@ -236,6 +237,7 @@ function Tab({
       onPressOverride();
       return;
     }
+    plog(`PTAP ${routeName}`);
     const event = navigation.emit({ type: 'tabPress', target: routeKey, canPreventDefault: true });
     if (!focused && !event.defaultPrevented) navigation.navigate(routeName as never);
   };
