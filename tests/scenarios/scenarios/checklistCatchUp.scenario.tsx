@@ -335,6 +335,10 @@ describe('5. Missed days', () => {
     const lastOf = () => pagesRange(583, 588).map((p) => lastRevisedInput(again.app.user, again.app.pages, D).last(p));
     await again.until(() => again.app.pages.length > 0 && again.app.logs.length > 0, 'the pages and the logs');
     await again.untilSynced();
+    // Revised today once the launch has read them, and they stay so: nothing that runs after sets them back. On Dec 18 2026
+    // develop set them back to the days before within 2 s in 5 runs of 80 (0 of 80 before #1507), so this waits for today's
+    // dates, then checks they last.
+    await again.until(() => lastOf().every((d) => d === D), 'the pages revised today');
     await again.idle(2000);
     expect(lastOf()).toEqual(pagesRange(583, 588).map(() => D));
     expect(counts(again)).toEqual(before.map((n) => n + 1));
