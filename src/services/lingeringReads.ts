@@ -6,8 +6,13 @@
 // that is 100 to 300 ms of the JS thread per screen (CI's emulator, Dec 19 2026), which a tap waits behind.
 //
 // Now a read's query stays listened to for two minutes after it was last asked. While it is, the same read answers at
-// once from what the listener holds, and what it holds is kept current by the server: an answer is never older than
-// it was before, and a change from another device is in it sooner.
+// once from what the listener holds, which the server keeps current: another device's change is in it as soon as the
+// listener has heard (well under a second online), with no read needed to fetch it.
+//
+// One thing a listener is behind on: a write this phone made straight on the server (a transaction, a Cloud Function).
+// The server tells the listener a moment later, and a screen that reads right after its own write must have it. So the
+// service lets every kept query go after each transaction and function call (firestoreService), and that read asks the
+// server as it always did. Writes that aren't transactions are in the listeners at once.
 
 import {
   getDocs,

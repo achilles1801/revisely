@@ -720,8 +720,10 @@ current basic sounds". October 2026's version was removed for the voices it offe
 - **SYNC-11.** A read asked for again soon costs no round trip. What a screen reads each time it shows (Activity's
   items for its range and for a day, the daily log, the timed readings, the memorizing sessions) keeps its query
   listened to for two minutes after it was last read; the same read in that time answers at once from the listener,
-  which the server keeps current, so the answer has what another device added, changed or deleted, never less than
-  before. At most 24 queries are kept this way, the one read longest ago let go first. Nothing is kept while the
+  which the server keeps current, so the answer has what another device added, changed or deleted once the listener
+  has heard of it. A write this phone makes straight on the server (a transaction: pages marked memorized, a note; a
+  Cloud Function) lets every kept query go, so the read right after it asks the server and always has it. At most 24
+  queries are kept this way, the one read longest ago let go first. Nothing is kept while the
   account's listeners are paused (a reset, a delete: ACCOUNT-3) or after signing out, and another account never gets
   the last one's. (Firestore keeps only a memory cache here and let go of a read's documents once it answered, so
   every return to a screen downloaded the same documents and put them into the cache again: 100 to 300 ms of the JS

@@ -118,6 +118,8 @@ it('[SYNC-11] a write that goes straight to the server (a transaction, a functio
   // times over, the read right after each has it (the listeners' copy would be behind: the streak stayed a day short).
   for (let page = 30; page < 50; page++) {
     await service.addMemorizationPages(DAY, [page], Date.now(), app.uid);
+    // Nothing is kept past a transaction (against this emulator the listeners often hear in time; on CI they did not).
+    expect(linger.lingeringReads()).toBe(0);
     expect(await memorized()).toContain(page);
   }
   expect(await memorized()).toEqual(Array.from({ length: 20 }, (_, i) => 30 + i));
