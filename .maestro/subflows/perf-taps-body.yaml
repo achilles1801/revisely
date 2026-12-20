@@ -1,0 +1,280 @@
+# Probe only (never merged): taps inside Activity and Settings; 4 s still after each, named by the wait after it.
+appId: com.revisionbuddy.app
+---
+- extendedWaitUntil:
+    visible: 'never-shown-tap-idle'
+    timeout: 8000
+    optional: true
+- tapOn:
+    id: tab-ActivityTab
+    optional: true
+    waitToSettleTimeoutMs: 300
+    retryTapIfNoChange: false
+- extendedWaitUntil:
+    visible: 'never-shown-tap-act-first'
+    timeout: 4000
+    optional: true
+- tapOn:
+    id: tab-ActivityTab
+    optional: true
+    waitToSettleTimeoutMs: 300
+    retryTapIfNoChange: false
+- extendedWaitUntil:
+    visible: 'never-shown-tap-act-again'
+    timeout: 4000
+    optional: true
+- tapOn:
+    id: calendar-month-link
+    optional: true
+    waitToSettleTimeoutMs: 300
+    retryTapIfNoChange: false
+- extendedWaitUntil:
+    visible: 'never-shown-tap-month-open'
+    timeout: 4000
+    optional: true
+- tapOn:
+    text: "Previous month"
+    optional: true
+    waitToSettleTimeoutMs: 300
+    retryTapIfNoChange: false
+- extendedWaitUntil:
+    visible: 'never-shown-tap-month-prev'
+    timeout: 4000
+    optional: true
+- tapOn:
+    id: calendar-day-2026-10-28
+    optional: true
+    waitToSettleTimeoutMs: 300
+    retryTapIfNoChange: false
+- extendedWaitUntil:
+    visible: 'never-shown-tap-day-pick'
+    timeout: 4000
+    optional: true
+- tapOn:
+    id: calendar-span
+    optional: true
+    waitToSettleTimeoutMs: 300
+    retryTapIfNoChange: false
+- extendedWaitUntil:
+    visible: 'never-shown-tap-span-sheet'
+    timeout: 4000
+    optional: true
+- tapOn:
+    id: sheet-action-week
+    optional: true
+    waitToSettleTimeoutMs: 300
+    retryTapIfNoChange: false
+- extendedWaitUntil:
+    visible: 'never-shown-tap-span-week'
+    timeout: 4000
+    optional: true
+- tapOn:
+    id: calendar-span
+    optional: true
+    waitToSettleTimeoutMs: 300
+    retryTapIfNoChange: false
+- extendedWaitUntil:
+    visible: 'never-shown-tap-span-sheet2'
+    timeout: 4000
+    optional: true
+- tapOn:
+    id: sheet-action-month
+    optional: true
+    waitToSettleTimeoutMs: 300
+    retryTapIfNoChange: false
+- extendedWaitUntil:
+    visible: 'never-shown-tap-span-month'
+    timeout: 4000
+    optional: true
+- tapOn:
+    id: calendar-today
+    optional: true
+    waitToSettleTimeoutMs: 300
+    retryTapIfNoChange: false
+- extendedWaitUntil:
+    visible: 'never-shown-tap-cal-today'
+    timeout: 4000
+    optional: true
+- tapOn:
+    id: calendar-day-2026-11-03
+    optional: true
+    waitToSettleTimeoutMs: 300
+    retryTapIfNoChange: false
+- extendedWaitUntil:
+    visible: 'never-shown-tap-day-pick2'
+    timeout: 4000
+    optional: true
+- tapOn:
+    id: preview-open
+    point: 50%,10%
+    optional: true
+    waitToSettleTimeoutMs: 300
+    retryTapIfNoChange: false
+- extendedWaitUntil:
+    visible: 'never-shown-tap-day-open'
+    timeout: 4000
+    optional: true
+- tapOn:
+    id: day-add
+    optional: true
+    waitToSettleTimeoutMs: 300
+    retryTapIfNoChange: false
+- extendedWaitUntil:
+    visible: 'never-shown-tap-add-menu'
+    timeout: 4000
+    optional: true
+- tapOn:
+    id: sheet-action-revised
+    optional: true
+    waitToSettleTimeoutMs: 300
+    retryTapIfNoChange: false
+- extendedWaitUntil:
+    visible: 'never-shown-tap-add-revised'
+    timeout: 4000
+    optional: true
+- tapOn:
+    point: 50%, 8%
+    waitToSettleTimeoutMs: 300
+    retryTapIfNoChange: false
+- extendedWaitUntil:
+    visible: 'never-shown-tap-add-close'
+    timeout: 4000
+    optional: true
+- tapOn:
+    id: activity-block-revised-header
+    optional: true
+    waitToSettleTimeoutMs: 300
+    retryTapIfNoChange: false
+- extendedWaitUntil:
+    visible: 'never-shown-tap-juz-sheet'
+    timeout: 4000
+    optional: true
+- tapOn:
+    point: 50%, 8%
+    waitToSettleTimeoutMs: 300
+    retryTapIfNoChange: false
+- extendedWaitUntil:
+    visible: 'never-shown-tap-juz-close'
+    timeout: 4000
+    optional: true
+- back
+- extendedWaitUntil:
+    visible: 'never-shown-tap-day-back'
+    timeout: 4000
+    optional: true
+- back
+- extendedWaitUntil:
+    visible: 'never-shown-tap-month-back'
+    timeout: 4000
+    optional: true
+- tapOn:
+    id: tab-Home
+    optional: true
+    waitToSettleTimeoutMs: 300
+    retryTapIfNoChange: false
+- extendedWaitUntil:
+    visible: 'never-shown-tap-home'
+    timeout: 4000
+    optional: true
+- tapOn:
+    id: open-settings
+    optional: true
+    waitToSettleTimeoutMs: 300
+    retryTapIfNoChange: false
+- extendedWaitUntil:
+    visible: 'never-shown-tap-settings-open'
+    timeout: 4000
+    optional: true
+- tapOn:
+    id: settings-page-revision
+    optional: true
+    waitToSettleTimeoutMs: 300
+    retryTapIfNoChange: false
+- extendedWaitUntil:
+    visible: 'never-shown-tap-page-revision'
+    timeout: 4000
+    optional: true
+- tapOn:
+    id: learn-surahs-switch
+    optional: true
+    waitToSettleTimeoutMs: 300
+    retryTapIfNoChange: false
+- extendedWaitUntil:
+    visible: 'never-shown-tap-toggle-on'
+    timeout: 4000
+    optional: true
+- tapOn:
+    id: learn-surahs-switch
+    optional: true
+    waitToSettleTimeoutMs: 300
+    retryTapIfNoChange: false
+- extendedWaitUntil:
+    visible: 'never-shown-tap-toggle-off'
+    timeout: 4000
+    optional: true
+- back
+- extendedWaitUntil:
+    visible: 'never-shown-tap-page-revision-back'
+    timeout: 4000
+    optional: true
+- tapOn:
+    id: settings-page-about
+    optional: true
+    waitToSettleTimeoutMs: 300
+    retryTapIfNoChange: false
+- extendedWaitUntil:
+    visible: 'never-shown-tap-page-about'
+    timeout: 4000
+    optional: true
+- back
+- extendedWaitUntil:
+    visible: 'never-shown-tap-page-about-back'
+    timeout: 4000
+    optional: true
+- tapOn:
+    id: settings-page-prayer
+    optional: true
+    waitToSettleTimeoutMs: 300
+    retryTapIfNoChange: false
+- extendedWaitUntil:
+    visible: 'never-shown-tap-page-prayer'
+    timeout: 4000
+    optional: true
+- back
+- extendedWaitUntil:
+    visible: 'never-shown-tap-page-prayer-back'
+    timeout: 4000
+    optional: true
+- tapOn:
+    id: settings-page-revision
+    optional: true
+    waitToSettleTimeoutMs: 300
+    retryTapIfNoChange: false
+- extendedWaitUntil:
+    visible: 'never-shown-tap-page-revision2'
+    timeout: 4000
+    optional: true
+- back
+- extendedWaitUntil:
+    visible: 'never-shown-tap-page-revision2-back'
+    timeout: 4000
+    optional: true
+- back
+- extendedWaitUntil:
+    visible: 'never-shown-tap-settings-close'
+    timeout: 4000
+    optional: true
+- tapOn:
+    id: open-settings
+    optional: true
+    waitToSettleTimeoutMs: 300
+    retryTapIfNoChange: false
+- extendedWaitUntil:
+    visible: 'never-shown-tap-settings-open2'
+    timeout: 4000
+    optional: true
+- back
+- extendedWaitUntil:
+    visible: 'never-shown-tap-settings-close2'
+    timeout: 4000
+    optional: true

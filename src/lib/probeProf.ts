@@ -32,6 +32,7 @@ const WINDOW_MS = 3600;
 const BUSY_MS = 1800;
 const QUIET_FROM_MS = 2400;
 let profiling = false;
+let continuous = false;
 let taps = 0;
 
 type Frame = { name?: string; category?: string; parent?: number; line?: string; column?: string };
@@ -61,7 +62,7 @@ function summarize(label: string, samples: Sample[], frames: Record<string, Fram
       id = frames[String(id)].parent;
     }
     const leaf = chain[0] ?? '?';
-    if (chain.length <= 1 || leaf.startsWith('[root]')) {
+    if (chain.length <= 1 || leaf.startsWith('[root]') || chain.includes('probeWindow')) {
       idle++;
       continue;
     }
@@ -74,6 +75,7 @@ function summarize(label: string, samples: Sample[], frames: Record<string, Fram
     [...m].sort((a, b) => b[1] - a[1]).slice(0, n).map(([k, v]) => `${k}=${Math.round(v * stepMs)}`);
   const busy = samples.length - idle;
   console.log(`PHOT ${label} samples ${samples.length} busy ${busy} busyMs ${Math.round(busy * stepMs)} stepMs ${stepMs.toFixed(1)}`);
+  if (continuous && busy * stepMs < 25) return;
   const lines = (tag: string, items: string[], per: number) => {
     for (let i = 0; i < items.length; i += per) console.log(`PHOT ${label} ${tag} ${items.slice(i, i + per).join(' | ')}`);
   };
@@ -86,7 +88,7 @@ function summarize(label: string, samples: Sample[], frames: Record<string, Fram
 
 /** A tab was tapped: profile the JS thread from here. */
 export function profileTap(tab: string): void {
-  if (profiling) return;
+  if (profiling || continuous) return;
   let native: { startProfiling?: (platform: boolean) => { started?: boolean; error?: string }; stopProfiling?: () => { profile?: string; error?: string } } | undefined;
   try {
     // eslint-disable-next-line @typescript-eslint/no-require-imports
@@ -140,4 +142,56 @@ export function profileTap(tab: string): void {
       profiling = false;
     }
   }, WINDOW_MS);
+}
+
+// Probe only (branch probe/android-taps): the same profile, all the time, in 2 s windows (a tap inside a sheet has no
+// tab press to start from). Each window's samples are placed on performance.now's clock, so the logcat line's own time
+// places them against the flow's taps.
+const EVERY_MS = 2000;
+export function startContinuousProfile(): void {
+  if (continuous) return;
+  let native: { startProfiling?: (platform: boolean) => { started?: boolean; error?: string }; stopProfiling?: () => { profile?: string; error?: string } } | undefined;
+  try {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    native = require('@sentry/react-native/dist/js/wrapper').getRNSentryModule();
+  } catch (err) {
+    console.log(`PHOT no module ${String(err)}`);
+    return;
+  }
+  if (!native?.startProfiling || !native.stopProfiling) {
+    console.log('PHOT no profiler');
+    return;
+  }
+  continuous = true;
+  native.startProfiling(false);
+  let lastEnd = performance.now();
+  let n = 0;
+  setInterval(function probeWindow() {
+    try {
+      const out = native!.stopProfiling!();
+      const now = performance.now();
+      native!.startProfiling!(false);
+      if (!out?.profile) return;
+      const parsed = JSON.parse(out.profile) as { samples?: Sample[]; stackFrames?: Record<string, Frame> };
+      const all = parsed.samples ?? [];
+      const frames = parsed.stackFrames ?? {};
+      const byTid = new Map<string, number>();
+      for (const s of all) byTid.set(s.tid ?? '', (byTid.get(s.tid ?? '') ?? 0) + 1);
+      const tid = [...byTid].sort((a, b) => b[1] - a[1])[0]?.[0];
+      const mine = all.filter((s) => (s.tid ?? '') === tid);
+      const from = lastEnd;
+      lastEnd = now;
+      if (mine.length < 2) return;
+      const first = Number(mine[0].ts);
+      const last = Number(mine[mine.length - 1].ts);
+      const stepMs = (last - first) / 1000 / (mine.length - 1);
+      const at = (s: Sample) => now - (last - Number(s.ts)) / 1000;
+      const kept = mine.filter((s) => at(s) > from);
+      const w = ++n;
+      console.log(`PHOT w${w} from ${from.toFixed(0)} to ${now.toFixed(0)} samples ${kept.length} of ${mine.length} stepMs ${stepMs.toFixed(1)} took ${(performance.now() - now).toFixed(0)}`);
+      summarize(`w${w}`, kept, frames, stepMs);
+    } catch (err) {
+      console.log(`PHOT failed ${String(err)}`);
+    }
+  }, EVERY_MS);
 }

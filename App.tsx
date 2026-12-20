@@ -87,8 +87,9 @@ void stopTrace.reportLeftover();
 const RESTART_FALLBACK_MS = 3000;
 
 import { Profiler } from 'react';
-import { onProf, startStallWatch } from './src/lib/probeProf';
+import { onProf, startContinuousProfile, startStallWatch } from './src/lib/probeProf';
 startStallWatch();
+setTimeout(startContinuousProfile, 6000);
 
 function App() {
   // Amiri (classical Naskh) for all Arabic UI text. If loading fails we still
