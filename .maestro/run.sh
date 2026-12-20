@@ -279,7 +279,7 @@ run_flow() {
       done
       sed 's/^/PERF /' "$out/perf.txt"
       adb -s "$DEVICE" logcat -d -v epoch -s ReactNativeJS:V 2>/dev/null | grep -E "PROF|PSTALL|PTAP|PLOAD|PIDX|PHOT" | sed 's/^/PL /' | head -40000
-      find "$out/debug" -name 'maestro.log' -exec grep -h 'onCommandStart' {} + | sed 's/^/CMD /' | cut -c1-160 | head -400
+      find "$out/debug" -name 'maestro.log' -exec grep -h 'onCommandStart' {} + | sed 's/^/CMD /' | cut -c1-260 | head -400
     fi
     return $status
   fi
