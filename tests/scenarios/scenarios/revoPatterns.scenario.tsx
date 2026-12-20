@@ -1,6 +1,6 @@
 // Revo is told the patterns in the account's own days (REVO-40), worked out by the app from what
-// Activity and the streak read. Here, on the real screens: Tuesday and Wednesday missed, both caught
-// up on Thursday through Home's "Add to today", then a question to Revo. The question goes to Revo's
+// Activity and the streak read. Here, on the real screens: Tuesday and Wednesday missed, added on
+// Thursday through Home's "Add to today" (Thursday holds Tuesday's five, CARRY-2), then a question to Revo. The question goes to Revo's
 // real backend (the functions emulator; only the model answers from a recording).
 
 import type { ReactElement } from 'react';
@@ -56,7 +56,7 @@ const tap = async (app: OpenApp, testID: string) => {
   });
 };
 
-it('[REVO-40] [SESS-7] Tuesday and Wednesday missed and caught up on Thursday: Revo is told the day made up for both, with each day’s caught-up pages', async () => {
+it('[REVO-40] [SESS-7] [CARRY-2] Tuesday and Wednesday missed, Tuesday’s caught up on Thursday: Revo is told the day made up for it, with its caught-up pages', async () => {
   setZone(ZONES.london);
   setNow('2026-11-02 10:00');
   const phone = new Phone('phone');
@@ -108,13 +108,14 @@ it('[REVO-40] [SESS-7] Tuesday and Wednesday missed and caught up on Thursday: R
     const context = (asks.sent[0] as { context: { week: Record<string, unknown>[]; patterns: Record<string, unknown>[] } }).context;
     const thursday = context.week.find((w) => w.day === '2026-11-05')!;
     expect(thursday.caughtUp).toBeGreaterThanOrEqual(3);
-    // Nothing revised in their own sessions; done by Thursday's catch-up, credited to them (SESS-7).
+    // Nothing revised in their own sessions. Thursday holds five (Keep daily amount, CARRY-2): Tuesday's, done by its
+    // catch-up, credited to it (SESS-7); Wednesday's go on Friday.
     expect(context.week.filter((w) => w.day === '2026-11-03' || w.day === '2026-11-04').map((w) => [w.pages, w.done])).toEqual([
       [0, true],
-      [0, true],
+      [0, false],
     ]);
     expect(context.patterns).toEqual([
-      { kind: 'catchingUp', day: '2026-11-05', pages: thursday.caughtUp, forDays: ['2026-11-03', '2026-11-04'], keepDailyAmount: true },
+      { kind: 'catchingUp', day: '2026-11-05', pages: thursday.caughtUp, forDays: ['2026-11-03'], keepDailyAmount: true },
     ]);
     // The server took it (an app's new fields would be refused by one that doesn't know them).
     await app.until(() => app.screen.queryAllByTestId('revo-answer').length > 0, 'the answer');

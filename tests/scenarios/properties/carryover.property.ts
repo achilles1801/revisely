@@ -207,7 +207,7 @@ function nextDayWithPages(user: User, mem: UserPage[], from: Date): Date | null 
 }
 
 describe('[CARRY-2] carry-over, Keep daily amount (shift)', () => {
-  it('today is the leftovers, then the first (size − skip) of today’s own pages: max(scheduled, leftovers) pages', () => {
+  it('today is the oldest leftovers, as many as it holds, then the first (size − skip) of today’s own pages: its size (all the leftovers on an off day)', () => {
     fc.assert(
       fc.property(setupArb, pickArb, (s, pick) => {
         useZone(s.zone);
@@ -216,11 +216,18 @@ describe('[CARRY-2] carry-over, Keep daily amount (shift)', () => {
         const scheduled = getPagesScheduledForDate(s.user, s.today, s.mem);
         const next = applyCarryOver(s.user, s.mem, leftovers, s.today);
         const skip = Math.min(leftovers.length, scheduled.length);
+        // More than today holds: the rest wait in the carry, told apart by the day they were missed (CARRY-2).
+        const waits = scheduled.length > 0 && leftovers.length > scheduled.length;
         expect(next.scheduleShiftPages).toBe((s.user.scheduleShiftPages ?? 0) + skip);
-        expect(next.carryOver).toEqual({ day: dayOf(s.today), pages: leftovers, skip });
+        expect(next.carryOver).toEqual({
+          day: dayOf(s.today),
+          pages: leftovers,
+          skip,
+          ...(waits ? { from: Object.fromEntries(leftovers.map((p) => [String(p), dayOf(dayAt(s.today, -1))])) } : {}),
+        });
         const today = getPagesForDay(next, s.today, s.mem);
-        expect(today).toEqual([...leftovers, ...scheduled.slice(0, scheduled.length - skip)]);
-        expect(today.length).toBe(Math.max(scheduled.length, leftovers.length));
+        expect(today).toEqual([...(waits ? leftovers.slice(0, skip) : leftovers), ...scheduled.slice(0, scheduled.length - skip)]);
+        expect(today.length).toBe(waits ? scheduled.length : Math.max(scheduled.length, leftovers.length));
       }),
       { numRuns: runs(300) },
     );
@@ -306,7 +313,11 @@ describe('[CARRY-3] carry-over, Add on top (add)', () => {
         const mem = s.mem.filter((p) => p.pageNumber !== dropped);
         const today = getPagesForDay(next, s.today, mem);
         expect(today).not.toContain(dropped);
-        expect(today.slice(0, leftovers.length - 1)).toEqual(leftovers.filter((p) => p !== dropped));
+        // The leftovers today has room for (CARRY-2): all of them, unless Keep daily amount has more than it holds.
+        const skip = next.carryOver?.skip ?? 0;
+        const shown = mode === 'shift' && skip > 0 && leftovers.length > skip ? leftovers.slice(0, skip) : leftovers;
+        const kept = shown.filter((p) => p !== dropped);
+        expect(today.slice(0, kept.length)).toEqual(kept);
       }),
       { numRuns: runs(200) },
     );
