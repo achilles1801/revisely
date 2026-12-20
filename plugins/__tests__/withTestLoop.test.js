@@ -52,7 +52,7 @@ describe('withTestLoop', () => {
       }
     };
     expect(load()).toEqual([]);
-    expect(load('dev')).toEqual(['./plugins/withDevVariant', './plugins/withTestLoop']);
+    expect(load('dev')).toEqual(['./plugins/withDevVariant', './plugins/withTestLoop', './plugins/withDevReanimatedFlags']);
   });
 
   it('the store app links the photo picker and the speech module, and modules-dev/ is gone', () => {

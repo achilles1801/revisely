@@ -250,9 +250,9 @@ export default {
           cameraPermission: CAMERA_TEXT
         }
       ],
-      // Revisely Dev only: its widget reads its own App Group and opens revisely-dev:// links, and Firebase Test Lab's
-      // game loop opens its on-device bench.
-      ...(DEV ? ["./plugins/withDevVariant", "./plugins/withTestLoop"] : [])
+      // Revisely Dev only: its widget reads its own App Group and opens revisely-dev:// links, Firebase Test Lab's
+      // game loop opens its on-device bench, and its Android build has Reanimated's fast path on trial (the Android lag).
+      ...(DEV ? ["./plugins/withDevVariant", "./plugins/withTestLoop", "./plugins/withDevReanimatedFlags"] : [])
     ],
     extra: {
       firebase: {
