@@ -107,3 +107,68 @@ describe('Keep daily amount, the missed pages filling today', () => {
     await friday.app.close();
   });
 });
+
+// More missed pages than a day holds (Majd's production app, Dec 19 2026: "i missed a few days and clicked add to today
+// and it says i have 30 to revise today but i have keep daily amount checked"). Plan from Monday Nov 2 2026, five a day
+// over pages 1–40: Mon 1–5, Tue 6–10, Wed 11–15, Thu 16–20, Fri 21–25. Monday is done; Tuesday to Thursday are missed.
+describe('Keep daily amount, more missed pages than a day holds', () => {
+  async function missedThreeDays(): Promise<Phone> {
+    setZone(ZONES.chicago);
+    setNow('2026-11-02 08:00');
+    const phone = new Phone();
+    const app = await newAccount(phone, { memorized: pagesRange(1, 40), user: { dailyPageCapacity: 5 } });
+    await app.close();
+    await reviseToday(phone, '2026-11-02 20:00');
+    return phone;
+  }
+
+  /** The day's session on Home: its pages, revised through; then whether the day reads as done. */
+  async function reviseDay(phone: Phone, at: string, expected: number[]): Promise<OpenApp> {
+    const { app, home } = await openHome(phone, at);
+    // The leftovers waiting go on today once the server's data is in (no catch-up line while they do).
+    await app.until(() => home.catchUp() == null, 'the waiting leftovers to go on today');
+    await app.untilSynced();
+    const session = await home.startSession();
+    expect(session.pages()).toEqual(expected);
+    await session.swipeThrough();
+    expect(session.endCard()).toMatch(/Revision complete/);
+    await session.back();
+    await app.untilSynced();
+    expect(home.done()).toBe('5 pages');
+    return app;
+  }
+
+  it('[CARRY-2] [SESS-7] three missed days added to today: each day keeps its five, the rest go on the next days, and every page is revised and credited to its day', async () => {
+    const phone = await missedThreeDays();
+
+    // Friday: the three days are offered; added, today is Tuesday's five alone, not all fifteen.
+    const friday = await openHome(phone, '2026-11-06 09:00');
+    expect(plain(friday.home.catchUp())).toBe(`Missed 3 days · ${catchUpWhat(pagesRange(6, 20))}`);
+    await friday.home.tap('today-carry-over');
+    await friday.app.until(() => friday.home.catchUp() == null, 'the missed pages to be added to today');
+    await friday.app.untilSynced();
+    await friday.app.close();
+    await (await reviseDay(phone, '2026-11-06 10:00', pagesRange(6, 10))).close();
+
+    // Saturday and Sunday: Wednesday's, then Thursday's, five a day.
+    await (await reviseDay(phone, '2026-11-07 09:00', pagesRange(11, 15))).close();
+    const sunday = await reviseDay(phone, '2026-11-08 09:00', pagesRange(16, 20));
+    // Each caught-up page counts for the day it was missed (SESS-7), none for the days it was revised on.
+    expect(creditedTo(sunday, '2026-11-03')).toEqual(pagesRange(6, 10));
+    expect(creditedTo(sunday, '2026-11-04')).toEqual(pagesRange(11, 15));
+    expect(creditedTo(sunday, '2026-11-05')).toEqual(pagesRange(16, 20));
+    expect(creditedTo(sunday, '2026-11-06')).toEqual([]);
+    expect(creditedTo(sunday, '2026-11-07')).toEqual([]);
+    expect(creditedTo(sunday, '2026-11-08')).toEqual([]);
+    // Friday, Saturday and Sunday are done.
+    await new Home(sunday).untilStreak(3);
+    await sunday.close();
+
+    // Monday: nothing left over; the plan has slid back by the fifteen, so today is Friday's own five.
+    const monday = await openHome(phone, '2026-11-09 09:00');
+    expect(monday.home.catchUp()).toBeNull();
+    const session = await monday.home.startSession();
+    expect(session.pages()).toEqual(pagesRange(21, 25));
+    await monday.app.close();
+  });
+});

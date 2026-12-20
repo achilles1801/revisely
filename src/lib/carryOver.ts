@@ -6,12 +6,15 @@
 //       slides back by the same number of pages. Stored as a page offset on the
 //       schedule (User.scheduleShiftPages) plus today's carried pages, so the
 //       plan itself, its start date and the schedule type stay as they are.
+//       More leftovers than today holds: today takes the oldest, as many as it
+//       holds; the rest wait in the carry and go on the next revision day the
+//       same way (rollCarryOver), so every day keeps its size (CARRY-2).
 //   'add' — the leftovers are added on top of today's pages; nothing else moves.
 //
 // Carrying over happens at most once per revision day.
 
 import { RevisionLog, User, UserPage } from '../types';
-import { carryOverOn, getPagesForDay, getPagesScheduledForDate, keepLaterCarry, ownScheduledPages } from './algorithm';
+import { carriedOnItsDay, carryOverOn, getPagesForDay, getPagesScheduledForDate, keepLaterCarry, ownScheduledPages } from './algorithm';
 import { catchUpPagesOf, creditIndex } from './aheadCredit';
 import { dateToLocalISODay } from './schedulePlans';
 
@@ -170,8 +173,11 @@ export function insightsPagesOn(user: Pick<User, 'carryOver'> | null | undefined
  * start with the `skip` pages before them in the plan (yesterday's tail, which
  * was revised or is among the leftovers); those are replaced by the leftovers.
  * `skip` is capped at today's size: with more leftovers than that, today holds
- * all of them and the whole of today's plan moves to tomorrow. On an off day
- * nothing shifts and the leftovers are simply today's pages.
+ * the oldest of them, as many as it holds, and the whole of today's plan moves
+ * on a day. The rest stay in the carry, after them (carriedOnItsDay), and go on
+ * the next revision day (rollCarryOver): today keeps its size (CARRY-2; Majd,
+ * Dec 19 2026: 30 pages after three missed days of 10 with Keep daily amount).
+ * On an off day nothing shifts and the leftovers are simply today's pages.
  */
 export function applyCarryOver(
   user: User,
@@ -189,7 +195,12 @@ export function applyCarryOver(
   // it was missed, which is also how they're told apart from the Insights pages (ACT-24). Without
   // `from`, they're yesterday's.
   const insights = [...insightsPagesOn(user, today)].filter((p) => !leftovers.includes(p));
-  const days = from ?? (insights.length > 0 ? Object.fromEntries(leftovers.map((p) => [String(p), addDays(today, -1)])) : undefined);
+  // The Insights pages are extra: only the leftovers take the place of today's own pages.
+  const scheduled = mode === 'add' ? [] : getPagesScheduledForDate(user, revisionDate, memorizedPages);
+  // Leftovers that wait for the days after are told apart by `from` (carriedOnItsDay).
+  const waits = scheduled.length > 0 && leftovers.length > scheduled.length;
+  const days =
+    from ?? (insights.length > 0 || waits ? Object.fromEntries(leftovers.map((p) => [String(p), addDays(today, -1)])) : undefined);
   const carried = {
     day: today,
     pages: [...insights, ...leftovers],
@@ -200,8 +211,6 @@ export function applyCarryOver(
   if (mode === 'add') {
     return { ...user, carryOver: { ...carried, skip: 0 } };
   }
-  // The Insights pages are extra: only the leftovers take the place of today's own pages.
-  const scheduled = getPagesScheduledForDate(user, revisionDate, memorizedPages);
   const skip = Math.min(leftovers.length, scheduled.length);
   return {
     ...user,
@@ -229,9 +238,42 @@ function pick(from: Record<string, string>, pages: number[]): Record<string, str
   return out;
 }
 
-/** The pages carried into `day` (none unless the carry is for that day). */
+/**
+ * The user once the leftovers a Keep daily amount carry had no room for go on the revision day
+ * `revisionDate` (CARRY-2): the carry's leftovers not revised since its day, oldest first, carried
+ * as Add to today carries them (applyCarryOver), so the day takes as many as it holds and the rest
+ * wait again. Leftovers its own day didn't get to come first. The same user when nothing waits, or
+ * the day already has a carry of leftovers.
+ */
+export function rollCarryOver(user: User, logs: RevisionLog[], revisionDate: Date, memorizedPages: UserPage[]): User {
+  const carry = user.carryOver;
+  const today = dateToLocalISODay(revisionDate);
+  if (!carry || carry.day >= today || !carry.from) return user;
+  const from = carry.from;
+  const isLeftover = (p: number) => from[String(p)] != null;
+  const leftovers = carry.pages.filter(isLeftover);
+  if (carriedOnItsDay(carry).filter(isLeftover).length >= leftovers.length) return user;
+  // Revised since the carry's day: in a session's own pages, caught up or revised ahead.
+  const revised = new Set<number>();
+  for (const log of logs) {
+    if (log.date < carry.day) continue;
+    for (const p of log.pagesRevised) revised.add(p);
+    for (const pages of Object.values(log.ahead ?? {})) for (const p of pages) revised.add(p);
+  }
+  const memorized = new Set(memorizedPages.map((p) => p.pageNumber));
+  const still = leftovers.filter((p) => !revised.has(p) && memorized.has(p));
+  if (still.length === 0) return user;
+  const rolled = applyCarryOver(user, memorizedPages, still, revisionDate, from);
+  if (rolled === user || !rolled.carryOver) return rolled;
+  // Each missed day keeps all its pages in `from`, those revised already too: a missed day's plan is read from
+  // them (planDuePages), so its pages caught up still finish it (SESS-6).
+  return { ...rolled, carryOver: { ...rolled.carryOver, from: { ...from, ...rolled.carryOver.from } } };
+}
+
+/** The pages carried into `day` (none unless the carry is for that day), without those waiting for the days after. */
 export function carriedPagesFor(user: User, day: string): Set<number> {
-  return new Set(carryOverOn(user, day)?.pages ?? []);
+  const carry = carryOverOn(user, day);
+  return new Set(carry ? carriedOnItsDay(carry) : []);
 }
 
 /**
@@ -265,7 +307,12 @@ export function planDuePages(user: User, day: string, memorizedPages: UserPage[]
   const carry = user.carryOver;
   if (carry && day < carry.day && carry.from) {
     const from = carry.from;
-    const gave = carry.pages.filter((p) => from[String(p)] === day);
+    // With the pages a roll left out of the carry once revised (rollCarryOver), after the rest.
+    const inCarry = carry.pages.filter((p) => from[String(p)] === day);
+    const left = Object.keys(from)
+      .map(Number)
+      .filter((p) => from[String(p)] === day && !inCarry.includes(p));
+    const gave = [...inCarry, ...left];
     if (gave.length > 0) return gave;
   }
   return duePagesOf(getPagesForDay(user, parseDay(day), memorizedPages), user, day, memorizedPages);

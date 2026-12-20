@@ -3,7 +3,7 @@
 // Sunday 1 Nov 2026, so Nov 1 is 1–5, Nov 2 is 6–10, Nov 3 is 11–15, Nov 4 is
 // 16–20, and Nov 5 is 1–5 again.
 
-import { applyCarryOver, leftoversFor } from '../carryOver';
+import { applyCarryOver, leftoversFor, rollCarryOver } from '../carryOver';
 import { getPagesForDay } from '../algorithm';
 import { catchUpLine } from '../todayLines';
 import { plainText } from '../passages';
@@ -128,11 +128,16 @@ describe('missed three days', () => {
     expect(plainText(catchUpLine(got)!.title)).toBe('Missed 3 days · Revise Al-Baqarah, 5th to 19th page');
   });
 
-  it('shift: the catch-up is today; today’s own pages move to the day after', () => {
+  it('[CARRY-2] shift: today takes the oldest day’s five, the other two go on the next days, then today’s own pages', () => {
     const got = leftoversFor(baseUser, logs, today, todaysPages, memorizedPages);
-    const next = applyCarryOver(baseUser, memorizedPages, got.pages, new Date(2026, 10, 5));
-    expect(pagesFor(next, today)).toEqual(range(6, 20));
-    expect(pagesFor(next, '2026-11-06')).toEqual(range(1, 5));
+    const next = applyCarryOver(baseUser, memorizedPages, got.pages, new Date(2026, 10, 5), got.from);
+    expect(pagesFor(next, today)).toEqual(range(6, 10));
+    const nov6 = rollCarryOver(next, [...logs, session(today, range(6, 10), range(6, 10))], new Date(2026, 10, 6), memorizedPages);
+    expect(pagesFor(nov6, '2026-11-06')).toEqual(range(11, 15));
+    const nov7 = rollCarryOver(nov6, [session('2026-11-06', range(11, 15), range(11, 15))], new Date(2026, 10, 7), memorizedPages);
+    expect(pagesFor(nov7, '2026-11-07')).toEqual(range(16, 20));
+    const nov8 = rollCarryOver(nov7, [session('2026-11-07', range(16, 20), range(16, 20))], new Date(2026, 10, 8), memorizedPages);
+    expect(pagesFor(nov8, '2026-11-08')).toEqual(range(1, 5));
   });
 
   it('add: the catch-up and today’s pages both happen today', () => {

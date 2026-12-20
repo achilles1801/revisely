@@ -115,7 +115,7 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
     text: lines(
       '- Pages not revised in the last three revision days are offered on Home once a day, above today’s button: "Left yesterday · Revise Al-Baqarah, 12th page" (a day started and not finished), "Missed yesterday · …" (no session that day) or "Missed 3 days · …". Older days aren’t offered, and a page revised at any point in those days isn’t either.',
       '- Nothing moves until “Add to today” is tapped; then they come first in today’s session. Still unrevised the next day, they are offered again.',
-      '- “Keep daily amount” (Settings → Revision) decides the rest. On (the default): today keeps its usual size; the missed pages come first and the rest of the plan moves back by as many pages. Off: the missed pages go on top of today’s and nothing else moves.',
+      '- “Keep daily amount” (Settings → Revision) decides the rest. On (the default): today keeps its usual size; the missed pages come first and the rest of the plan moves back by as many pages. More missed pages than today holds: today takes the oldest, as many as it holds, and the rest go first on the next days the same way, until none are left. Off: the missed pages go on top of today’s and nothing else moves.',
       '- Added pages count for the day they came from (that is what can bring a streak back), never for today.',
     ),
   },

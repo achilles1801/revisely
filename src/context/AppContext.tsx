@@ -23,7 +23,8 @@ import {
   timestampToISOString,
 } from '../lib/schedulePersistence';
 import { logger } from '../lib/logger';
-import { carriedPagesFor } from '../lib/carryOver';
+import { carriedPagesFor, rollCarryOver } from '../lib/carryOver';
+import { useRevisionDay } from '../hooks/useRevisionDay';
 import { applyUpdateChannel } from '../lib/updateChannel';
 import { setStoreTester } from '../lib/updates/storeUpdates';
 import { reportMadeUnsure } from '../lib/askAuth';
@@ -457,6 +458,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   // Guard so the initial-load self-heal runs at most once per account and run.
   const hasSelfHealedOnLoad = useRef(false);
+  // saveUser, for the effects above where it's declared (the carry-over's roll).
+  const saveUserRef = useRef<((user: User) => Promise<void>) | null>(null);
   /** The sessions in the phone's copy at launch (what this phone last saw the server hold), for the launch's heal (SYNC-8). */
   const copySessions = useRef<{ uid: string; days: string[] } | null>(null);
   // Tracks which user.id we've already (re)scheduled the daily reminder for
@@ -1152,6 +1155,20 @@ export function AppProvider({ children }: { children: ReactNode }) {
     return overlaySessions(v.sessions, extra).map(firestoreSessionToLog);
   }, []);
 
+  // Whether the server's answer has every session this phone last saw it hold (within the sessions the app reads).
+  const answerHasCopySessions = useCallback(
+    (b: Base): boolean => {
+      if (copySessions.current?.uid !== uid) return false;
+      const answered = b.sessions ?? [];
+      const have = new Set(answered.map((x) => x.date));
+      // Past the sessions the app reads (SESSIONS_READ), an older one drops out of the answer by itself.
+      const oldest =
+        answered.length >= SESSIONS_READ ? answered.reduce((d, x) => (x.date < d ? x.date : d), answered[0].date) : '';
+      return !copySessions.current.days.some((day) => day >= oldest && !have.has(day));
+    },
+    [uid],
+  );
+
   // Self-heal on initial load, from what the server has (never from the copy
   // on the phone, which can be older than a change made on another phone):
   // once both pages and sessions have arrived, reconcile once. Later drift is
@@ -1164,18 +1181,30 @@ export function AppProvider({ children }: { children: ReactNode }) {
     // the session just saved and the next with it (seen in the scenarios, Dec 18 2026), and a heal from it wrote the days
     // before to the server, which other phones, the widget and Revo read. It waits for an answer that has it. A session
     // deleted on another phone keeps it waiting this launch; the copy drops it, and the next launch heals.
-    if (copySessions.current?.uid !== uid) return;
-    const answered = forThisUid.sessions ?? [];
-    const have = new Set(answered.map((x) => x.date));
-    // Past the sessions the app reads (SESSIONS_READ), an older one drops out of the answer by itself.
-    const oldest =
-      answered.length >= SESSIONS_READ ? answered.reduce((d, x) => (x.date < d ? x.date : d), answered[0].date) : '';
-    if (copySessions.current.days.some((day) => day >= oldest && !have.has(day))) return;
+    if (!answerHasCopySessions(forThisUid)) return;
     hasSelfHealedOnLoad.current = true;
     syncPagesFromLogs(pages, () => viewRef.current?.sessions.map(firestoreSessionToLog) ?? logs).catch((err) =>
       logger.warn('Self-heal failed', err),
     );
-  }, [forThisUid, pages, logs, syncPagesFromLogs, uid, cacheChecked]);
+  }, [forThisUid, pages, logs, syncPagesFromLogs, answerHasCopySessions, cacheChecked]);
+
+  // Leftovers Keep daily amount had no room for go on the next revision day, as many as it holds (CARRY-2). From what the
+  // server has, as the self-heal is, and not from an answer without a session this phone last saw: either could put back
+  // pages already revised (the day before's, in the scenarios).
+  const { day: revisionDay, date: revisionDate } = useRevisionDay(user);
+  const rolledFor = useRef<string | null>(null);
+  useEffect(() => {
+    if (!user || !forThisUid?.pagesFresh || !forThisUid.sessionsFresh || !answerHasCopySessions(forThisUid)) return;
+    const rolled = rollCarryOver(user, logs, revisionDate, revisablePages(pages));
+    if (rolled === user) return;
+    const key = `${user.id}:${revisionDay}`;
+    if (rolledFor.current === key) return;
+    rolledFor.current = key;
+    saveUserRef.current?.(rolled).catch((err: unknown) => {
+      logger.warn('Could not move the leftovers on to today', err);
+      if (rolledFor.current === key) rolledFor.current = null;
+    });
+  }, [user, logs, pages, forThisUid, answerHasCopySessions, revisionDay, revisionDate]);
 
   // ============================================================================
   // LOAD DATA (pull to refresh)
@@ -1231,6 +1260,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     },
     [enqueueOp],
   );
+  saveUserRef.current = saveUser;
 
   const createDefaultUser = useCallback((overrides?: Partial<User>): User => {
     return {

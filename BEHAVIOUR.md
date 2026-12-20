@@ -457,15 +457,24 @@ essentially it SHOULD be beginner path, middle path (what we have now), and hafz
   2026: the button "looks so off compared to everything else and completely knocks off the "start revision"
   button"). From 1.0.5, in both apps, that line (grey, without "Revise", ending in "Add to today") is a row of Today,
   which the ring opens (HOME-15).
-- **CARRY-2.** Keep daily amount (`shift`, the default): today keeps its size. The leftovers come
+- **CARRY-2.** Keep daily amount (`shift`, the default): today keeps its size, always. The leftovers come
   first, and the rest of the plan slides back by as many pages. With as many leftovers as today holds or
-  more, today is the leftovers alone, all of them, and the whole of today's plan moves on a day: revising
-  them finishes today (SESS-7), and today's own pages, the next day's now, are revised ahead (AHEAD-1,
-  AHEAD-3) if the user wants them (Majd, Nov 7 2026: "let it be missed pages only").
+  more, today is the oldest leftovers alone, as many as today holds, and the whole of today's plan moves on
+  a day: revising them finishes today (SESS-7), and today's own pages, the next day's now, are revised ahead
+  (AHEAD-1, AHEAD-3) if the user wants them (Majd, Nov 7 2026: "let it be missed pages only"). The
+  leftovers today has no room for go on the next revision day the app is opened on, the same way: first,
+  as many as that day holds, its own pages after them, and the plan slides back by as many again; any still
+  left go on the day after, until none are left. Leftovers today didn't get to go with them, first. Nothing
+  is dropped, and every leftover still counts for the day it was missed (SESS-6, SESS-7, CARRY-4). While
+  leftovers are going on this way, a day's own leftovers are offered (CARRY-1) once the last of them has
+  gone on. (Majd, Dec 19 2026: "i missed a few days and clicked add to today and it says i have 30 to
+  revise today but i have keep daily amount checked": three missed days of 10 all went on today.) Add
+  (CARRY-3) is unchanged.
 - **CARRY-3.** Add (`add`): the leftovers go on top of today's pages, and nothing else moves.
 - **CARRY-4.** A missed day (no session) is offered like the rest, but not added: nothing moves until the
   user taps "Add to today". Adding makes them today's pages; if they are still unrevised the day after,
-  they are offered again. (Changed Nov 2026: a missed day used to vanish.)
+  they are offered again, or, while Keep daily amount still has leftovers waiting (CARRY-2), they go on that day
+  first, before the rest. (Changed Nov 2026: a missed day used to vanish.)
 - **CARRY-5.** Saving an edit to the plan (not a new plan) leaves today's pages as they are, unless
   the edit changes today itself.
 
@@ -4088,6 +4097,7 @@ Fixed (the tests that pinned them are ordinary tests now):
 | CARRY-5 | With scattered leftovers, saving an edit to a later day brought a page revised yesterday back into today. | Saving keeps today's carry-over as it was (`settleCarryOverForNewPlan`, `src/lib/planChange.ts`). |
 | SESS-2, CARRY-2 | Today's session saved, then Add to today with Keep daily amount: the pages moved to tomorrow stayed in the session's assigned pages (the rules let them only grow), so Home said Done but the streak didn't count today. | A save from the session screen cuts the session's assignment to the day's own pages, in a change of its own (`session.assigned`, `src/lib/offline/ops.ts`); `firestore.rules` lets the list shrink to some of its pages. |
 | CARRY-2, SESS-7, SESS-2 | Keep daily amount with as many leftovers as today holds or more made today the leftovers alone, with no pages of its own: once they were all revised, Home still said "Continue at … 6 of 6", never Done, and today never counted for the streak. | A day the carried pages fill is finished by them (`duePagesOf`, `src/lib/carryOver.ts`): they are its session's assignment, and its session revising them finishes it while they stay credited to the days they were missed (`needDone`, `src/lib/aheadCredit.ts`). |
+| CARRY-2 | Keep daily amount with more leftovers than today holds put all of them on today: three missed days of 10 made today 30 (Majd's production app, Dec 19 2026). | Today takes the oldest, as many as it holds (`carriedOnItsDay`, `src/lib/algorithm.ts`); the rest wait in the carry and go on the next revision day the same way (`rollCarryOver`, `src/lib/carryOver.ts`, from AppContext on the server's data). |
 | SESS-6, CARRY-2 | A day missed entirely, added to today with Keep daily amount and revised, didn't come back: with no session of its own, the streak read it from the plan the carry had moved, which gave it other pages. | A day the last carry took pages from is read from the carry (`planDuePages`, `src/lib/carryOver.ts`). |
 | SESS-6 | A streak brought back in the grace window lasted a day: the next morning it fell back (6 to 1), because the run behind yesterday counted only days done on their own day. | A day restored in its grace window counts as on time from then on (`graceEndMs`, `src/lib/streakFromItems.ts`). |
 | ACCOUNT-3 | Delete account could stay on the spinner for good (Android E2E, Nov 7 2026): the server deleted the account in a second, its answer never reached the phone, and the call had no time limit, nor had the steps after it. | `deleteUserAccount` gets 30 s (`callFunction`'s `timeoutMs`), then Auth is asked whether the account still exists (`src/services/firestoreService.ts`); each later step has its own limit (`src/context/AuthContext.tsx`); Settings offers Try again. |
