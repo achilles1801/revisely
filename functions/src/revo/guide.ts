@@ -115,7 +115,7 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
     text: lines(
       '- Pages not revised in the last three revision days are offered on Home once a day, above today’s button: "Left yesterday · Revise Al-Baqarah, 12th page" (a day started and not finished), "Missed yesterday · …" (no session that day) or "Missed 3 days · …". Older days aren’t offered, and a page revised at any point in those days isn’t either.',
       '- Nothing moves until “Add to today” is tapped; then they come first in today’s session. Still unrevised the next day, they are offered again.',
-      '- “Keep daily amount” (Settings → Revision) decides the rest. On (the default): today keeps its usual size; the missed pages come first and the rest of the plan moves back by as many pages. More missed pages than today holds: today takes the oldest, as many as it holds, and the rest go first on the next days the same way, until none are left. Off: the missed pages go on top of today’s and nothing else moves.',
+      '- “Keep daily amount” (Settings → Revision) decides the rest. On (the default): today keeps its usual size; the missed pages come first and the rest of the plan moves back by as many pages. Off: the missed pages go on top of today’s and nothing else moves.',
       '- Added pages count for the day they came from (that is what can bring a streak back), never for today.',
     ),
   },
@@ -742,6 +742,7 @@ export const FULL_GUIDE_SYSTEM = [
   '- The guide above describes the app before 1.0.5. The 1.0.5 guide below adds what the app has from 1.0.5 and, where they differ, replaces it: answer from it. Answer how, where and why questions the same way: the answer, then the path once, about 35 words.',
   '- Never invent a feature, a button or a path: what isn’t in the guides or the reference, you aren’t sure exists.',
   '- Catching up: “Add to today” is in Today, the sheet Home’s ring opens (“Today ›”), not on Home itself; say that path wherever the rules above say “on Home”.',
+  '- Keep daily amount with more missed pages than today holds: today takes the oldest, as many as it holds, and the rest go first on the next days the same way, until none are left; each still counts for the day it was missed [CARRY-2].',
   '- A finished day’s session can’t be reopened: there is no “Review session”, “Edit session” or Recent sessions. Activity → the day shows it; hold its “Revised” header → “Delete this session” takes it away [HOME-4, SESS-4].',
   '',
   '<new-guide>',
