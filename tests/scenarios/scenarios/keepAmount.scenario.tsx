@@ -125,9 +125,12 @@ describe('Keep daily amount, more missed pages than a day holds', () => {
   /** The day's session on Home: its pages, revised through; then whether the day reads as done. */
   async function reviseDay(phone: Phone, at: string, expected: number[]): Promise<OpenApp> {
     const { app, home } = await openHome(phone, at);
-    // The leftovers waiting go on today once the server's data is in (no catch-up line while they do).
-    await app.until(() => home.catchUp() == null, 'the waiting leftovers to go on today');
+    // The leftovers waiting go on today once the server's data is in: today's carry (nothing is offered before it either,
+    // so the catch-up line can't tell).
+    const day = at.slice(0, 10);
+    await app.until(() => app.app.user?.carryOver?.day === day, 'the waiting leftovers to go on today');
     await app.untilSynced();
+    expect(home.catchUp()).toBeNull();
     const session = await home.startSession();
     expect(session.pages()).toEqual(expected);
     await session.swipeThrough();
