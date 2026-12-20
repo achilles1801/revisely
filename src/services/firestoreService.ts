@@ -462,7 +462,8 @@ function readKept<T>(q: Query<T>, fromServer = false): Promise<QuerySnapshot<T>>
     dropLingeringReads();
     lingeringFor = uid;
   }
-  if (uid == null || listenerPauses.size > 0 || resettingUid != null) return (fromServer ? getDocsFromServer : getDocs)(q);
+  if (uid == null || listenerPauses.size > 0 || resettingUid != null)
+    return (fromServer ? getDocsFromServer : getDocs)(q);
   return readLingering(q, fromServer);
 }
 
@@ -938,7 +939,7 @@ export async function getJournalEntries(
   const uid = userId || getCurrentUserId();
   // fromServer (Activity, ACT-36): never Firestore's memory, which is empty on a cold start and answered offline reads
   // with nothing; offline or before Auth the read fails instead, and what the phone kept stays on screen.
-  const read = <T,>(q: Query<T>) => readKept(q, fromServer);
+  const read = <T>(q: Query<T>) => readKept(q, fromServer);
   const [dayDocs, noteDocs] = await Promise.all([
     read(query(collection(db, 'users', uid, 'journal'), orderBy('date', 'desc'), limit(limitCount))),
     read(query(collectionGroup(db, 'entries'), where('uid', '==', uid))),
@@ -1404,10 +1405,7 @@ export async function getActivityItemsBetween(
   // with nothing; offline or before Auth the read fails instead, and what the phone kept stays on screen.
   const range = (c: ActivityItemKind) =>
     kinds.includes(c)
-      ? readKept(
-          query(collection(db, 'users', uid, c), where('day', '>=', from), where('day', '<=', to)),
-          fromServer,
-        )
+      ? readKept(query(collection(db, 'users', uid, c), where('day', '>=', from), where('day', '<=', to)), fromServer)
       : Promise.resolve({ docs: [] as QueryDocumentSnapshot[] });
   const [rev, mem, read] = await Promise.all([range('revisions'), range('memorizations'), range('reads')]);
   return {

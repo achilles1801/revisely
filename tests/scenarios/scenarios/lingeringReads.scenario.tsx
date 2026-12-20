@@ -73,12 +73,12 @@ it('[SYNC-11] the same read again listens to nothing new, and its answer has wha
 it('[SYNC-11] a query is let go when its time is up, when the account’s listeners are paused, and past the most kept at once', async () => {
   const { app, service, linger, revised } = await account();
 
-  // Its time up (two minutes; 80 ms here): nothing stays listened to, and the next read listens again.
-  linger.setLingerForTests(80);
+  // Its time up (two minutes after the answer; 400 ms here): nothing stays listened to, and the next read listens again.
+  linger.setLingerForTests(400);
   await revised();
   const each = linger.lingeringReads();
   expect(each).toBeGreaterThanOrEqual(4);
-  await sleep(300);
+  await sleep(1500);
   expect(linger.lingeringReads()).toBe(0);
   await revised();
   expect(linger.lingeringReads()).toBe(each);

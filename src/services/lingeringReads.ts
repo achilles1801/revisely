@@ -9,7 +9,15 @@
 // once from what the listener holds, and what it holds is kept current by the server: an answer is never older than
 // it was before, and a change from another device is in it sooner.
 
-import { getDocs, getDocsFromServer, onSnapshot, queryEqual, type DocumentData, type Query, type QuerySnapshot } from 'firebase/firestore';
+import {
+  getDocs,
+  getDocsFromServer,
+  onSnapshot,
+  queryEqual,
+  type DocumentData,
+  type Query,
+  type QuerySnapshot,
+} from 'firebase/firestore';
 
 /** How long a query stays listened to after it was last read. */
 export const LINGER_MS = 120_000;
@@ -81,7 +89,16 @@ export function readLingering<T = DocumentData>(query: Query<T>, fromServer = fa
   } catch {
     // The read below still answers (or says why not).
   }
-  return (fromServer ? getDocsFromServer : getDocs)(query);
+  const read = (fromServer ? getDocsFromServer : getDocs)(query);
+  // Its time counts from the answer, not from the asking: a slow read never finds its query already let go.
+  read.then(
+    () => {
+      const had = lingering.find((l) => queryEqual(l.query, query as unknown as Query<DocumentData>));
+      if (had) keepFor(had);
+    },
+    () => undefined,
+  );
+  return read;
 }
 
 /** Lets every lingering query go: signing out, another account, the end of a test. */
