@@ -33,7 +33,7 @@ import type { RevoContext } from './types';
  * `sources` gives the same data for what + attaches (lib/revo/facts). `extras` is what the greeting
  * also says and the context doesn't carry, as Home has it: "Done · N" and where the next day starts.
  */
-export function useRevoContext(): {
+export function useRevoContext({ context: wanted = true }: { /** false: only `build` and `sources`, made when asked for (TAB-9). */ context?: boolean } = {}): {
   day: string;
   context: RevoContext | null;
   extras: GreetingExtras;
@@ -74,7 +74,11 @@ export function useRevoContext(): {
       ? buildRevoContext({ user: src.user, pages: src.pages, logs: src.logs, snapshot: src.snapshot, history: src.history, patterns: revoPatternsOn(), recite: revoReciteOn(), recitation: recitation(), gaps, ramadan })
       : null;
   }, [sources, recitation, gaps, ramadan]);
+  // The context as it is now, for Revo's own screens. A screen that only hands Revo something when asked (Home's host,
+  // a juz's sheet) builds none until then (TAB-9): building it took 150 ms of every opening of the Juz sheet on CI's
+  // Android emulator, for a button most openings never tap.
   const { context, extras } = useMemo(() => {
+    if (!wanted) return { context: null, extras: {} };
     const src = sources();
     if (!src) return { context: null, extras: {} };
     const { snapshot } = src;
@@ -82,7 +86,7 @@ export function useRevoContext(): {
       context: buildRevoContext({ user: src.user, pages: src.pages, logs: src.logs, snapshot, history: src.history, patterns: revoPatternsOn(), recite: revoReciteOn(), recitation: recitation(), gaps, ramadan }),
       extras: greetingExtrasFor({ user: src.user, pages: src.pages, logs: src.logs, day, assignment, snapshot }),
     };
-  }, [sources, assignment, day, recitation, gaps, ramadan]);
+  }, [wanted, sources, assignment, day, recitation, gaps, ramadan]);
   return { day, context, extras, build, sources };
 }
 

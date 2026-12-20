@@ -198,6 +198,19 @@ function confirmDelete(title: string, message: string, onConfirm: () => void) {
   ]);
 }
 
+
+// The 60 days of the schedule from tomorrow, behind "In revision from Thursday" (a day's memorized pages, today). Worked
+// out once for an account, its pages and the day, not on every render of the day (TAB-9): 45 to 100 ms each time on CI's
+// Android emulator, and the day renders several times as it opens.
+const AHEAD_DAYS = 60;
+let aheadKept: { user: unknown; pages: unknown; from: number; days: number[][] } | null = null;
+function scheduleAhead(user: Parameters<typeof scheduledDaysFrom>[0], pages: UserPage[], from: Date): number[][] {
+  if (aheadKept && aheadKept.user === user && aheadKept.pages === pages && aheadKept.from === from.getTime()) return aheadKept.days;
+  const days = scheduledDaysFrom(user, revisablePages(pages), from, AHEAD_DAYS);
+  aheadKept = { user, pages, from: from.getTime(), days };
+  return days;
+}
+
 export function DayBlocks({
   day,
   today = day,
@@ -750,7 +763,7 @@ export function DayBlocks({
       return { title: t('activity.day.notInCustomPlan'), links: [{ label: t('activity.day.addToPlan'), arrow: true, onPress: () => onAddToPlan(outside), id: 'activity-add-to-plan' }] };
     }
     const [y, m, d] = today.split('-').map(Number);
-    const days = scheduledDaysFrom(user, revisablePages(pages), new Date(y, m - 1, d + 1), 60);
+    const days = scheduleAhead(user, pages, new Date(y, m - 1, d + 1));
     const at = days.findIndex((ps) => ps.some((p) => mine.includes(p)));
     const when =
       at < 0

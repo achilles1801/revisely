@@ -34,7 +34,14 @@ jest.mock('@react-navigation/native', () => {
 });
 jest.mock('../../../src/context/ReadingTimerContext', () => ({ useReadingTimer: () => ({ timer: null }) }));
 jest.mock('../../../src/lib/revo/open', () => ({ openRevo: jest.fn() }));
-jest.mock('../../../src/lib/revo/useRevoContext', () => ({ useRevoContext: () => ({ sources: () => null }) }));
+// What the sheet asks Revo's context for (TAB-9): its sources when Revo is asked, never a context built on opening.
+const mockRevoAsks: unknown[] = [];
+jest.mock('../../../src/lib/revo/useRevoContext', () => ({
+  useRevoContext: (wants?: unknown) => {
+    mockRevoAsks.push(wants);
+    return { sources: () => null };
+  },
+}));
 jest.mock('../../../src/lib/recordings', () => ({ listRecordings: jest.fn(async () => []) }));
 // Juz 28 revised today (a function: the mock below is hoisted above the constants).
 function mockRevisedToday() {
@@ -258,5 +265,75 @@ describe('the juz sheet', () => {
     fireEvent.press(header);
     await flush();
     expect(screen.getByText('Juz 28')).toBeTruthy();
+  });
+});
+
+// Opening a day builds only what it shows (TAB-9). Majd's Android phone, Dec 20 2026: "clicking things other than the
+// tabs for example anything in the activity page or even settings is still slow and laggy". On CI's Android emulator the
+// Juz sheet built Revo's whole context each time it opened (150 ms), for a button most openings never tap, and a day
+// with pages memorized today worked out 60 days of the schedule on every render (45 to 100 ms each).
+describe('opening a day builds only what it shows (TAB-9)', () => {
+  const service = () => jest.requireMock('../../../src/services/firestoreService') as { getActivityItemsForDay: jest.Mock };
+  afterEach(() => {
+    service().getActivityItemsForDay.mockImplementation(async () => ({ revisions: [mockRevisedToday()], memorized: [], reads: [] }));
+    jest.restoreAllMocks();
+  });
+  const day = (noop = jest.fn()) => (
+    <SafeAreaProvider initialMetrics={METRICS}>
+      <DayBlocks
+        day={TODAY}
+        today={TODAY}
+        revisionNotes={[]}
+        memorizationNotes={[]}
+        readings={[]}
+        notes={[]}
+        onEditReading={noop}
+        onEditNote={noop} onDeleteNote={noop} onDeleteAllNotes={noop}
+        revisedLog={null}
+        onDeleteRevised={noop}
+        onDeleteMemorized={noop}
+        onOpenRecording={noop}
+        onDeleteReading={noop}
+        onOpenPage={noop}
+      />
+    </SafeAreaProvider>
+  );
+
+  it('[TAB-9] the Juz sheet asks Revo for no context: only its sources, when Revo is asked', async () => {
+    setUp(false);
+    mockRevoAsks.length = 0;
+    render(day());
+    await flush();
+    fireEvent.press(screen.getByTestId('activity-block-revised-header'));
+    await flush();
+    expect(screen.getByText('Juz 28')).toBeTruthy();
+    expect(mockRevoAsks.length).toBeGreaterThan(0);
+    for (const wants of mockRevoAsks) expect(wants).toEqual({ context: false });
+  });
+
+  it('[TAB-9] pages memorized today: “In your revision from …” is worked out once, however often the day renders', async () => {
+    setUp(false);
+    mockApp.user = { id: 'u1', smartTrackingEnabled: false, dailyPageCapacity: 5 };
+    // Juz 4's first page memorized today.
+    service().getActivityItemsForDay.mockImplementation(async () => ({
+      revisions: [],
+      memorized: [{ id: 'm1', day: TODAY, pages: [62], minutes: null, updatedAt: null }],
+      reads: [],
+    }));
+    const ahead = jest.spyOn(jest.requireActual('../../../src/lib/algorithm') as { scheduledDaysFrom: (...args: never[]) => number[][] }, 'scheduledDaysFrom');
+    const view = render(day());
+    await flush();
+    expect(screen.getByText(/^In your revision/)).toBeTruthy();
+    expect(ahead).toHaveBeenCalledTimes(1);
+    for (let i = 0; i < 5; i++) view.rerender(day());
+    await flush();
+    expect(ahead).toHaveBeenCalledTimes(1);
+    expect(screen.getByText(/^In your revision/)).toBeTruthy();
+
+    // The account's pages changed (another page memorized): worked out again, once.
+    mockApp.pages = [...mockApp.pages, page(100, TODAY)];
+    view.rerender(day());
+    await flush();
+    expect(ahead).toHaveBeenCalledTimes(2);
   });
 });
