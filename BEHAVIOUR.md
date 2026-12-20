@@ -1001,6 +1001,12 @@ current basic sounds". October 2026's version was removed for the voices it offe
   zone give the kept times (exactly the worked-out ones), and any of them changing gives its own. Every render that
   shows a prayer or needs the day's Fajr (the revision day, the streak, Revo's context, the Prayer sheet) asked for
   three days of the sun's sums again. A caller gets its own dates, so moving one changes nobody else's.
+- **TAB-9.** Opening a day or a juz builds only what it shows. Revo's context (the day's snapshot, the patterns, the
+  gaps) is built by Revo's own screens, and by a screen that only hands Revo something (Home's host, a juz's sheet)
+  when Revo is asked, never as that screen opens or the account changes. And the 60 days of the schedule behind a
+  day's "In your revision from Thursday" are worked out once for the account, its pages and the day, however often the
+  day renders. (On CI's Android emulator the Juz sheet's opening built the context for 150 ms, and a day with pages
+  memorized today spent 45 to 100 ms on the schedule at each of its renders.)
 
 ## Sheets and updates
 
