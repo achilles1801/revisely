@@ -38,7 +38,9 @@ import {
   Query,
   Unsubscribe,
   type QueryDocumentSnapshot,
+  type QuerySnapshot,
 } from 'firebase/firestore';
+import { dropLingeringReads, readLingering } from './lingeringReads';
 import type { BackupListing, CloudRecording } from '../lib/recordings';
 import type { RevisionItem } from '../lib/revisionItems';
 import {
@@ -449,11 +451,29 @@ function listenToAccount(uid: string, kind: AccountListenerKind, start: () => Un
 }
 
 /**
+ * A screen's read (SYNC-11): its query stays listened to for a while, so the same read again answers at once, current
+ * with the server. Not while the account's listeners are paused or it is being reset (nothing of it is listened to
+ * then), and never across accounts: another one signed in lets every kept query go first.
+ */
+let lingeringFor: string | null = null;
+function readKept<T>(q: Query<T>, fromServer = false): Promise<QuerySnapshot<T>> {
+  const uid = auth.currentUser?.uid ?? null;
+  if (uid !== lingeringFor) {
+    dropLingeringReads();
+    lingeringFor = uid;
+  }
+  if (uid == null || listenerPauses.size > 0 || resettingUid != null) return (fromServer ? getDocsFromServer : getDocs)(q);
+  return readLingering(q, fromServer);
+}
+
+/**
  * Stops `uid`'s listeners (all, or those of `kinds`) until the returned resume is
  * called. Listeners subscribed meanwhile wait too. Pauses nest: a listener starts
  * again once every pause that holds it has resumed. Resuming twice does nothing.
  */
 export function pauseAccountListeners(uid: string, kinds: AccountListenerKind[] = LISTENER_KINDS): () => void {
+  // The queries kept listened to for the account's reads go too (SYNC-11); while paused, a read listens to nothing.
+  dropLingeringReads();
   for (const kind of kinds) listenerPauses.set(pauseKey(uid, kind), (listenerPauses.get(pauseKey(uid, kind)) ?? 0) + 1);
   for (const entry of accountListeners) {
     if (entry.uid !== uid || !kinds.includes(entry.kind) || !entry.stop) continue;
@@ -711,7 +731,7 @@ export async function setSessionCarriedPages(day: string, carriedPages: number[]
 
 export async function getRecentSessions(limitCount: number = 30, userId?: string): Promise<FirestoreSession[]> {
   const q = query(getSessionsCollectionRef(userId), orderBy('date', 'desc'), limit(limitCount));
-  const snapshot = await getDocs(q);
+  const snapshot = await readKept(q);
   return snapshot.docs.map((d) => d.data() as FirestoreSession);
 }
 
@@ -918,7 +938,7 @@ export async function getJournalEntries(
   const uid = userId || getCurrentUserId();
   // fromServer (Activity, ACT-36): never Firestore's memory, which is empty on a cold start and answered offline reads
   // with nothing; offline or before Auth the read fails instead, and what the phone kept stays on screen.
-  const read = fromServer ? getDocsFromServer : getDocs;
+  const read = <T,>(q: Query<T>) => readKept(q, fromServer);
   const [dayDocs, noteDocs] = await Promise.all([
     read(query(collection(db, 'users', uid, 'journal'), orderBy('date', 'desc'), limit(limitCount))),
     read(query(collectionGroup(db, 'entries'), where('uid', '==', uid))),
@@ -929,7 +949,7 @@ export async function getJournalEntries(
 /** One day's log: its notes oldest first, null when it has none. */
 export async function getJournalEntry(date: string, userId?: string): Promise<JournalEntry | null> {
   const dayRef = getJournalRef(date, userId);
-  const [dayDoc, noteDocs] = await Promise.all([getDoc(dayRef), getDocs(collection(dayRef, 'entries'))]);
+  const [dayDoc, noteDocs] = await Promise.all([getDoc(dayRef), readKept(collection(dayRef, 'entries'))]);
   const legacy = dayDoc.exists() ? legacyNotesOf(dayDoc.data() as FirestoreJournalEntry, date) : [];
   const notes = mergeNotes(
     legacy,
@@ -1035,14 +1055,14 @@ export async function getReadingSessions(
   const q = query(getReadingSessionsRef(userId), orderBy('startedAt', 'desc'), limit(limitCount));
   // fromServer (Activity, ACT-36): never Firestore's memory, which is empty on a cold start and answered offline reads
   // with nothing; offline or before Auth the read fails instead, and what the phone kept stays on screen.
-  const snapshot = await (fromServer ? getDocsFromServer : getDocs)(q);
+  const snapshot = await readKept(q, fromServer);
   return snapshot.docs.map((d) => readingSessionFromFirestore(d.id, d.data() as FirestoreReadingSession));
 }
 
 /** Sessions on one revision day (no ordering: sorted by the caller). */
 export async function getReadingSessionsForDay(date: string, userId?: string): Promise<ReadingSession[]> {
   const q = query(getReadingSessionsRef(userId), where('date', '==', date));
-  const snapshot = await getDocs(q);
+  const snapshot = await readKept(q);
   return snapshot.docs.map((d) => readingSessionFromFirestore(d.id, d.data() as FirestoreReadingSession));
 }
 
@@ -1081,10 +1101,10 @@ export async function getActivityItemsForDay(
 }> {
   const uid = userId || getCurrentUserId();
   const [rev, mem, read, ahead, sessions] = await Promise.all([
-    getDocs(query(collection(db, 'users', uid, 'revisions'), where('day', '==', day))),
-    getDocs(query(collection(db, 'users', uid, 'memorizations'), where('day', '==', day))),
-    getDocs(query(collection(db, 'users', uid, 'reads'), where('day', '==', day))),
-    getDocs(query(collection(db, 'users', uid, 'revisions'), where('countsFor', '==', day))),
+    readKept(query(collection(db, 'users', uid, 'revisions'), where('day', '==', day))),
+    readKept(query(collection(db, 'users', uid, 'memorizations'), where('day', '==', day))),
+    readKept(query(collection(db, 'users', uid, 'reads'), where('day', '==', day))),
+    readKept(query(collection(db, 'users', uid, 'revisions'), where('countsFor', '==', day))),
     memorizingEnabled()
       ? getMemorizingSessionsBetween(day, day, uid).catch((err) => {
           // The day's other items never wait on them.
@@ -1147,8 +1167,9 @@ export async function getMemorizingSessionsBetween(
   fromServer = false,
 ): Promise<MemorizingSession[]> {
   const uid = userId || getCurrentUserId();
-  const snap = await (fromServer ? getDocsFromServer : getDocs)(
+  const snap = await readKept(
     query(collection(db, 'users', uid, 'memorizing'), where('day', '>=', from), where('day', '<=', to)),
+    fromServer,
   );
   return snap.docs
     .map((d) => readSession(d.id, d.data()))
@@ -1383,8 +1404,9 @@ export async function getActivityItemsBetween(
   // with nothing; offline or before Auth the read fails instead, and what the phone kept stays on screen.
   const range = (c: ActivityItemKind) =>
     kinds.includes(c)
-      ? (fromServer ? getDocsFromServer : getDocs)(
+      ? readKept(
           query(collection(db, 'users', uid, c), where('day', '>=', from), where('day', '<=', to)),
+          fromServer,
         )
       : Promise.resolve({ docs: [] as QueryDocumentSnapshot[] });
   const [rev, mem, read] = await Promise.all([range('revisions'), range('memorizations'), range('reads')]);
@@ -1457,7 +1479,7 @@ export async function getRevisionItemsBefore(
   { id: string; day: string; countsFor: string; pages: number[]; assigned: number[]; occurredAt: number | null }[]
 > {
   const uid = userId || getCurrentUserId();
-  const snap = await getDocs(query(collection(db, 'users', uid, 'revisions'), where('day', '<', day)));
+  const snap = await readKept(query(collection(db, 'users', uid, 'revisions'), where('day', '<', day)));
   return snap.docs.map((d) => {
     const x = d.data();
     const occurred =
@@ -1481,7 +1503,7 @@ export async function getRevisionItemsBefore(
 export async function getMemorizationItems(
   userId: string,
 ): Promise<{ id: string; day: string; pages: number[]; verses?: number[]; minutes?: number }[]> {
-  const snap = await getDocs(collection(db, 'users', userId, 'memorizations'));
+  const snap = await readKept(collection(db, 'users', userId, 'memorizations'));
   return snap.docs.map((d) => {
     const data = d.data();
     return {
@@ -1503,8 +1525,9 @@ export async function getMemorizationsBetween(
   const uid = userId || getCurrentUserId();
   // fromServer (Activity, ACT-36): never Firestore's memory, which is empty on a cold start and answered offline reads
   // with nothing; offline or before Auth the read fails instead, and what the phone kept stays on screen.
-  const snap = await (fromServer ? getDocsFromServer : getDocs)(
+  const snap = await readKept(
     query(collection(db, 'users', uid, 'memorizations'), where('day', '>=', from), where('day', '<=', to)),
+    fromServer,
   );
   // An item added by the ayah carries its ayahs (MEM-2: it counts by their share of the page).
   return snap.docs.map((d) => {
@@ -1722,6 +1745,8 @@ export function isResettingAccount(uid: string | undefined | null): boolean {
 }
 export function setResettingAccount(uid: string | null): void {
   resettingUid = uid;
+  // Nothing of the account is listened to while it is reset: not the queries kept for its reads either (SYNC-11).
+  if (uid != null) dropLingeringReads();
 }
 
 /** What the server's tester reset did (functions resetMyData). */

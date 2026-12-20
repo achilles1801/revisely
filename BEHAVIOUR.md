@@ -717,6 +717,15 @@ current basic sounds". October 2026's version was removed for the voices it offe
   before. (Majd's Android phone, Dec 18 2026: "it's still rly slow navigating around the app especially when i click and
   switch through the tabs". The walk was 116-296 ms of the JavaScript thread on every return to Home or Activity, on a
   new account too, on CI's Android emulator.)
+- **SYNC-11.** A read asked for again soon costs no round trip. What a screen reads each time it shows (Activity's
+  items for its range and for a day, the daily log, the timed readings, the memorizing sessions) keeps its query
+  listened to for two minutes after it was last read; the same read in that time answers at once from the listener,
+  which the server keeps current, so the answer has what another device added, changed or deleted, never less than
+  before. At most 24 queries are kept this way, the one read longest ago let go first. Nothing is kept while the
+  account's listeners are paused (a reset, a delete: ACCOUNT-3) or after signing out, and another account never gets
+  the last one's. (Firestore keeps only a memory cache here and let go of a read's documents once it answered, so
+  every return to a screen downloaded the same documents and put them into the cache again: 100 to 300 ms of the JS
+  thread on CI's Android emulator, Dec 19 2026.)
 - **AUTH-2.** When the app finds the phone signed out at launch, though a sign-in was saved on it (the
   account's sign-ins were ended on the server, or it was disabled or deleted), the sign-in screen says "You were
   signed out. Sign in again to carry on." until the next sign-in, and Sentry hears of it once, with no account
