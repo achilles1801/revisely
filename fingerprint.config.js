@@ -40,6 +40,36 @@ function devWidgetAsCommitted(source, chunk, isEndOfFile) {
   return Buffer.from(storeWidgetText(Buffer.concat(parts).toString('utf8')), 'utf8');
 }
 
+// Revisely Dev's Android build alone has Reanimated's static flags on trial (plugins/withDevReanimatedFlags, Dec 2026, the
+// Android lag). The plugin changes nothing on iPhone, but a plugin in the config counts toward both platforms'
+// fingerprints, and a moved iPhone fingerprint cuts a Dev iPhone off its updates until a new TestFlight build is
+// installed. So, for Revisely Dev: the plugin's entry is left out of the config as hashed and its file is ignored
+// (below), and its flags are added to what only Android's fingerprint hashes (Android's autolinking). Android's moves
+// with the flags; iPhone's never does.
+const REANIMATED_PLUGIN = './plugins/withDevReanimatedFlags';
+const ANDROID_ONLY_SOURCE = 'rncoreAutolinkingConfig:android';
+
+/** What Android's fingerprint hashes for the flags on trial. */
+function reanimatedFlagsMark() {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const flags = require(REANIMATED_PLUGIN).DEV_FLAGS;
+  return `reanimatedStaticFlags:${JSON.stringify(Object.entries(flags).sort())}`;
+}
+
+/** The hashed config without the plugin's entry, and Android's own source with its flags. Anything else as given. */
+function devReanimatedFlagsAndroidOnly(source, chunk) {
+  if (source.type !== 'contents' || chunk == null) return chunk;
+  if (source.id !== 'expoConfig' && source.id !== ANDROID_ONLY_SOURCE) return chunk;
+  const text = Buffer.isBuffer(chunk) ? chunk.toString('utf8') : String(chunk);
+  if (source.id === ANDROID_ONLY_SOURCE) return `${text}\n${reanimatedFlagsMark()}`;
+  return text.split(`,"${REANIMATED_PLUGIN}"`).join('').split(`"${REANIMATED_PLUGIN}",`).join('');
+}
+
+/** Revisely Dev's hooks, one after the other. */
+function devHooks(source, chunk, isEndOfFile, encoding) {
+  return devReanimatedFlagsAndroidOnly(source, devWidgetAsCommitted(source, chunk, isEndOfFile, encoding));
+}
+
 module.exports = {
   // `extra` is JS config (Firebase web keys, client ids, Sentry DSN) carried by every update, not
   // native code. Counting it also made the hash depend on whether a .env was present.
@@ -72,7 +102,7 @@ module.exports = {
     // module's build/, ignored by default.)
     'modules/recite-engine/ios/core-bin/**/*',
   ],
-  ...(process.env.APP_VARIANT === 'dev' ? { fileHookTransform: devWidgetAsCommitted } : {}),
+  ...(process.env.APP_VARIANT === 'dev' ? { fileHookTransform: devHooks } : {}),
 };
 
 // Revisely Dev's own engine lock (core/recite-core.dev.lock: a Dev engine under Majd's waiver, while there is one) is read
@@ -80,6 +110,12 @@ module.exports = {
 if (process.env.APP_VARIANT !== 'dev') {
   module.exports.ignorePaths = [...module.exports.ignorePaths, 'modules/recite-engine/core/recite-core.dev.lock'];
 }
+// Revisely Dev: the flags plugin's file never counts (its flags do, for Android alone, above).
+if (process.env.APP_VARIANT === 'dev') {
+  module.exports.ignorePaths = [...module.exports.ignorePaths, 'plugins/withDevReanimatedFlags.js'];
+}
 
 module.exports.devWidgetAsCommitted = devWidgetAsCommitted;
+module.exports.devReanimatedFlagsAndroidOnly = devReanimatedFlagsAndroidOnly;
+module.exports.reanimatedFlagsMark = reanimatedFlagsMark;
 module.exports.storeWidgetText = storeWidgetText;

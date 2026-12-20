@@ -54,3 +54,46 @@ describe('withDevReanimatedFlags', () => {
     expect(require('../../package.json').reanimated).toBeUndefined();
   });
 });
+
+// fingerprint.config.js: the flags count toward Revisely Dev's Android fingerprint alone. A plugin in the config counts
+// toward both platforms', and a moved iPhone fingerprint cuts a Dev iPhone off its updates until a new build is installed.
+describe('the flags and the fingerprints', () => {
+  const load = (variant) => {
+    const saved = process.env.APP_VARIANT;
+    if (variant) process.env.APP_VARIANT = variant;
+    else delete process.env.APP_VARIANT;
+    try {
+      let config;
+      jest.isolateModules(() => {
+        config = require('../../fingerprint.config.js');
+      });
+      return config;
+    } finally {
+      if (saved === undefined) delete process.env.APP_VARIANT;
+      else process.env.APP_VARIANT = saved;
+    }
+  };
+  const hashedConfig = (plugins) => JSON.stringify({ name: 'Revisely Dev', plugins });
+
+  it('Revisely Dev: the config is hashed without the plugin, its file is ignored, and Android’s own source carries the flags', () => {
+    const dev = load('dev');
+    const hook = dev.fileHookTransform;
+    const without = hashedConfig(['expo-font', './plugins/withDevVariant', './plugins/withTestLoop']);
+    expect(hook({ type: 'contents', id: 'expoConfig' }, hashedConfig(['expo-font', './plugins/withDevVariant', './plugins/withTestLoop', './plugins/withDevReanimatedFlags']), true)).toBe(without);
+    expect(hook({ type: 'contents', id: 'expoConfig' }, hashedConfig(['./plugins/withDevReanimatedFlags', 'expo-font', './plugins/withDevVariant', './plugins/withTestLoop']), true)).toBe(without);
+    expect(dev.ignorePaths).toContain('plugins/withDevReanimatedFlags.js');
+
+    const android = hook({ type: 'contents', id: 'rncoreAutolinkingConfig:android' }, '{"dependencies":{}}', true);
+    expect(android).toBe('{"dependencies":{}}\nreanimatedStaticFlags:[["ANDROID_SYNCHRONOUSLY_UPDATE_UI_PROPS",true]]');
+    // iPhone's own source, and every other one, are hashed as they are.
+    expect(hook({ type: 'contents', id: 'rncoreAutolinkingConfig:ios' }, '{"dependencies":{}}', true)).toBe('{"dependencies":{}}');
+    expect(hook({ type: 'contents', id: 'rncoreAutolinkingConfig' }, '{}', true)).toBe('{}');
+    expect(hook({ type: 'file', filePath: 'package.json' }, Buffer.from('{}'), true).toString()).toBe('{}');
+  });
+
+  it('the store app has no such hook and ignores nothing new', () => {
+    const store = load(undefined);
+    expect(store.fileHookTransform).toBeUndefined();
+    expect(store.ignorePaths).not.toContain('plugins/withDevReanimatedFlags.js');
+  });
+});
