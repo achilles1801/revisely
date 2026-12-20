@@ -30,7 +30,7 @@ import {
   writeBatch,
   Timestamp,
   serverTimestamp,
-  runTransaction,
+  runTransaction as serverTransaction,
   deleteField,
   increment,
   DocumentReference,
@@ -41,6 +41,21 @@ import {
   type QuerySnapshot,
 } from 'firebase/firestore';
 import { dropLingeringReads, readLingering } from './lingeringReads';
+
+/**
+ * A transaction writes on the server, past the phone's listeners: what they hold is behind it until the server tells
+ * them, a moment later. A screen that reads right after its own write (pages marked memorized, a note changed) must
+ * have it, so the queries kept listened to for reads (SYNC-11) are let go and that read asks the server, as it always
+ * did. (Writes that aren't transactions are in the listeners at once.) Found by memorizingStreak.scenario on CI, Dec 20
+ * 2026: the streak stayed at 430 days after a page was marked.
+ */
+const runTransaction: typeof serverTransaction = async (...args) => {
+  try {
+    return await serverTransaction(...args);
+  } finally {
+    dropLingeringReads();
+  }
+};
 import type { BackupListing, CloudRecording } from '../lib/recordings';
 import type { RevisionItem } from '../lib/revisionItems';
 import {
@@ -1830,14 +1845,19 @@ export async function callFunction(
   data: Record<string, unknown>,
   opts: { timeoutMs?: number } = {},
 ): Promise<unknown> {
-  if (!opts.timeoutMs) return callFunctionNow(user, name, data);
-  const controller = new AbortController();
-  return withTimeLimit(
-    callFunctionNow(user, name, data, controller.signal),
-    opts.timeoutMs,
-    `${name} didn't answer in time.`, // i18n-ignore (an error for logs)
-    () => controller.abort(),
-  );
+  try {
+    if (!opts.timeoutMs) return await callFunctionNow(user, name, data);
+    const controller = new AbortController();
+    return await withTimeLimit(
+      callFunctionNow(user, name, data, controller.signal),
+      opts.timeoutMs,
+      `${name} didn't answer in time.`, // i18n-ignore (an error for logs)
+      () => controller.abort(),
+    );
+  } finally {
+    // A function may have written on the server, past the phone's listeners: the next read asks the server (SYNC-11).
+    dropLingeringReads();
+  }
 }
 
 /** Where a callable is and the headers it needs: the account's ID token and App Check. */
@@ -1925,6 +1945,20 @@ async function callFunctionNow(
  * A server that doesn't stream answers as before.
  */
 export async function callFunctionStreaming(
+  user: NonNullable<typeof auth.currentUser>,
+  name: string,
+  data: Record<string, unknown>,
+  onChunk: (chunk: unknown) => void,
+): Promise<unknown> {
+  try {
+    return await callFunctionStreamingNow(user, name, data, onChunk);
+  } finally {
+    // As callFunction: what it wrote on the server is in the next read (SYNC-11).
+    dropLingeringReads();
+  }
+}
+
+async function callFunctionStreamingNow(
   user: NonNullable<typeof auth.currentUser>,
   name: string,
   data: Record<string, unknown>,

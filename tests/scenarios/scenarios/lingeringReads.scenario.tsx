@@ -106,3 +106,22 @@ it('[SYNC-11] a query is let go when its time is up, when the account’s listen
   expect(linger.lingeringReads()).toBe(0);
   await app.close();
 });
+
+it('[SYNC-11] a write that goes straight to the server (a transaction, a function) is in the very next read', async () => {
+  const { app, service, linger } = await account();
+  const memorized = async () => (await service.getActivityItemsForDay(DAY)).memorized.flatMap((m) => m.pages).sort((a, b) => a - b);
+  // The day is read, and its queries stay listened to.
+  expect(await memorized()).toEqual([]);
+  expect(linger.lingeringReads()).toBeGreaterThanOrEqual(4);
+
+  // Pages marked memorized: a transaction on the server, which the phone's listeners hear of a moment later. Twenty
+  // times over, the read right after each has it (the listeners' copy would be behind: the streak stayed a day short).
+  for (let page = 30; page < 50; page++) {
+    await service.addMemorizationPages(DAY, [page], Date.now(), app.uid);
+    expect(await memorized()).toContain(page);
+  }
+  expect(await memorized()).toEqual(Array.from({ length: 20 }, (_, i) => 30 + i));
+  // And the day lingers again from that read on.
+  expect(linger.lingeringReads()).toBeGreaterThanOrEqual(4);
+  await app.close();
+});
