@@ -985,6 +985,10 @@ current basic sounds". October 2026's version was removed for the voices it offe
   views (it was three times). (Dec 18 2026, the same report as TAB-5: every first tap of Activity built all of
   the old view's items and days and showed none, about half a second of the JavaScript thread on CI's Android emulator with
   305 pages of history; `screens/activity/ActivityScreen.tsx`, `lib/quranData.ts`, `lib/shelf/books.ts`.)
+- **TAB-8.** A day's prayer times at a place are worked out once and kept: the same place, day, settings and phone
+  zone give the kept times (exactly the worked-out ones), and any of them changing gives its own. Every render that
+  shows a prayer or needs the day's Fajr (the revision day, the streak, Revo's context, the Prayer sheet) asked for
+  three days of the sun's sums again. A caller gets its own dates, so moving one changes nobody else's.
 
 ## Sheets and updates
 
@@ -1045,6 +1049,10 @@ current basic sounds". October 2026's version was removed for the voices it offe
   keyboard went away and only a second tap picked it (the iOS E2E app log, Dec 7 2026, in Answer first's sheet and the find sheet,
   whose lists shrink as you type). Your surahs' Edit rises above the keyboard: without it, the narrowed list shrank the sheet
   behind the keyboard. Revised elsewhere's, the translations' and Revo's lists already took the first tap.
+- **SHEET-5.** A sheet never opened costs nothing: `v2/Sheet` makes its insides (the modal's turn, the drag gesture, its
+  animated values and styles) the first time it is shown, and keeps them from then on, so it opens, closes, waits its
+  turn (SHEET-1) and opens again exactly as before. A screen holds a sheet for everything it can open (Settings about
+  twenty on every page), and until Dec 19 2026 made them all each time it was pushed.
 - **TEXT-1.** A name and its value are both read, at every text size: in Audio Options, Edit schedule (its days and its Daily
   amount sheet) and a day of it, Calculation, a day in Activity, All activity (and Home's Recent sessions, the same rows) and Last
   revised. The text there stops growing at
@@ -3846,6 +3854,12 @@ by hand, carried pages, the Fajr boundary, every zone, Arabic) and checks these 
   at all on my iphone". On Android a formatter costs a millisecond or more to make, several times an iPhone's, and
   every number and date made its own: the Read tab's 114 rows spent 300–390 ms of each visit there and Activity about
   250 ms, on CI's Android emulator.)
+- **LANG-8.** Asking for a text again never slows a screen: `t()` keeps each answer under its key and its values (strings,
+  numbers, true or false) and gives the kept one, exactly the text a lookup gives, in English and Arabic. Another
+  language or a changed string drops every kept text; a value that isn't plain (an object) is looked up each time. On
+  Android a lookup cost about 0.3 ms, and a screen asks for hundreds every time it renders (Settings: 363), which was a
+  quarter of a tap inside Settings or Activity (Majd, Dec 20 2026: "clicking things other than the tabs for example
+  anything in the activity page or even settings is still slow and laggy").
 
 ## The Ramadan theme
 

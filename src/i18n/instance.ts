@@ -45,8 +45,54 @@ void i18n.use(digitsFormatter).init({
   returnNull: false,
 });
 
+const lookUp = i18n.getFixedT(null, 'translation');
+
+// A text asked for again is answered from a kept copy (BEHAVIOUR.md LANG-8). A lookup walks the key's path, fills in
+// the values and looks for nested keys, about 0.3 ms each on an Android phone, and a screen asks for hundreds every
+// time it renders (Settings: 363). The same key with the same values gives the same text until the language or the
+// strings themselves change, and then every copy is dropped.
+const KEPT_MAX = 4000;
+const kept = new Map<string, string>();
+const forget = () => kept.clear();
+i18n.on('languageChanged', forget);
+i18n.store.on('added', forget);
+i18n.store.on('removed', forget);
+
+/** What a call is kept under: its key and plain values. null: asked for each time (a value that isn't plain). */
+function keptAs(key: unknown, options: unknown): string | null {
+  if (typeof key !== 'string') return null;
+  if (options === undefined) return key;
+  if (options === null || typeof options !== 'object') return null;
+  let name = key;
+  for (const field in options as Record<string, unknown>) {
+    const value = (options as Record<string, unknown>)[field];
+    if (typeof value === 'string') name += `\u0001${field}\u0002s${value.length}:${value}`;
+    else if (typeof value === 'number') name += `\u0001${field}\u0002n${Object.is(value, -0) ? '-0' : String(value)}`;
+    else if (typeof value === 'boolean') name += `\u0001${field}\u0002b${String(value)}`;
+    else return null;
+  }
+  return name;
+}
+
 /** The text for a key, in the app's language. */
-export const t = i18n.getFixedT(null, 'translation');
+export const t = ((key: unknown, options?: unknown, ...rest: unknown[]) => {
+  const look = lookUp as unknown as (...args: unknown[]) => unknown;
+  const name = rest.length === 0 ? keptAs(key, options) : null;
+  if (name === null) return look(key, options, ...rest);
+  const had = kept.get(name);
+  if (had !== undefined) return had;
+  const text = options === undefined ? look(key) : look(key, options);
+  if (typeof text === 'string') {
+    if (kept.size >= KEPT_MAX) kept.clear();
+    kept.set(name, text);
+  }
+  return text;
+}) as unknown as typeof lookUp;
+
+/** How many texts are kept (tests). */
+export function keptTexts(): number {
+  return kept.size;
+}
 
 /** The language the app is showing ('en', 'ar'). */
 export function currentLanguage(): string {
