@@ -5,7 +5,7 @@
 import React from 'react';
 import { act, render } from '@testing-library/react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { keepSame, sameData } from '../../../src/lib/sameData';
+import { keepSame, sameData, useKeptSame } from '../../../src/lib/sameData';
 import { keepMemorizedToday, useMemorizedKept } from '../../../src/lib/memorizing/todayKept';
 
 describe('sameData', () => {
@@ -28,6 +28,32 @@ describe('sameData', () => {
     const next = [{ id: 'r1', pages: [5, 6] }];
     expect(keepSame(had, next)).toBe(next);
     expect(keepSame<typeof had | null>(null, next)).toBe(next);
+  });
+});
+
+describe('something made again from another copy of the same answer', () => {
+  it('[TAB-6] stays the object it was while the data is the same, so nothing built from it is built again; a change is taken', () => {
+    const builds: unknown[] = [];
+    function Probe({ answer }: { answer: { list: { id: string; pages: number[] }[] } }) {
+      // As the Activity tab: the server's answer after the phone's kept copy, laid out again each time.
+      const shown = useKeptSame(React.useMemo(() => ({ list: answer.list.map((i) => ({ ...i })) }), [answer]));
+      React.useMemo(() => builds.push(shown), [shown]);
+      return null;
+    }
+    const first = { list: [{ id: 'r1', pages: [5, 6] }] };
+    const screen = render(<Probe answer={first} />);
+    expect(builds).toHaveLength(1);
+    // Another object, the same data: three times over.
+    for (let i = 0; i < 3; i++) screen.rerender(<Probe answer={{ list: [{ id: 'r1', pages: [5, 6] }] }} />);
+    expect(builds).toHaveLength(1);
+    // A page more: built once, from the new data.
+    screen.rerender(<Probe answer={{ list: [{ id: 'r1', pages: [5, 6, 7] }] }} />);
+    expect(builds).toHaveLength(2);
+    expect(builds[1]).toEqual({ list: [{ id: 'r1', pages: [5, 6, 7] }] });
+    // And back to what it was first: a change again, not the object kept from before.
+    screen.rerender(<Probe answer={{ list: [{ id: 'r1', pages: [5, 6] }] }} />);
+    expect(builds).toHaveLength(3);
+    expect(builds[2]).toEqual(first);
   });
 });
 
