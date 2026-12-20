@@ -979,6 +979,9 @@ current basic sounds". October 2026's version was removed for the voices it offe
   Android phone, Dec 18 2026: "it's still rly slow navigating around the app especially when i click and switch through
   the tabs". Each return to Activity built and drew its rows again and wrote a year of items four times, with nothing
   changed.)
+  The same holds for the first answer of a launch, when the Activity tab is on screen from the phone's kept copy
+  (ACT-36): a server answer with the same items leaves the tab as drawn, not one render (until Dec 19 2026 it built the
+  whole tab a second time).
 - **TAB-7.** Activity's first visit builds only what it shows. The calendar view's items and days, which came before
   Activity's sections, are built only for an account without the sections (none signed in), and each page's surahs are found
   once, each caller getting its own copy. Coverage's shelf works out each page's recency once, for its pages and both of its
