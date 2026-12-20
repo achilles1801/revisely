@@ -34,6 +34,8 @@ afterEach(async () => {
   cleanup();
   require('react-native/Libraries/Modal/Modal').resetModalsForTests();
   require('../../../src/components/v2/modalTurn').resetModalTurnsForTests();
+  // The queries kept listened to for a screen's reads (SYNC-11) are this test's alone.
+  require('../../../src/services/lingeringReads').dropLingeringReads();
   setOnline(true);
   resetNotifications();
   restoreClock();
