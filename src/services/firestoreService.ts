@@ -466,8 +466,9 @@ function listenToAccount(uid: string, kind: AccountListenerKind, start: () => Un
 }
 
 /**
- * A screen's read (SYNC-11): its query stays listened to for a while, so the same read again answers at once, current
- * with the server. Not while the account's listeners are paused or it is being reset (nothing of it is listened to
+ * A read for a screen that only shows what it reads (SYNC-11): its query stays listened to for a while, so the same
+ * read again answers at once, current with the server. Never for a read a write is built from (those are readNow or
+ * getDocs: the server's answer at that moment). Not while the account's listeners are paused or it is being reset (nothing of it is listened to
  * then), and never across accounts: another one signed in lets every kept query go first.
  */
 let lingeringFor: string | null = null;
@@ -480,6 +481,11 @@ function readKept<T>(q: Query<T>, fromServer = false): Promise<QuerySnapshot<T>>
   if (uid == null || listenerPauses.size > 0 || resettingUid != null)
     return (fromServer ? getDocsFromServer : getDocs)(q);
   return readLingering(q, fromServer);
+}
+
+/** A read that asks the server each time, as every read did: for anything a write is built from. */
+function readNow<T>(q: Query<T>, fromServer = false): Promise<QuerySnapshot<T>> {
+  return (fromServer ? getDocsFromServer : getDocs)(q);
 }
 
 /**
@@ -747,7 +753,7 @@ export async function setSessionCarriedPages(day: string, carriedPages: number[]
 
 export async function getRecentSessions(limitCount: number = 30, userId?: string): Promise<FirestoreSession[]> {
   const q = query(getSessionsCollectionRef(userId), orderBy('date', 'desc'), limit(limitCount));
-  const snapshot = await readKept(q);
+  const snapshot = await getDocs(q);
   return snapshot.docs.map((d) => d.data() as FirestoreSession);
 }
 
@@ -1078,7 +1084,7 @@ export async function getReadingSessions(
 /** Sessions on one revision day (no ordering: sorted by the caller). */
 export async function getReadingSessionsForDay(date: string, userId?: string): Promise<ReadingSession[]> {
   const q = query(getReadingSessionsRef(userId), where('date', '==', date));
-  const snapshot = await readKept(q);
+  const snapshot = await getDocs(q);
   return snapshot.docs.map((d) => readingSessionFromFirestore(d.id, d.data() as FirestoreReadingSession));
 }
 
@@ -1090,6 +1096,8 @@ export async function getReadingSessionsForDay(date: string, userId?: string): P
 export async function getActivityItemsForDay(
   day: string,
   userId?: string,
+  /** A screen that only shows them (SYNC-11): the queries stay listened to. Never for a read a write is built from. */
+  kept = false,
 ): Promise<{
   revisions: {
     id: string;
@@ -1116,11 +1124,12 @@ export async function getActivityItemsForDay(
   sessions?: MemorizingSession[];
 }> {
   const uid = userId || getCurrentUserId();
+  const ask = <T>(q: Query<T>) => (kept ? readKept(q) : getDocs(q));
   const [rev, mem, read, ahead, sessions] = await Promise.all([
-    readKept(query(collection(db, 'users', uid, 'revisions'), where('day', '==', day))),
-    readKept(query(collection(db, 'users', uid, 'memorizations'), where('day', '==', day))),
-    readKept(query(collection(db, 'users', uid, 'reads'), where('day', '==', day))),
-    readKept(query(collection(db, 'users', uid, 'revisions'), where('countsFor', '==', day))),
+    ask(query(collection(db, 'users', uid, 'revisions'), where('day', '==', day))),
+    ask(query(collection(db, 'users', uid, 'memorizations'), where('day', '==', day))),
+    ask(query(collection(db, 'users', uid, 'reads'), where('day', '==', day))),
+    ask(query(collection(db, 'users', uid, 'revisions'), where('countsFor', '==', day))),
     memorizingEnabled()
       ? getMemorizingSessionsBetween(day, day, uid).catch((err) => {
           // The day's other items never wait on them.
@@ -1183,7 +1192,7 @@ export async function getMemorizingSessionsBetween(
   fromServer = false,
 ): Promise<MemorizingSession[]> {
   const uid = userId || getCurrentUserId();
-  const snap = await readKept(
+  const snap = await readNow(
     query(collection(db, 'users', uid, 'memorizing'), where('day', '>=', from), where('day', '<=', to)),
     fromServer,
   );
@@ -1390,6 +1399,8 @@ export async function getActivityItemsBetween(
   userId?: string,
   fromServer = false,
   kinds: readonly ActivityItemKind[] = ALL_KINDS,
+  /** A screen that only shows them (SYNC-11): the queries stay listened to. Never for a read a write is built from. */
+  kept = false,
 ): Promise<{
   revisions: {
     id: string;
@@ -1420,7 +1431,10 @@ export async function getActivityItemsBetween(
   // with nothing; offline or before Auth the read fails instead, and what the phone kept stays on screen.
   const range = (c: ActivityItemKind) =>
     kinds.includes(c)
-      ? readKept(query(collection(db, 'users', uid, c), where('day', '>=', from), where('day', '<=', to)), fromServer)
+      ? (kept ? readKept : readNow)(
+          query(collection(db, 'users', uid, c), where('day', '>=', from), where('day', '<=', to)),
+          fromServer,
+        )
       : Promise.resolve({ docs: [] as QueryDocumentSnapshot[] });
   const [rev, mem, read] = await Promise.all([range('revisions'), range('memorizations'), range('reads')]);
   return {
@@ -1516,7 +1530,7 @@ export async function getRevisionItemsBefore(
 export async function getMemorizationItems(
   userId: string,
 ): Promise<{ id: string; day: string; pages: number[]; verses?: number[]; minutes?: number }[]> {
-  const snap = await readKept(collection(db, 'users', userId, 'memorizations'));
+  const snap = await getDocs(collection(db, 'users', userId, 'memorizations'));
   return snap.docs.map((d) => {
     const data = d.data();
     return {
@@ -1538,7 +1552,7 @@ export async function getMemorizationsBetween(
   const uid = userId || getCurrentUserId();
   // fromServer (Activity, ACT-36): never Firestore's memory, which is empty on a cold start and answered offline reads
   // with nothing; offline or before Auth the read fails instead, and what the phone kept stays on screen.
-  const snap = await readKept(
+  const snap = await readNow(
     query(collection(db, 'users', uid, 'memorizations'), where('day', '>=', from), where('day', '<=', to)),
     fromServer,
   );

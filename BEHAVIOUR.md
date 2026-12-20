@@ -717,13 +717,17 @@ current basic sounds". October 2026's version was removed for the voices it offe
   before. (Majd's Android phone, Dec 18 2026: "it's still rly slow navigating around the app especially when i click and
   switch through the tabs". The walk was 116-296 ms of the JavaScript thread on every return to Home or Activity, on a
   new account too, on CI's Android emulator.)
-- **SYNC-11.** A read asked for again soon costs no round trip. What a screen reads each time it shows (Activity's
-  items for its range and for a day, the daily log, the timed readings, the memorizing sessions) keeps its query
+- **SYNC-11.** A read asked for again soon costs no round trip. What a screen only shows (the Activity tab's items for
+  its range, a day's items on its screen, a juz's sheet, the daily log, the timed readings, the account's older
+  revisions) keeps its query
   listened to for two minutes after it was last read; the same read in that time answers at once from the listener,
   which the server keeps current, so the answer has what another device added, changed or deleted once the listener
   has heard of it. A write this phone makes straight on the server (a transaction: pages marked memorized, a note; a
   Cloud Function) lets every kept query go, so the read right after it asks the server and always has it. At most 24
-  queries are kept this way, the one read longest ago let go first. Nothing is kept while the
+  queries are kept this way, the one read longest ago let go first. A read a write is built from is never one of
+  them and asks the server each time: the memorized entries behind deleting or editing one, a day's items for the +
+  sheet, Home's history (the session's pages, the carry-over), today's memorizing and its year (the streak), and
+  every read the outbox and the launch's self-heal (SYNC-8) make. Nothing is kept while the
   account's listeners are paused (a reset, a delete: ACCOUNT-3) or after signing out, and another account never gets
   the last one's. (Firestore keeps only a memory cache here and let go of a read's documents once it answered, so
   every return to a screen downloaded the same documents and put them into the cache again: 100 to 300 ms of the JS

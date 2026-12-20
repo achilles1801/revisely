@@ -24,7 +24,8 @@ async function account() {
   const linger = app.mods.require<Linger>('src/services/lingeringReads');
   linger.dropLingeringReads();
   linger.setLingerForTests();
-  const revised = async (day = DAY) => (await service.getActivityItemsForDay(day)).revisions.map((r) => `${r.id}:${r.pages.join(',')}`).sort();
+  // As the day's screen reads it: shown only, so its queries are kept.
+  const revised = async (day = DAY) => (await service.getActivityItemsForDay(day, undefined, true)).revisions.map((r) => `${r.id}:${r.pages.join(',')}`).sort();
   /** Read again until the answer is `want` (the listener hears of a change a moment after the server has it). */
   const until = async (want: string[], what: string) => {
     const deadline = Date.now() + 20_000;
@@ -109,7 +110,7 @@ it('[SYNC-11] a query is let go when its time is up, when the account’s listen
 
 it('[SYNC-11] a write that goes straight to the server (a transaction, a function) is in the very next read', async () => {
   const { app, service, linger } = await account();
-  const memorized = async () => (await service.getActivityItemsForDay(DAY)).memorized.flatMap((m) => m.pages).sort((a, b) => a - b);
+  const memorized = async () => (await service.getActivityItemsForDay(DAY, undefined, true)).memorized.flatMap((m) => m.pages).sort((a, b) => a - b);
   // The day is read, and its queries stay listened to.
   expect(await memorized()).toEqual([]);
   expect(linger.lingeringReads()).toBeGreaterThanOrEqual(4);
@@ -125,5 +126,41 @@ it('[SYNC-11] a write that goes straight to the server (a transaction, a functio
   expect(await memorized()).toEqual(Array.from({ length: 20 }, (_, i) => 30 + i));
   // And the day lingers again from that read on.
   expect(linger.lingeringReads()).toBeGreaterThanOrEqual(4);
+  await app.close();
+});
+
+// A write built from an answer that misses another device's change is worse than a screen a moment behind. So only
+// what a screen shows is read from kept queries; what a write is built from asks the server each time, as before:
+// the account's memorized entries (deleting or editing one takes pages off by what the others hold), a day's items for
+// the + sheet, Home's history (the session's pages, the carry-over), today's memorizing and its year (the streak).
+it('[SYNC-11] a read a write is built from asks the server each time: nothing kept, and a second device’s change is in it at once', async () => {
+  const { app, service, linger, revised } = await account();
+  // The day's screen has read the day: its queries are kept.
+  await revised();
+  const kept = linger.lingeringReads();
+  expect(kept).toBeGreaterThanOrEqual(4);
+  const before = { ...linger.lingerCounts };
+
+  for (let n = 1; n <= 5; n++) {
+    // A second device memorizes a page that day and revises one: on the server now.
+    await setServerDoc(`users/${app.uid}/memorizations/other-${n}`, { day: DAY, pages: [100 + n], minutes: null });
+    await setServerDoc(`users/${app.uid}/revisions/other-${n}`, { day: DAY, countsFor: DAY, pages: [200 + n], skipped: [], assigned: [200 + n], minutes: null, occurredAt: n });
+    // Read at once, with no wait for any listener: each has it.
+    const [entries, day, range, year] = await Promise.all([
+      service.getMemorizationItems(app.uid),
+      service.getActivityItemsForDay(DAY),
+      service.getActivityItemsBetween('2026-11-01', DAY),
+      service.getMemorizationsBetween('2026-01-01', DAY, app.uid, true),
+    ]);
+    expect(entries.flatMap((m) => m.pages)).toContain(100 + n);
+    expect(day.memorized.flatMap((m) => m.pages)).toContain(100 + n);
+    expect(day.revisions.flatMap((r) => r.pages)).toContain(200 + n);
+    expect(range.revisions.flatMap((r) => r.pages)).toContain(200 + n);
+    expect(range.memorized.flatMap((m) => m.pages)).toContain(100 + n);
+    expect(year.flatMap((m) => m.pages)).toContain(100 + n);
+  }
+  // None of those reads listened to anything, or answered from what is kept.
+  expect(linger.lingerCounts).toEqual(before);
+  expect(linger.lingeringReads()).toBe(kept);
   await app.close();
 });
