@@ -64,7 +64,13 @@ describe('fingerprint.config.js', () => {
     expect(loadConfig().fileHookTransform).toBeUndefined();
     expect(loadConfig('store').fileHookTransform).toBeUndefined();
     const dev = loadConfig('dev');
-    expect(dev.fileHookTransform).toBe(dev.devWidgetAsCommitted);
+    // The widget's hook first, then the flags' (plugins/__tests__/withDevReanimatedFlags.test.js).
+    expect(dev.fileHookTransform).toBe(dev.devHooks);
+    const widget = { type: 'file', filePath: 'targets/widget/Probe.swift' };
+    expect(dev.devHooks(widget, Buffer.from('let group = "group.com.revisionbuddy.app.dev"'), true).toString()).toBe(
+      dev.devWidgetAsCommitted(widget, Buffer.from('let group = "group.com.revisionbuddy.app.dev"'), true).toString(),
+    );
+    expect(dev.devHooks(widget, Buffer.from('let group = "group.com.revisionbuddy.app.dev"'), true).toString()).toBe('let group = "group.com.revisionbuddy.app"');
   });
 
   it("counts Revisely Dev's own engine lock toward Dev's fingerprints only; the store app's lock and the fetched files toward neither or both as they should", () => {

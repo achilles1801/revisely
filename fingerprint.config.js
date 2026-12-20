@@ -116,6 +116,7 @@ if (process.env.APP_VARIANT === 'dev') {
 }
 
 module.exports.devWidgetAsCommitted = devWidgetAsCommitted;
+module.exports.devHooks = devHooks;
 module.exports.devReanimatedFlagsAndroidOnly = devReanimatedFlagsAndroidOnly;
 module.exports.reanimatedFlagsMark = reanimatedFlagsMark;
 module.exports.storeWidgetText = storeWidgetText;
