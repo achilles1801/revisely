@@ -130,8 +130,7 @@ export function JuzSheet({
     if (juz == null || revised) return;
     let live = true;
     firestoreService
-      // Shown only (SYNC-11): the queries stay listened to.
-      .getActivityItemsBetween(shiftDay(today, -(windowDays - 1)), today, undefined, false, undefined, true)
+      .getActivityItemsBetween(shiftDay(today, -(windowDays - 1)), today)
       .then((items) => {
         if (live) setLoaded(items.revisions);
       })

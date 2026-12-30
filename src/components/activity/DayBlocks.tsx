@@ -321,8 +321,7 @@ export function DayBlocks({
     waiting.current = since.ids;
     if (since.joined && served.current?.day === day) setItems(withPending(served.current.items));
     firestoreService
-      // Shown only (SYNC-11): the queries stay listened to.
-      .getActivityItemsForDay(day, undefined, true)
+      .getActivityItemsForDay(day)
       .then((items) => {
         if (n !== loads.current) return;
         served.current = { day, items };
