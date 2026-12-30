@@ -372,3 +372,61 @@ describe('[TAB-6] the server’s answer after the kept copy', () => {
     expect(mockRingRenders).toBeGreaterThan(rings);
   });
 });
+
+describe('[ACT-46] [ACT-36] a week swiped back to, while the weeks before it are still being read', () => {
+  const service = () => jest.requireMock('../../../services/firestoreService') as { getActivityItemsBetween: jest.Mock };
+  /** Every Wednesday revised, from `from` to 4 November. */
+  const wednesdays = (from: string) => {
+    const revisions: object[] = [];
+    for (let d = Date.UTC(2026, 10, 4); d >= Date.parse(`${from}T00:00:00Z`); d -= 7 * 86_400_000) {
+      const day = new Date(d).toISOString().slice(0, 10);
+      revisions.push({ id: day, day, countsFor: day, pages: [582, 583], skipped: [], assigned: [582, 583], minutes: null, occurredAt: null });
+    }
+    return { revisions, memorized: [], reads: [] };
+  };
+  const never = () => new Promise(() => undefined);
+  const weekLine = () => screen.getByTestId('calendar-week-line');
+  const swipeBack = async (weeks: number) => {
+    for (let i = 0; i < weeks; i++) {
+      await act(async () => {
+        fireEvent(screen.getByTestId('calendar-strip-title'), 'accessibilityAction', { nativeEvent: { actionName: 'decrement' } });
+      });
+    }
+  };
+  afterEach(() => {
+    service().getActivityItemsBetween.mockImplementation(() => Promise.resolve({ revisions: [], memorized: [], reads: [] }));
+    resetActivityKeptForTests();
+  });
+
+  it('the server’s answer was what the phone had kept: every week of it says its days, never "0 of 7"', async () => {
+    // The phone kept 90 days, to 7 August, and this launch's answer is the same.
+    const copy = { from: '2026-08-07', to: '2026-11-07', data: wednesdays('2026-08-07') };
+    resetActivityKeptForTests({ uid: 'u1', parts: { items: copy } } as never);
+    service().getActivityItemsBetween.mockImplementationOnce(() => Promise.resolve(wednesdays('2026-08-07'))).mockImplementation(never);
+    render(<ActivityBlocksViews {...props()} />);
+    await waitFor(() => expect(weekLine()).toHaveTextContent('1 of 5 days revised'));
+    // Each week in turn, to that of 16 August, from where the weeks before 7 August are read.
+    for (let back = 1; back <= 11; back++) {
+      await swipeBack(1);
+      expect(weekLine()).toHaveTextContent('1 of 7 days revised');
+    }
+    // Two more: a week that was never read says nothing.
+    await swipeBack(3);
+    expect(weekLine()).toHaveTextContent('');
+  });
+
+  it('the phone kept more than this launch has read (no connection since): its weeks say their days too', async () => {
+    const copy = { from: '2026-05-01', to: '2026-11-07', data: wednesdays('2026-05-01') };
+    resetActivityKeptForTests({ uid: 'u1', parts: { items: copy } } as never);
+    // This launch's answer has something new, so it is what the tab draws from.
+    const answer = wednesdays('2026-08-07');
+    answer.revisions.push({ id: 'new', day: TODAY, countsFor: TODAY, pages: [584], skipped: [], assigned: [584], minutes: null, occurredAt: null });
+    service().getActivityItemsBetween.mockImplementationOnce(() => Promise.resolve(answer)).mockImplementation(never);
+    render(<ActivityBlocksViews {...props()} />);
+    await waitFor(() => expect(weekLine()).toHaveTextContent('2 of 5 days revised'));
+    for (let back = 1; back <= 18; back++) {
+      await swipeBack(1);
+      expect(weekLine()).toHaveTextContent('1 of 7 days revised');
+    }
+  });
+});
