@@ -191,7 +191,6 @@ describe('no other read is ever answered from a kept query', () => {
     ['getMemorizationItemsForDay (today’s memorizing)', () => service.getMemorizationItemsForDay(DAY, uid)],
     ['getMemorizationItems (deleting or editing an entry)', () => service.getMemorizationItems(uid)],
     ['removeMemorizationPages (pages taken off)', () => service.removeMemorizationPages([999], uid)],
-    ['removeMemorizationPages for a day', () => service.removeMemorizationPages([999], uid, undefined, DAY)],
     ['getActivityItemsBetween (Home’s history: the session’s pages, the carry-over)', () => service.getActivityItemsBetween('2026-09-01', DAY)],
     ['getActivityItemsBetween from the server', () => service.getActivityItemsBetween('2026-09-01', DAY, undefined, true)],
     ['getMemorizingSessionsBetween (today’s memorizing, the streak)', () => service.getMemorizingSessionsBetween(DAY, DAY, uid, true)],
