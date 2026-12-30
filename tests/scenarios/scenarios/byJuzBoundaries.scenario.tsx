@@ -25,7 +25,7 @@ it('[SCHED-2] [SESS-5] By Juz from Juz 21: today is 402–421, and Al-Kahf, whic
   let app = await newAccount(phone, { memorized: [...pagesRange(293, 304), ...pagesRange(402, 421)], user: { dailyPageCapacity: 5 } });
   setNow('2026-11-03 08:00');
   const { buildJuzPlanFromStart } = app.mods.require<typeof import('../../../src/lib/planBuilder')>('src/lib/planBuilder');
-  await saveCustomPlan(app, buildJuzPlanFromStart(app.app.pages, { startPage: 402 }));
+  await saveCustomPlan(app, buildJuzPlanFromStart(app.app.pages.filter((p) => p.status === 'memorized'), { startPage: 402 }));
   await app.untilSynced();
   await app.close();
 

@@ -35,6 +35,15 @@ describe('Activity names a juz-plan session of whole juz by the juz', () => {
     );
   });
 
+  // Home said "Juz 21" and Activity "Al-'Ankabut to Al-Ahzab" for the same day (found Dec 30 2026).
+  it('a custom plan made By Juz is a juz plan too; one with a juz on two days isn’t', () => {
+    const on = (days: number[][]) =>
+      plainText(buildActivityItems({ logs: [log({ assignedPages: juz(21), pagesRevised: juz(21) })] }, { ...pagesUser, customPlan: { days, cycleStartDate: '2026-11-04' } } as User)[0].detail);
+    expect(on([juz(21), juz(22)])).toBe('Juz 21 · 41 min');
+    expect(on([juz(30), [], [...juz(21), ...juz(22)]])).toBe('Juz 21 · 41 min');
+    expect(on([juz(21), juz(22).slice(0, 10), juz(22).slice(10)])).toBe("Al-'Ankabut to Al-Ahzab · 41 min");
+  });
+
   it('a page of the juz skipped: the surahs', () => {
     const revised = juz(1).slice(1);
     const item = revisionItem(log({ assignedPages: juz(1), pagesRevised: revised, pagesSkipped: [1] }), {

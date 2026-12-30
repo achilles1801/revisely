@@ -93,7 +93,7 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
       '- The end card: “Revision complete” (or how many of the pages were revised), “Keep going” (revise ahead) and “Listen back” after a recording.',
       '- Once today is all revised, Home says Done and the button is “Review session”: the day’s done pages, each checked; its ✓ (top right) unmarks the page shown (it then no longer counts for today) or marks it again.',
       '- A past session: Home → Recent sessions → tap it, or its menu: “Edit session”, “Delete session”. Every session: “See all” (searchable).',
-      '- On a juz plan a session of whole juz is named by the juz ("Juz 29"); other sessions by their surahs.',
+      '- On a juz plan (automatic, or made “By Juz”) a session of whole juz is named by the juz ("Juz 29"); other sessions by their surahs.',
     ),
   },
   {
