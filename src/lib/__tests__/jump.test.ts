@@ -157,6 +157,16 @@ describe('a custom plan', () => {
     expect(r.user.customPlan).toEqual(user.customPlan);
   });
 
+  it('a plan that holds a juz in two places: today starts where most of it is, and the day stays in it', () => {
+    // Juz 2 but its first pages, then Juz 1 with those: Al-Baqarah's days moved about, or pages added on a day of their own.
+    const days = [range(30, 41), range(10, 21), range(22, 29), range(42, 55), range(56, 61)];
+    const user = { ...baseUser, customPlan: { days, cycleStartDate: '2026-10-16', direction: 'forward' as const } };
+    const memorized = mem(range(10, 61));
+    const r = jumpTo(user, { kind: 'juz', juz: 2 }, ctx(memorized))!;
+    expect(r.startPage).toBe(30);
+    expect(getPagesForDay(r.user, TODAY, memorized)).toEqual(range(30, 41));
+  });
+
   it('on an off day, the next revision day starts there', () => {
     const user = plan('2026-10-15'); // Oct 17 is day 2, off
     const r = jumpTo(user, { kind: 'page', page: 12 }, ctx(PLAN_PAGES))!;
@@ -232,6 +242,20 @@ describe('undo, and what the sheet shows', () => {
     expect(plain(describeStart({ kind: 'surah', surah: 78 }, 583))).toBe('An-Naba, last page');
     expect(plain(describeStart({ kind: 'surah', surah: 18 }, 293))).toBe('Al-Kahf');
     expect(plain(describeStart({ kind: 'surah', surah: 18 }, 300))).toBe('Al-Kahf, 8th page');
+  });
+
+  // A user report, Dec 30 2026: a plan with a juz in two places started today at the smaller one, a few pages before another juz.
+  it('targetStart: a target in two places starts where most of it follows, wherever it is read from', () => {
+    const seq = [11, 12, 13, 14, 15, 16, 17, 18, 9, 10, 20, 21, 22];
+    const target = new Set(range(9, 18));
+    for (let from = 0; from < seq.length; from++) expect(targetStart(seq, from, target)).toBe(0);
+    // A page of another juz in the middle of it: from its start, not after that page.
+    for (const from of [0, 5, 9]) expect(targetStart([1, 2, 3, 99, 4, 5, 6, 7, 50, 51, 52], from, new Set(range(1, 7)))).toBe(0);
+    // Even: the first from here. A page the plan holds twice counts once.
+    const even = [1, 2, 50, 51, 52, 3, 4, 60, 61, 62];
+    expect(targetStart(even, 3, new Set([1, 2, 3, 4]))).toBe(5);
+    expect(targetStart(even, 0, new Set([1, 2, 3, 4]))).toBe(0);
+    expect(targetStart([3, 3, 3, 50, 51, 1, 2, 60], 0, new Set([1, 2, 3]))).toBe(5);
   });
 
   it('targetStart: where a cycle reads into a target, from a given place', () => {
