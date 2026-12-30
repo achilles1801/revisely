@@ -218,7 +218,7 @@ describe('Jump to… on a plan made By Juz', () => {
     // Juz 19 to 22, a juz a day from today: 362, 382, 402, 422.
     const start = await newAccount(phone, { memorized: pagesRange(362, 441), user: { dailyPageCapacity: 10 } });
     const { buildJuzPlanFromStart } = start.mods.require<typeof import('../../../src/lib/planBuilder')>('src/lib/planBuilder');
-    await saveCustomPlan(start, buildJuzPlanFromStart(start.app.pages));
+    await saveCustomPlan(start, buildJuzPlanFromStart(start.app.pages.filter((p) => p.status === 'memorized')));
     await start.untilSynced();
     await start.close();
 

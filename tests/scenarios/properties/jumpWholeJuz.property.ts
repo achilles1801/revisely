@@ -2,7 +2,7 @@
 // one to three juz a day, both directions, days off, an earlier shift, and a jump to any juz, surah or page.
 import * as fc from 'fast-check';
 import { getPagesForDay, ownScheduledPages } from '../../../src/lib/algorithm';
-import { jumpTo, onWholeJuz, targetPages, todayMark, undoJump, type JumpTarget } from '../../../src/lib/jump';
+import { jumpTo, targetPages, todayMark, undoJump, type JumpTarget } from '../../../src/lib/jump';
 import { buildJuzPlanFromStart } from '../../../src/lib/planBuilder';
 import { dateToLocalISODay } from '../../../src/lib/schedulePlans';
 import type { RevisionLog, User } from '../../../src/types';
@@ -39,7 +39,7 @@ const planArb = fc
     } as unknown as User;
     return { ...s, memorized, days, user };
   })
-  .filter((s) => onWholeJuz(s.days));
+  .filter((s) => s.days.filter((d) => d.length > 0).length > 1);
 
 describe('[JUMP-1] a plan made By Juz: a jump keeps its days whole', () => {
   it('today starts at the target, the days after are the plan’s own in order, days off keep their dates, and Undo puts it back', () => {

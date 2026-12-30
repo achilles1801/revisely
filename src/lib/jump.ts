@@ -20,7 +20,7 @@
 // were the old start's. Today's carry-over is written by the jump, so yesterday's
 // leftovers are not offered again today.
 
-import { getJuzForPage, getPagesForJuz, getPagesForSurah } from './quranData';
+import { getPagesForJuz, getPagesForSurah } from './quranData';
 import { placeOfPage, surahName } from './passages';
 import {
   calendarDaysBetween,
@@ -33,6 +33,7 @@ import {
   ownScheduledPages,
   scheduleStartingByToday,
 } from './algorithm';
+import { onWholeJuz } from './planBuilder';
 import { dateToLocalISODay } from './schedulePlans';
 import type { RevisionLog, User, UserPage } from '../types';
 import { t } from '../i18n';
@@ -285,17 +286,6 @@ function jumpCycle(days: number[][], index: number, shift: number, target: Set<n
 }
 
 /**
- * Whether a plan's days are whole ajzaʼ of the mushaf, as By Juz makes them: no juz on two days. Read from its pages, so a
- * plan made before the boundaries were the mushaf's (SCHED-2), or one whose days were changed since, is not. One day alone
- * holds every page either way.
- */
-export function onWholeJuz(days: readonly number[][]): boolean {
-  const revised = days.filter((d) => d.length > 0);
-  const juz = revised.flatMap((d) => [...new Set(d.map(getJuzForPage))]);
-  return revised.length > 1 && new Set(juz).size === juz.length;
-}
-
-/**
  * A plan of whole ajzaʼ: its days with pages turn so the target's comes today (or on the next day with pages), each day off
  * staying where it is, with no page offset. A target inside its day: today passes over the pages before it (`skip`), and on
  * a day off the next one is whole.
@@ -330,7 +320,9 @@ function jumpCustomPlan(user: User, ctx: JumpContext, target: Set<number>): Move
   const days = calendarDaysBetween(new Date(y, (m || 1) - 1, d || 1), ctx.revisionDate);
   const index = mod(days, plan.days.length);
   const shift = user.scheduleShiftPages ?? 0;
-  return onWholeJuz(plan.days) ? jumpWholeDays(plan, index, shift, target) : jumpCycle(plan.days, index, shift, target);
+  // One day alone holds every page whichever it starts with.
+  const whole = onWholeJuz(plan.days) && plan.days.filter((d) => d.length > 0).length > 1;
+  return whole ? jumpWholeDays(plan, index, shift, target) : jumpCycle(plan.days, index, shift, target);
 }
 
 /** Juz a day: today becomes the target's juz; else the offset over the juz pattern. */
