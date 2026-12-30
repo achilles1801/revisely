@@ -2,7 +2,15 @@
 // audio (claimAudio would stop the take) and never lets the audio session go.
 
 import { createAudioPlayer, type AudioPlayer } from 'expo-audio';
+import { Platform } from 'react-native';
 import { logger } from '../logger';
+
+/**
+ * Whether a sound comes from a loudspeaker while the microphone is on: everywhere but an iPhone, which then plays from its
+ * earpiece. There the microphone hears it far louder (kept takes: peaks at -16 to 0 dBFS on Android, over the
+ * voice; -37 to -50 from an iPhone's earpiece).
+ */
+export const FROM_SPEAKER = Platform.OS !== 'ios' || Platform.isPad;
 
 export interface Cue {
   /** Load it ahead, so it plays the moment it's asked for. */

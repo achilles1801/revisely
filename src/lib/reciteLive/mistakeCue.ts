@@ -13,7 +13,15 @@
 //   sound was 780 Hz then 520 Hz at -16 dBFS, played at 0.7, in the range the earpiece drops and the reciter's own voice
 //   covers. These are at 1.2–1.8 kHz, where the earpiece and the ear are strongest, at -1 dBFS (amber -4), played at
 //   full volume: 17 dB(A) louder in the file, about 22 dB through the earpiece (the script's model; measured by
-//   `node scripts/make-mistake-cues.js --measure`). The speaker would be louder still, but it is an audio session change.
+//   `node scripts/make-mistake-cues.js --measure`).
+// - Louder still (Revisely Dev, Dec 30 2026; a user report: "the error detection sound doesn't seem loud enough"): the same
+//   notes, fuller and a little longer, about twice as loud at the same peak by estimate (`FULL`; the script says how), from
+//   an iPhone's earpiece still. Measured by mixing the sounds into 34 kept takes and running them through the checker: at
+//   the loudest the earpiece reaches the microphone (-38 dBFS), the old sound changed a mark once in about 290 sounds and
+//   the fuller one once in about 220 (1,753 each; the same takes and marks but for one timing). At a loudspeaker's level
+//   (-10 dBFS) it was once in about 75, so the sound isn't moved there.
+// - Android and an iPad play it from the loudspeaker already, so they keep the old sound: the fuller one played lower there
+//   changed as many marks.
 // - The microphone is on while it plays, so the sound must never be heard as recitation: short bell notes with no
 //   speech-like run of harmonics, from the earpiece at the top of the phone, played without taking the audio
 //   (claimAudio would stop the take). With headphones, in them.
@@ -22,7 +30,8 @@
 
 import { hapticOf } from '../../design/haptics';
 import { isMistake, markGroup, type Mark } from './contract';
-import { makeCue, type Cue } from './cuePlayer';
+import { tapsOn } from '../release/tapsAndSounds';
+import { FROM_SPEAKER, makeCue, type Cue } from './cuePlayer';
 
 /** Two cues at least this far apart (ms). */
 export const CUE_GAP_MS = 700;
@@ -83,10 +92,14 @@ const CUES: Record<CueSound, Cue> = {
   word: makeCue(() => require('../../../assets/audio/mistake-word.wav'), CUE_VOLUME, 'mistake'),
   slip: makeCue(() => require('../../../assets/audio/mistake-slip.wav'), CUE_VOLUME, 'mistake'),
 };
+const FULL: Record<CueSound, Cue> = {
+  word: makeCue(() => require('../../../assets/audio/mistake-word-full.wav'), CUE_VOLUME, 'mistake'),
+  slip: makeCue(() => require('../../../assets/audio/mistake-slip-full.wav'), CUE_VOLUME, 'mistake'),
+};
 
 /** A cue's sound (lib/reciteLive/cuePlayer). */
 export function playCueSound(which: CueSound): void {
-  CUES[which].play();
+  (tapsOn('loudMistake') && !FROM_SPEAKER ? FULL : CUES)[which].play();
 }
 
 /** The cue's tap. */
