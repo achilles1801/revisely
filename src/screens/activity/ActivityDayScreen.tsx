@@ -77,6 +77,7 @@ import { customPlanAfterUnmemorizing } from '../../lib/memorizationChanges';
 import { MemorizationItem, memorizationItemsWithWaiting } from '../../lib/offline/memorizationItems';
 import { describePassage } from '../../lib/passages';
 import { shiftDay } from '../../lib/journal';
+import { revisesByJuz } from '../../lib/planBuilder';
 import { between, formatDate, formatTime, t, weekdayName } from '../../i18n';
 
 type NavigationProp = NativeStackNavigationProp<HomeStackParamList, 'ActivityDay'>;
@@ -165,7 +166,7 @@ export default function ActivityDayScreen() {
   const [undoOffer, setUndoOffer] = useState<UndoOffer | null>(null);
   const { day: today, date: revisionDate } = useRevisionDay(user);
   // A session of whole juz on the juz plan reads "Juz 1" (lib/pageRanges describeRevised).
-  const juzPlan = user?.scheduleMode === 'juz';
+  const juzPlan = useMemo(() => revisesByJuz(user), [user]);
   // The Revised and Memorized blocks from items replace the session rows and the log's copies (C2).
   const blocks = activityBlocksEnabled(user);
   const quranData = useMemo(() => getQuranData(), []);

@@ -298,7 +298,7 @@ essentially it SHOULD be beginner path, middle path (what we have now), and hafz
   (Majd, Nov 26 2026: "seems the default rn is they're all unchecked and checking/unchecking isn't rly doing
   anything": the ✓ read only the day's own session, so pages revised ahead the night before showed unchecked and
   toggling them changed nothing.)
-- **SESS-5.** On the juz plan, a session whose pages revised for its own day are whole juz (one, or
+- **SESS-5.** On the juz plan (the automatic one, or a custom plan whose days are whole ajzaʼ, as By Juz makes them), a session whose pages revised for its own day are whole juz (one, or
   several in a row) is named by the juz, "Juz 29" or "Juz 28–29", wherever sessions are listed (Home,
   Activity); pages credited ahead to another day don't count toward it. Any other session, a juz
   with a page not revised, or whole juz with other pages besides, is named by its surahs.

@@ -104,6 +104,7 @@ import { UndoToast } from '../../components/revision/UndoToast';
 import { HelpButton } from '../../components/help/HelpButton';
 import { HelpToast } from '../../components/help/HelpToast';
 import { describeStart, jumpTo, undoJump, type JumpTarget } from '../../lib/jump';
+import { revisesByJuz } from '../../lib/planBuilder';
 import type { User } from '../../types';
 import { memorizedAyahs, revisablePages } from '../../lib/memorizedAyahs';
 import { surahSetsEnabled, useSurahSetsChanges } from '../../lib/release/surahSets';
@@ -845,7 +846,7 @@ export default function DashboardScreen() {
                 key={log.id}
                 log={log}
                 today={revisionDay}
-                juzPlan={user?.scheduleMode === 'juz'}
+                juzPlan={revisesByJuz(user)}
                 doneBefore={revisedAheadFor(logs, log.date)}
                 onEdit={() => handleEditSession(log)}
                 onDelete={() => deleteLog(log.id)}
