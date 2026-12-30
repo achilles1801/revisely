@@ -614,6 +614,12 @@ describe('[JUMP-1] a plan of whole ajzaʼ: the days stay whole after a jump', ()
     expect([0, 1, 2, 3].map((n) => dayOn(user, n, few))).toEqual([[403], range(562, 564), range(293, 301), range(302, 304)]);
   });
 
+  it('a plan of one day keeps all its pages, from the page chosen and round', () => {
+    const one = planUser([getPagesForJuz(30)]);
+    const { user } = jump(one, { kind: 'page', page: 590 });
+    expect(dayOn(user, 0)).toEqual([...range(590, 604), ...range(582, 589)]);
+  });
+
   it('a plan whose days aren’t whole ajzaʼ keeps each day’s size, as before', () => {
     // Juz 21 on two days: made before the boundaries were the mushaf's.
     const old = planUser([range(382, 404), range(405, 421), range(422, 441)]);
