@@ -599,12 +599,13 @@ export const DEV_GUIDE_SECTIONS: readonly GuideSection[] = [
     // Mistake detection reached the store app with 1.0.5 (its lines are in GUIDE_SECTIONS). Strict stays Revisely Dev's
     // until it has a release of its own (Majd, Nov 17 2026).
     title: 'Only in Revisely Dev',
-    covers: ['RECITE-50', 'REVO-50', 'RECITE-26', 'RECITE-39', 'RECITE-51', 'RECITE-52', 'RECITE-53', 'ONBOARD-5'],
+    covers: ['RECITE-50', 'REVO-50', 'RECITE-26', 'RECITE-39', 'RECITE-51', 'RECITE-52', 'RECITE-53', 'TAB-10', 'ONBOARD-5'],
     routes: ['Settings'],
     text: lines(
       '- Settings → Testing → “Preview onboarding”: the first setup on a blank account, saving nothing.',
       '- What’s running: a take’s first seconds say where it runs and how many fixes are on (“Listening on the phone · … fixes on”); a tap lists them with the day each arrived. Settings → Testing → On-device model opens with “What’s on in this build”: the app update, the engine and pack in use, and each fix.',
       '- Recite’s mic vibrates as it’s tapped. A short falling sound says it stopped listening (Pause too). On an iPhone a rising one says it’s listening (none if they’re reciting already; Resume too). “Sound on a mistake” is called “Sounds while you recite” here: off, these are off as well; the vibration stays. The mistake sound is fuller and louder on an iPhone than the store app’s.',
+      '- Tabs, Home’s main button, the eye and the player’s play and pause give a light vibration (System Haptics in iPhone Settings turns it off).',
       '- Settings → Testing → “Show each word as you reach it” (off unless turned on): with the page hidden, the word they’re on shows at once, not once the next word starts. Long words may show before they finish them.',
       '- Settings → Mushaf and Recite → “Help improve mistake detection” (on by default) keeps each take and its result to train it; software checks them, nobody listens. Every account that recites has it. Settings → Testing → “Premium” turns Premium off to see Mark mistakes locked.',
       '- Settings → Testing → “Mistake detection model”: the model the checker runs.',

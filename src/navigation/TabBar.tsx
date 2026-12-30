@@ -7,6 +7,7 @@ import type { PagerTabBarProps } from './PagerTabs';
 import { useTheme } from '../context/ThemeContext';
 import { layoutV2 } from '../theme/v2';
 import { useReduceMotion } from '../design/motion';
+import { feelTap } from '../design/tapFeel';
 import { useMiniPlayer } from '../lib/nowPlaying';
 import { MINI_PLAYER_GAP, MINI_PLAYER_HEIGHT } from '../components/player/MiniPlayer';
 import { StringLights } from '../components/ramadan/StringLights';
@@ -232,6 +233,8 @@ function Tab({
   const on = useAnimatedStyle(() => ({ opacity: Math.max(0, 1 - Math.abs(progress.value - page)) }));
   const off = useAnimatedStyle(() => ({ opacity: Math.min(1, Math.abs(progress.value - page)) }));
   const onPress = () => {
+    // Felt at once, as a swipe that lands is (TAB-10); not the tab already shown.
+    if (!focused) feelTap('selection');
     if (onPressOverride) {
       onPressOverride();
       return;

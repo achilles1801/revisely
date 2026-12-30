@@ -1,5 +1,6 @@
 // Haptics for meaningful moments only (Apple HIG: don't overuse). Taps don't
-// buzz (PressableScale, v2/Tap); these mark outcomes. There is no setting for
+// buzz (PressableScale, v2/Tap), but for a short list in Revisely Dev
+// (design/tapFeel, TAB-10); these mark outcomes. There is no setting for
 // them (removed Oct 28 2026, to keep Settings short); iOS's own System Haptics
 // switch still silences them.
 //

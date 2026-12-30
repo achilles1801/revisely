@@ -24,6 +24,7 @@ import { spacing } from '../../theme/spacing';
 import { CAPSULE_HEIGHT } from '../reader/PlayerCapsule';
 import { READER_HEADER_HEIGHT } from '../reader/ReaderFrame';
 import { UndoToast } from '../revision/UndoToast';
+import { feelTap } from '../../design/tapFeel';
 import { takeCue } from '../../lib/reciteLive/takeCue';
 import { isATake } from '../../lib/reciteLive/takeEnough';
 import { toAyahRef } from '../../lib/verses';
@@ -632,6 +633,7 @@ export function useReciteLayer({
   // Switched to hidden during a take, everything behind the reciter stays and only what is ahead hides; after a take,
   // everything hides (RECITE-21).
   const toggleHidden = useCallback(() => {
+    feelTap('light');
     const hide = !hidden;
     setRevealed(hide && qw ? revealedOnHide(qw, currentPage, { running: takeRunning, startWord: liveInfo.startWord }) : NOTHING_SHOWN);
     setHiddenAfterTake(hide && !takeRunning);

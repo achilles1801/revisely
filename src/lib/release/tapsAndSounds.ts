@@ -10,11 +10,14 @@ export type TapsPiece =
   /** Recite's start and stop, felt and heard (RECITE-53; lib/reciteLive/takeCue). */
   | 'takeCues'
   /** A fuller mistake sound, about twice as loud (RECITE-15; lib/reciteLive/mistakeCue). */
-  | 'loudMistake';
+  | 'loudMistake'
+  /** Light vibrations on a few taps (TAB-10; design/tapFeel). */
+  | 'taps';
 
 export const TAPS_RELEASED: Readonly<Record<TapsPiece, boolean>> = {
   takeCues: false,
   loudMistake: false,
+  taps: false,
 };
 
 let forTests: Partial<Record<TapsPiece, boolean>> = {};

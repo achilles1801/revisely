@@ -15,6 +15,7 @@ import { useFocusEffect, useNavigation, useScrollToTop } from '@react-navigation
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import type { HomeStackParamList } from '../../navigation/MainNavigator';
 import { PillButton } from '../../components/v2/PillButton';
+import { feelTap } from '../../design/tapFeel';
 import { EditSessionModal } from '../../components/EditSessionModal';
 import { greetingName } from '../../lib/displayName';
 import { setHomePrefs, useHomePrefs } from '../../lib/homePrefs';
@@ -126,6 +127,12 @@ const NO_PARTIAL: PartialPages = new Map();
 const TOP_BAR_SIDE = 120;
 /** السلام عليكم at 20pt, measured ink (Amiri draws past its box). */
 const SALAM_INK_WIDTH = 76;
+
+/** Home's main button is felt as it's tapped (TAB-10). */
+const felt = (go: () => void) => () => {
+  feelTap('light');
+  go();
+};
 
 export default function DashboardScreen() {
   const navigation = useNavigation<NavigationProp>();
@@ -751,7 +758,7 @@ export default function DashboardScreen() {
             done={donePagesToday}
             streak={calculatedStreak}
             streakGrace={streakNow?.grace ?? null}
-            onPrimary={beginnerHome?.onPrimary ?? handleCtaPress}
+            onPrimary={felt(beginnerHome?.onPrimary ?? handleCtaPress)}
             onJump={() => setJumpOpen(true)}
             catchUp={home.catchUp}
             onCarryOver={handleCarryOver}
@@ -802,7 +809,7 @@ export default function DashboardScreen() {
             streak={calculatedStreak}
             streakGrace={streakNow?.grace ?? null}
             memorized={memorized}
-            onPrimary={handleCtaPress}
+            onPrimary={felt(handleCtaPress)}
             onMemorization={() => navigation.navigate('Memorization', { edit: true })}
             // Revisely Dev (MEM-9): memorized pages are in Settings under Revision and in Activity, not on Home.
             memorizedLine={!memorizedInSettingsEnabled()}

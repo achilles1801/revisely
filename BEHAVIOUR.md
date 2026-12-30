@@ -1015,6 +1015,12 @@ current basic sounds". October 2026's version was removed for the voices it offe
   day's "In your revision from Thursday" are worked out once for the account, its pages and the day, however often the
   day renders. (On CI's Android emulator the Juz sheet's opening built the context for 150 ms, and a day with pages
   memorized today spent 45 to 100 ms on the schedule at each of its renders.)
+- **TAB-10.** (Revisely Dev) A few taps are felt, lightly, and only these (a user report, Dec 30 2026: "make the ui more
+  satisfying to use ... even clicking certain things throughout the menu"): a tab in the tab bar other than the one shown
+  (as a swipe to it), Home's main button, the eye that hides and shows the page, and play and pause in the reader's
+  player. Rows, links and fields never are. A tap whose outcome is felt already (a value picked, something saved, a day
+  completed) is felt once, by its outcome. Recite's mic has its own (RECITE-53). iOS's System Haptics turns them all off;
+  while Recite listens an iPhone feels none of them.
 
 ## Sheets and updates
 
