@@ -1616,8 +1616,9 @@ Nov 11–16 2026). A revision session has the same mic (Nov 17 2026). The checki
     falling one plays once the microphone is off, so a take never hears it. Pause and Resume sound the same way. Neither
     makes listening wait. A take that ends by itself (a call, the app left) plays nothing, and neither does Stop on a
     paused take.
-  - "Sound on a mistake" off turns these sounds off too: a take then makes no sound at all. The vibration stays (iOS's
-    System Haptics turns it off). In silent mode the sounds play, as a mistake's does.
+  - One switch for all of a take's sounds: with these, "Sound on a mistake" is called "Sounds while you recite", and its
+    line names the start, the stop and the mistakes. Off, a take makes no sound at all. The vibration stays (iOS's System
+    Haptics turns it off). In silent mode the sounds play, as a mistake's does.
 - **RECITE-28.** The live words in the take's bar name a word only once it has been said: when the cursor has moved on
   from it, when `said` reaches it at a pause, or, so the line never looks stuck, once it has been under the cursor as long
   as RECITE-6's wait (0.7–2.5 s, or 1.5–4 s with a checker whose `said` follows the voice). On the server and on the phone

@@ -154,6 +154,7 @@ import { ScheduledRemindersRow } from '../../components/settings/ScheduledRemind
 import { useNotificationPermission } from '../../hooks/useNotificationPermission';
 import { ensureNotificationsPermission } from '../../lib/notifications';
 import { remindersWhileAwayEnabled } from '../../lib/release/remindersWhileAway';
+import { tapsOn } from '../../lib/release/tapsAndSounds';
 import { forwardIcon, startInput } from '../../i18n/direction';
 import { useBeginnerHome } from '../../hooks/useBeginnerHome';
 import { beginnerHomeField, beginnerHomeOn } from '../../lib/paths';
@@ -1191,13 +1192,13 @@ export default function SettingsScreen() {
                 {devAreaOn('reciteExtras') ? (
                   <Row
                     icon="volume-medium-outline"
-                    label={t('settings.recite.mistakeSound')}
-                    subtitle={t('settings.recite.mistakeSoundSub')}
+                    label={t(tapsOn('takeCues') ? 'settings.recite.takeSounds' : 'settings.recite.mistakeSound')}
+                    subtitle={t(tapsOn('takeCues') ? 'settings.recite.takeSoundsSub' : 'settings.recite.mistakeSoundSub')}
                     rightSlot={
                       <SettingSwitch
                         value={reciteCheckSettings.mistakeSound}
                         onValueChange={(mistakeSound) => setReciteCheckSettings(user?.id, { mistakeSound })}
-                        accessibilityLabel={t('settings.recite.mistakeSound')}
+                        accessibilityLabel={t(tapsOn('takeCues') ? 'settings.recite.takeSounds' : 'settings.recite.mistakeSound')}
                         testID="settings-recite-sound"
                       />
                     }

@@ -13,8 +13,9 @@
 //   takes, as loud). Android and an iPad play it from the loudspeaker, about 25 dB louder there: at START_FROM_SPEAKER.
 // - The stop sound plays once the microphone is off, so nothing hears it. Pause stops listening and Resume starts it
 //   again, with the same sounds. A take that ends by itself (a call, the app left) says nothing.
-// - The sounds follow Settings → Mushaf and Recite → "Sound on a mistake": off, a take makes no sound at all. The
-//   vibration isn't a sound and stays; iOS's System Haptics turns it off. In silent mode they play, as the mistake sound.
+// - The sounds follow Settings → Mushaf and Recite → "Sounds while you recite" ("Sound on a mistake" while these are off):
+//   off, a take makes no sound at all. The vibration isn't a sound and stays; iOS's System Haptics turns it off. In silent
+//   mode they play, as the mistake sound.
 
 import { Platform } from 'react-native';
 import { hapticOf } from '../../design/haptics';
