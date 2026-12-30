@@ -469,6 +469,62 @@ describe('[SCHED-5] pages memorized or unmarked through one day', () => {
     );
     expect(kept).toBeGreaterThan(20);
   });
+
+  // Found Dec 30 2026: the days of juz a day are counted from the first juz with memorized pages, so a page of a new juz
+  // turned today into another juz.
+  it('juz a day: today keeps its juz and tomorrow its start, however many times', () => {
+    let moved = 0;
+    fc.assert(
+      fc.property(
+        fc.uniqueArray(fc.integer({ min: 1, max: 30 }), { minLength: 2, maxLength: 30 }),
+        fc.integer({ min: 1, max: 3 }),
+        fc.nat({ max: 700 }),
+        fc.option(fc.nat({ max: 60 }), { nil: 0 }),
+        fc.array(changeArb, { minLength: 1, maxLength: 6 }),
+        (ajza, juzPerDay, n, shift, changes) => {
+          let numbers = Array.from({ length: 604 }, (_, i) => i + 1).filter((p) => ajza.includes(juzKeyForPage(p)));
+          let user = userWith({
+            scheduleMode: 'juz',
+            dailyJuzCount: juzPerDay,
+            scheduleShiftPages: shift,
+            scheduleAnchorDate: '2025-01-01T12:00:00.000Z',
+          });
+          const today = dayAt(new Date(2025, 0, 1), n);
+          const tomorrow = dayAt(today, 1);
+          const held = new Set<number>();
+          for (const change of changes) {
+            const mem = memorizedPages(numbers);
+            const had = getPagesForDay(user, today, mem);
+            for (const p of had) held.add(p);
+            const starts = getPagesScheduledForDate(user, tomorrow, mem)[0];
+            const range = Array.from({ length: change.size }, (_, i) => change.from + i).filter((p) => p <= 604);
+            const added = change.mark ? range.filter((p) => !numbers.includes(p)) : [];
+            const removed = change.mark ? [] : range.filter((p) => p !== starts && p !== had[0]);
+            const next = sortedUnique([...numbers.filter((p) => !removed.includes(p)), ...added]);
+            // More juz than a day takes, so tomorrow isn't today again.
+            if (new Set(next.map(juzKeyForPage)).size <= juzPerDay || new Set(numbers.map(juzKeyForPage)).size <= juzPerDay) continue;
+            const after = memorizedPages(next);
+            const fields = keepPlace(user, today, mem, after);
+            if (fields?.scheduleAnchorDate) moved++;
+            user = { ...user, ...(fields ?? {}) };
+            numbers = next;
+            // Today's pages stay; one memorized in today's own juz is one of its pages (SCHED-2), and no other joins.
+            const now = getPagesForDay(user, today, after);
+            const todays = new Set(had.map(juzKeyForPage));
+            const joined = (p: number) => added.includes(p) && (held.has(p) || todays.has(juzKeyForPage(p)));
+            expect(now.filter((p) => !joined(p))).toEqual(had.filter((p) => next.includes(p)));
+            // Tomorrow is the same juz; or one just memorized that comes between today's and it, in its turn.
+            const first = getPagesScheduledForDate(user, tomorrow, after)[0];
+            if (juzKeyForPage(first) !== juzKeyForPage(starts)) expect(added).toContain(first);
+            // The start is never later than it was: the days before are still read from the plan.
+            expect(calendarDaysBetween(new Date(user.scheduleAnchorDate), today)).toBeGreaterThanOrEqual(n);
+          }
+        },
+      ),
+      { numRuns: runs(300) },
+    );
+    expect(moved).toBeGreaterThan(20);
+  });
 });
 
 describe('[SCHED-2] juz mode', () => {

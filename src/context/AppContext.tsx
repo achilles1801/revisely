@@ -62,12 +62,12 @@ const memorizingOf = (value: unknown): Pick<User, 'memorizing'> => {
   return memorizing ? { memorizing } : {};
 };
 
-/** The plan's offset that keeps today's start when these pages are saved over the shown ones (lib/jump keepPlace). */
+/** Where the plan is read from so today keeps its place when these pages are saved over the shown ones (lib/jump keepPlace). */
 function placeKept(
   fsUser: FirestoreUser | null,
   shown: readonly UserPage[],
   saved: readonly UserPage[],
-): { scheduleShiftPages: number; carryOver?: User['carryOver'] } | null {
+): { scheduleShiftPages: number; scheduleAnchorDate?: string; carryOver?: User['carryOver'] } | null {
   if (!fsUser) return null;
   const user = firestoreUserToLocal(fsUser);
   const byPage = new Map(shown.map((p) => [p.pageNumber, p] as const));
@@ -81,6 +81,7 @@ function placeKept(
   if (fields?.scheduleShiftPages == null) return null;
   return {
     scheduleShiftPages: fields.scheduleShiftPages,
+    ...(fields.scheduleAnchorDate !== undefined ? { scheduleAnchorDate: fields.scheduleAnchorDate } : {}),
     ...(fields.carryOver !== undefined ? { carryOver: fields.carryOver } : {}),
   };
 }
