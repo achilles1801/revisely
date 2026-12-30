@@ -80,8 +80,8 @@ export function createMistakeCue(deps: CueDeps) {
 }
 
 const CUES: Record<CueSound, Cue> = {
-  word: makeCue(() => require('../../../assets/audio/mistake-word.wav'), CUE_VOLUME, 'The mistake sound'),
-  slip: makeCue(() => require('../../../assets/audio/mistake-slip.wav'), CUE_VOLUME, 'The mistake sound'),
+  word: makeCue(() => require('../../../assets/audio/mistake-word.wav'), CUE_VOLUME, 'mistake'),
+  slip: makeCue(() => require('../../../assets/audio/mistake-slip.wav'), CUE_VOLUME, 'mistake'),
 };
 
 /** A cue's sound (lib/reciteLive/cuePlayer). */

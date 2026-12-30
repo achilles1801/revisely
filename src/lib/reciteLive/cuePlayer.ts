@@ -11,7 +11,7 @@ export interface Cue {
 }
 
 /** A cue from a bundled file, played at `volume` (0–1). `what` names it in the log. */
-export function makeCue(file: () => number, volume: number, what: string): Cue {
+export function makeCue(file: () => number, volume: number, what: 'mistake' | 'start' | 'stop'): Cue {
   let player: AudioPlayer | null = null;
   const get = (): AudioPlayer => {
     if (!player) {
@@ -24,7 +24,7 @@ export function makeCue(file: () => number, volume: number, what: string): Cue {
     try {
       fn();
     } catch (err) {
-      logger.warn(`${what} did not play`, err);
+      logger.warn(`Recite: the ${what} sound did not play`, err);
     }
   };
   return {

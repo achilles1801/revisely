@@ -26,8 +26,8 @@ const START_FROM_SPEAKER = 0.13;
 /** While the microphone is on, only an iPhone plays from an earpiece. */
 const fromSpeaker = Platform.OS !== 'ios' || Platform.isPad;
 
-const start = makeCue(() => require('../../../assets/audio/take-start.wav'), fromSpeaker ? START_FROM_SPEAKER : 1, 'The start sound');
-const stop = makeCue(() => require('../../../assets/audio/take-stop.wav'), 1, 'The stop sound');
+const start = makeCue(() => require('../../../assets/audio/take-start.wav'), fromSpeaker ? START_FROM_SPEAKER : 1, 'start');
+const stop = makeCue(() => require('../../../assets/audio/take-stop.wav'), 1, 'stop');
 
 /** The vibration of a tap that starts or stops listening. */
 const press = () => void hapticOf('impact').catch(() => undefined);
