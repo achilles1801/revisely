@@ -9,8 +9,8 @@
 //   listening wait, or call someone to recite a moment too early. So the microphone hears it, over the take's first
 //   0.2 s. Measured Dec 30 2026: mixed into the start of 34 kept takes whose voice begins at once, through the checker.
 //   At -28 dBFS or less in the microphone no mark changed; at -22 and above, one take's first word got a mark. An
-//   iPhone plays it from the earpiece, which reaches the microphone under -45 dBFS (from the mistake sounds in kept
-//   takes, 8 dB louder). Android and an iPad play it from the loudspeaker, about 25 dB nearer: at START_FROM_SPEAKER.
+//   iPhone plays it from the earpiece, which reaches the microphone at -37 dBFS or less (the mistake sounds in kept
+//   takes, as loud). Android and an iPad play it from the loudspeaker, about 25 dB louder there: at START_FROM_SPEAKER.
 // - The stop sound plays once the microphone is off, so nothing hears it. Pause stops listening and Resume starts it
 //   again, with the same sounds. A take that ends by itself (a call, the app left) says nothing.
 // - The sounds follow Settings → Mushaf and Recite → "Sound on a mistake": off, a take makes no sound at all. The
@@ -21,8 +21,8 @@ import { hapticOf } from '../../design/haptics';
 import { tapsOn } from '../release/tapsAndSounds';
 import { makeCue } from './cuePlayer';
 
-/** The start sound's volume from a loudspeaker: 10 dB down, so the microphone hears it at about -28 dBFS or less. */
-const START_FROM_SPEAKER = 0.3;
+/** The start sound's volume from a loudspeaker: 18 dB down, so the microphone hears it at about -28 dBFS or less. */
+const START_FROM_SPEAKER = 0.13;
 /** While the microphone is on, only an iPhone plays from an earpiece. */
 const fromSpeaker = Platform.OS !== 'ios' || Platform.isPad;
 

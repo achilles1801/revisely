@@ -12,6 +12,7 @@
 // - Red (a word wrong, skipped or added): two bell notes falling a fourth, G6 then D6 (1568 Hz, 1175 Hz), 0.34 s.
 // - Amber (a wrong haraka or letter): one lighter bell note, A6 (1760 Hz), 0.22 s, 3 dB under the red.
 // - Start (listening): two soft notes rising a fifth, D6 then A6 (1175 Hz, 1760 Hz), 0.17 s: rising, where red falls.
+//   As loud as a mistake's, since it plays from the earpiece too.
 // - Stop (not listening any more): two soft notes falling a fifth, A5 then D5 (880 Hz, 587 Hz), 0.24 s. It plays once the
 //   microphone is off, from the speaker, so it can sit an octave lower than red's fall and never be taken for a mistake.
 // Why these pitches: while iOS records, a sound plays from the earpiece, which gives little below about 1 kHz, and a
@@ -86,7 +87,7 @@ function start() {
   const x = new Float64Array(Math.round(0.17 * SR));
   bell(x, 1175, 0, { tau: 0.04, length: 0.1, octave: 0.08 });
   bell(x, 1760, 0.06, { tau: 0.045, length: 0.11, octave: 0.08 });
-  return normalise(x, -9);
+  return normalise(x, -2);
 }
 
 function stop() {
