@@ -195,6 +195,12 @@ essentially it SHOULD be beginner path, middle path (what we have now), and hafz
   memorized pages. Each memorized page comes round once a cycle, and every day has N pages (or all
   of them, when fewer are memorized).
 - **SCHED-2.** Juz plan: N juz a day, each day's pages being the memorized pages of its juz.
+  - A plan made By Juz (Edit schedule → Create new plan, and Revo's draft of one) goes by the mushaf's own ajzaʼ: a day
+    starts and ends where its juz does, so a surah that crosses the line goes on the next day. (Majd, Dec 30 2026: "use the
+    real juz boundaries". Before, a surah crossing one line stayed whole with the juz it starts in: a "1 juz" day was 5 to
+    35 pages, and choosing Juz 21 began on page 405, not 402.) "Today starts at" names the page the first day really starts
+    on, whatever was picked inside its juz.
+  - Plans already saved keep their pages. The automatic juz a day still keeps such a surah whole.
 - **SCHED-3.** Custom plan (the plan editor): its days in order, from the day it was saved, looping.
 - **SCHED-4.** A reverse plan goes from the end of the memorized pages to the start, covering the
   same pages.

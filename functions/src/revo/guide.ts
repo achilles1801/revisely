@@ -74,7 +74,7 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
       '- A new plan switches today at once; pages already revised today stay done. Saving an edit leaves today as it is, unless the edit changes today itself. A day never holds the same page twice.',
       'How to (all in “Edit schedule”: Settings → Revision → “Schedule”):',
       '- Change the daily amount: “Daily amount” → Pages or Juz → “Pages per day” or “Ajzaʼ per day” → Save.',
-      '- Make a new plan: “Create new plan” → “Balanced” (pages, in even days), “By Juz” (whole juz each day) or “Weakest” (Smart Tracking: weakest and most overdue first) → “Pages per day” or “Juz per day”, “Today starts at” (a surah, juz or page) and “Reverse order” → Apply → Save (top right).',
+      '- Make a new plan: “Create new plan” → “Balanced” (pages, in even days), “By Juz” (whole juz each day, by the mushaf’s own boundaries: a surah that crosses one carries on the next day) or “Weakest” (Smart Tracking: weakest and most overdue first) → “Pages per day” or “Juz per day”, “Today starts at” (a surah, juz or page) and “Reverse order” → Apply → Save (top right).',
       '- Edit one day: tap it (today is “Today’s revision”) → “Add or remove content” (pick surahs or ajzaʼ) or “Make rest day” → back → Save. “Add rest day” adds a day; hold a day and drag to move it; swipe to delete it. A rest day (a cycle day with nothing to revise) comes round every cycle; it isn’t a pause. Home and the widget then say “Rest day” and where the next day starts (Home: “Revise ahead”). A plan of rest days alone reads “Rest days only”.',
       '- “Saved plans”: “Save current plan…” keeps it under a name; a plan’s “Load” (then Save) or bin.',
       '- Back to automatic: “Use automatic schedule”.',
