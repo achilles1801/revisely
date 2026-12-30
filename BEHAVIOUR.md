@@ -489,6 +489,11 @@ essentially it SHOULD be beginner path, middle path (what we have now), and hafz
 
 - **JUMP-1.** Jump to… starts today at the chosen juz, surah or page, earlier or later than today's
   start, and the days after carry on from it. The start moves at once.
+  - On a custom plan whose every day is whole ajzaʼ (made By Juz, SCHED-2), the days stay whole: a jump to a juz gives that
+    juz, and the days after are the plan's next ones, each as it was. (Majd, Dec 30 2026. Before, the days kept their sizes
+    over moved pages: after a jump to Juz 21, 402-420, then 421-443.) A surah or page inside a juz: today runs from there to
+    the end of its day, and the days after are whole. Days off keep their dates; on a day off, the next revision day is the
+    chosen juz, whole. Undo puts the plan back as it was.
 - **JUMP-2.** The session holds today's pages from that start. Pages behind it are not in the session.
 - **JUMP-3.** A jump drops pages carried into today that are not yet revised: they were the old start's.
   Pages revised in today's own session stay counted and go first. Pages revised ahead for today from an

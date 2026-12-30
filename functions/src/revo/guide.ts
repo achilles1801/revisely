@@ -136,7 +136,7 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
     text: lines(
       '- Starts today at another juz, surah or page, earlier or later than today’s start, and the days after carry on from there. The plan’s position moves at once, with Undo for a few seconds.',
       '- How: Home → “Change” after where today starts → Juz, Surah or Page → pick one → “Start today at …”.',
-      '- Today’s session then holds today’s amount from the new start. Pages carried in and not yet revised are dropped, and no catch-up is offered for today; pages already revised today stay counted.',
+      '- Today’s session then holds today’s amount from the new start. On a plan made “By Juz” the days stay whole juz: today is the chosen juz (from a surah or page inside it, the rest of that juz), and the next days are whole. Pages carried in and not yet revised are dropped, and no catch-up is offered for today; pages already revised today stay counted.',
       '- The simplest way to revise a particular juz or surah today, without making a new plan.',
     ),
   },
