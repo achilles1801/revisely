@@ -717,21 +717,26 @@ current basic sounds". October 2026's version was removed for the voices it offe
   before. (Majd's Android phone, Dec 18 2026: "it's still rly slow navigating around the app especially when i click and
   switch through the tabs". The walk was 116-296 ms of the JavaScript thread on every return to Home or Activity, on a
   new account too, on CI's Android emulator.)
-- **SYNC-11.** A read asked for again soon costs no round trip. What a screen only shows (the Activity tab's items for
-  its range, a day's items on its screen, a juz's sheet, the daily log, the timed readings, the account's older
-  revisions) keeps its query
-  listened to for two minutes after it was last read; the same read in that time answers at once from the listener,
-  which the server keeps current, so the answer has what another device added, changed or deleted once the listener
-  has heard of it. A write this phone makes straight on the server (a transaction: pages marked memorized, a note; a
-  Cloud Function) lets every kept query go, so the read right after it asks the server and always has it. At most 24
-  queries are kept this way, the one read longest ago let go first. A read a write is built from is never one of
-  them and asks the server each time: the memorized entries behind deleting or editing one, a day's items for the +
-  sheet, Home's history (the session's pages, the carry-over), today's memorizing and its year (the streak), and
-  every read the outbox and the launch's self-heal (SYNC-8) make. Nothing is kept while the
-  account's listeners are paused (a reset, a delete: ACCOUNT-3) or after signing out, and another account never gets
-  the last one's. (Firestore keeps only a memory cache here and let go of a read's documents once it answered, so
-  every return to a screen downloaded the same documents and put them into the cache again: 100 to 300 ms of the JS
-  thread on CI's Android emulator, Dec 19 2026.)
+- **SYNC-11.** A read asked for again soon costs no round trip, and never at the price of a write built from an old
+  answer. What a screen only shows (the Activity tab's items for its range, a day's items on its screen, a juz's sheet, a
+  day's log, the account's older revisions) keeps its query listened to for two minutes after it was last read; the
+  same read in that time answers at once from the listener, which the server keeps current, so the answer has what
+  another device added, changed or deleted once the listener has heard of it.
+  - Firestore answers every read of a query from any listener open on an equal query, with no request to the server.
+    So a kept query is listened to and read in a form of its own (the query with a limit far past what an account
+    holds: the same documents, another query to Firestore), which no other read in the app is equal to. Every other
+    read, and so every read a write is built from (replacing a day's revision items, deleting a day's log, deleting or
+    editing a memorized entry, the + sheet's day, Home's history behind the session's pages and the carry-over, today's
+    memorizing and its year, the outbox's reads, the launch's self-heal, SYNC-8), has its own request to the server
+    whatever is kept open. A query with a limit of its own is never kept.
+  - A write this phone makes straight on the server (a transaction: pages marked memorized, a note; a Cloud Function)
+    lets every kept query go, so the screen's read right after it asks the server and always has it.
+  - At most 24 queries are kept, the one read longest ago let go first. Nothing is kept while the account's listeners
+    are paused (a reset, a delete: ACCOUNT-3) or after signing out, and another account never gets the last one's.
+  (Firestore keeps only a memory cache here and let go of a read's documents once it answered, so every return to a
+  screen downloaded the same documents and put them into the cache again. The first version, Dec 20 2026, kept the plain
+  queries; found Dec 30 that those then answered the writes' own reads too, it was taken out and brought back in this
+  form.)
 - **AUTH-2.** When the app finds the phone signed out at launch, though a sign-in was saved on it (the
   account's sign-ins were ended on the server, or it was disabled or deleted), the sign-in screen says "You were
   signed out. Sign in again to carry on." until the next sign-in, and Sentry hears of it once, with no account
