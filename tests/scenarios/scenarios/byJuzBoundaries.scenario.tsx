@@ -29,17 +29,18 @@ it('[SCHED-2] [SESS-5] By Juz from Juz 21: today is 402–421, and Al-Kahf, whic
   await app.untilSynced();
   await app.close();
 
-  const days: { at: string; pages: number[]; name: string }[] = [
-    { at: '2026-11-03 09:00', pages: pagesRange(402, 421), name: 'Juz 21' },
-    { at: '2026-11-04 09:00', pages: pagesRange(293, 301), name: "Al-Isra to Al-Kahf" },
-    { at: '2026-11-05 09:00', pages: pagesRange(302, 304), name: 'Al-Kahf, last 3 pages' },
+  // Home says where the day starts; the end card and Activity name the whole of it.
+  const days: { at: string; pages: number[]; home: string; name: string }[] = [
+    { at: '2026-11-03 09:00', pages: pagesRange(402, 421), home: 'Juz 21', name: 'Juz 21' },
+    { at: '2026-11-04 09:00', pages: pagesRange(293, 301), home: 'Starts at Al-Isra, last page to Al-Kahf · Juz 15', name: 'Al-Isra to Al-Kahf' },
+    { at: '2026-11-05 09:00', pages: pagesRange(302, 304), home: 'Juz 16', name: 'Al-Kahf, last 3 pages' },
   ];
   for (const [i, day] of days.entries()) {
     setNow(day.at);
     app = await phone.open(readerStack);
     const home = new Home(app);
     await home.ready();
-    expect(plain(home.today())).toContain(day.name);
+    expect(plain(home.today())).toContain(day.home);
     const session = await home.startSession();
     expect(session.pages()).toEqual(day.pages);
     await session.swipeThrough();
