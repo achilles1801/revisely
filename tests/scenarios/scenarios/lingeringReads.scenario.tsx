@@ -36,7 +36,7 @@ async function account() {
     }
     if (JSON.stringify(got) !== JSON.stringify(want)) throw new Error(`timed out waiting for ${what}: ${JSON.stringify(got)}`);
   };
-  return { app, service, linger, revised, until };
+  return { app, phone, service, linger, revised, until };
 }
 
 it('[SYNC-11] the same read again listens to nothing new, and its answer has what another device added, changed and deleted', async () => {
@@ -308,4 +308,145 @@ it('[SYNC-11] with the same query kept for a screen, a read a write is built fro
   await service.replaceRevisionItems(DAY, []);
   expect(await getServerDoc(`users/${uid}/revisions/theirs`)).toBeNull();
   await app.close();
+});
+
+// Each read on its own, so each is seen to fail by itself on the first version's kept queries (the plain ones): the
+// screens' queries are open, another device's write reaches the server while this phone stands still
+// (setServerDocsUnheard: its listeners can't have heard), and the read is made in the same tick.
+describe('each read a write is built from, with the screens’ queries kept and a write no listener has heard', () => {
+  const FROM = '2026-09-01';
+  const item = (page: number, day = DAY) => ({ day, countsFor: DAY, pages: [page], skipped: [], assigned: [page], minutes: null, occurredAt: page });
+  type Ctx = { service: Service; uid: string };
+  /** What the screens keep: the day's four queries, Activity's range (as the tab and as the Juz sheet ask it), the day's log. */
+  async function keepScreens({ service }: Ctx) {
+    await service.getActivityItemsForDay(DAY, undefined, true);
+    await service.getActivityItemsBetween(FROM, DAY, undefined, true, undefined, true);
+    await service.getJournalEntry(DAY);
+  }
+  const pagesOf = (list: { pages: number[] }[]) => list.flatMap((x) => x.pages);
+
+  const reads: [string, (ctx: Ctx) => Promise<void>][] = [
+    [
+      'replaceRevisionItems (the outbox, after each session): an item another device has just added to the day goes with the rest',
+      async ({ service, uid }) => {
+        setServerDocsUnheard({ [`users/${uid}/revisions/theirs`]: item(400) });
+        await service.replaceRevisionItems(DAY, [], uid);
+        expect(await getServerDoc(`users/${uid}/revisions/theirs`)).toBeNull();
+      },
+    ],
+    [
+      'deleteJournalEntry: a note another device has just added to the day is deleted with it, not left with no day',
+      async ({ service, uid }) => {
+        setServerDocsUnheard({ [`users/${uid}/journal/${DAY}/entries/theirs`]: { uid, day: DAY, text: 'added there', kind: 'note' } });
+        await service.deleteJournalEntry(DAY);
+        expect(await getServerDoc(`users/${uid}/journal/${DAY}/entries/theirs`)).toBeNull();
+      },
+    ],
+    [
+      'getActivityItemsForDay (the + sheet, adding a note): the day’s revised, done-ahead and memorized items',
+      async ({ service, uid }) => {
+        setServerDocsUnheard({
+          [`users/${uid}/revisions/day`]: item(201),
+          [`users/${uid}/revisions/ahead`]: item(301, '2026-12-17'),
+          [`users/${uid}/memorizations/day`]: { day: DAY, pages: [101], minutes: null },
+        });
+        const day = await service.getActivityItemsForDay(DAY);
+        expect(pagesOf(day.revisions)).toContain(201);
+        expect(pagesOf(day.doneAhead)).toContain(301);
+        expect(pagesOf(day.memorized)).toContain(101);
+      },
+    ],
+    [
+      'getMemorizationItemsForDay (today’s memorizing)',
+      async ({ service, uid }) => {
+        setServerDocsUnheard({ [`users/${uid}/memorizations/day`]: { day: DAY, pages: [102], minutes: null } });
+        expect(pagesOf(await service.getMemorizationItemsForDay(DAY, uid))).toContain(102);
+      },
+    ],
+    [
+      'getActivityItemsBetween (Home’s history: the session’s pages, the carry-over), over the very dates Activity keeps',
+      async ({ service, uid }) => {
+        setServerDocsUnheard({ [`users/${uid}/revisions/day`]: item(203), [`users/${uid}/memorizations/day`]: { day: DAY, pages: [103], minutes: null } });
+        const range = await service.getActivityItemsBetween(FROM, DAY);
+        expect(pagesOf(range.revisions)).toContain(203);
+        expect(pagesOf(range.memorized)).toContain(103);
+      },
+    ],
+    [
+      'getActivityItemsBetween from the server, over the very dates Activity keeps',
+      async ({ service, uid }) => {
+        setServerDocsUnheard({ [`users/${uid}/revisions/day`]: item(204) });
+        expect(pagesOf((await service.getActivityItemsBetween(FROM, DAY, undefined, true)).revisions)).toContain(204);
+      },
+    ],
+    [
+      'getMemorizationsBetween (the streak’s year), over the very dates Activity keeps',
+      async ({ service, uid }) => {
+        setServerDocsUnheard({ [`users/${uid}/memorizations/day`]: { day: DAY, pages: [105], minutes: null } });
+        expect(pagesOf(await service.getMemorizationsBetween(FROM, DAY, uid, true))).toContain(105);
+      },
+    ],
+  ];
+
+  it.each(reads)('[SYNC-11] %s', async (_name, read) => {
+    const { app, service, linger } = await account();
+    const ctx = { service, uid: app.uid };
+    await keepScreens(ctx);
+    expect(linger.lingeringReads()).toBeGreaterThanOrEqual(8);
+    await read(ctx);
+    await app.close();
+  });
+
+  it('[SYNC-11] the screen’s own kept read is the one that may be a moment behind: it has the write once its listener has heard', async () => {
+    const { app, service } = await account();
+    const ctx = { service, uid: app.uid };
+    await keepScreens(ctx);
+    setServerDocsUnheard({ [`users/${app.uid}/revisions/day`]: item(206) });
+    const shown = async () => pagesOf((await service.getActivityItemsForDay(DAY, undefined, true)).revisions);
+    const deadline = Date.now() + 20_000;
+    let got = await shown();
+    while (!got.includes(206) && Date.now() < deadline) {
+      await sleep(25);
+      got = await shown();
+    }
+    expect(got).toContain(206);
+    await app.close();
+  });
+});
+
+describe('what is kept is let go when the app leaves or comes back, and offline', () => {
+  it('[SYNC-11] the app sent to the background or brought back: nothing stays kept, and the next read listens again', async () => {
+    const { app, linger, revised } = await account();
+    const appState = app.mods.require<{ AppState: { __emit(state: string): void } }>('react-native').AppState;
+    await revised();
+    const each = linger.lingeringReads();
+    expect(each).toBeGreaterThanOrEqual(4);
+    appState.__emit('background');
+    expect(linger.lingeringReads()).toBe(0);
+    appState.__emit('active');
+    await revised();
+    expect(linger.lingeringReads()).toBe(each);
+    appState.__emit('active');
+    expect(linger.lingeringReads()).toBe(0);
+    await app.close();
+  });
+
+  it('[SYNC-11] with no connection a read from the server fails, kept or not, and a plain read answers from what the phone holds', async () => {
+    const { app, phone, service, linger } = await account();
+    await setServerDoc(`users/${app.uid}/revisions/held`, { day: DAY, countsFor: DAY, pages: [7], skipped: [], assigned: [7], minutes: null, occurredAt: 1 });
+    // The day's screen and the tab's range are kept: their documents are in the phone's memory.
+    expect((await service.getActivityItemsForDay(DAY, undefined, true)).revisions.map((r) => r.id)).toEqual(['held']);
+    await service.getActivityItemsBetween('2026-09-01', DAY, undefined, true, undefined, true);
+    expect(linger.lingeringReads()).toBeGreaterThanOrEqual(7);
+
+    await phone.goOffline();
+    // From the server (ACT-36: never Firestore's memory): refused, the kept read and the plain one alike.
+    await expect(service.getActivityItemsBetween('2026-09-01', DAY, undefined, true, undefined, true)).rejects.toThrow();
+    await expect(service.getActivityItemsBetween('2026-09-01', DAY, undefined, true)).rejects.toThrow();
+    // A plain read, as before: from what the phone holds, which now has the kept day in it.
+    expect((await service.getActivityItemsForDay(DAY)).revisions.map((r) => r.id)).toEqual(['held']);
+    expect((await service.getActivityItemsForDay(DAY, undefined, true)).revisions.map((r) => r.id)).toEqual(['held']);
+    await phone.goOnline();
+    await app.close();
+  });
 });

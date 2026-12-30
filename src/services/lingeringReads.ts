@@ -27,6 +27,7 @@
 // (the limit is part of what makes two queries equal). No other code builds that form, so every other read in the app,
 // today's and tomorrow's, has its own request to the server whatever is kept open.
 
+import { AppState } from 'react-native';
 import {
   getDocs,
   getDocsFromServer,
@@ -75,7 +76,18 @@ function keepFor(entry: Lingering): void {
   entry.timer = timer;
 }
 
+// The app left the screen or came back to it: every kept query is let go. In the background the two minutes' timer may
+// not run and the connection may be dead while the listener's copy still counts as current; a screen shown again would
+// then be answered from it for longer than a moment. Let go, its next read asks the server.
+let watchingApp = false;
+function watchApp(): void {
+  if (watchingApp) return;
+  watchingApp = true;
+  AppState.addEventListener('change', () => dropLingeringReads());
+}
+
 function linger(query: Query<DocumentData>): void {
+  watchApp();
   const had = lingering.find((l) => queryEqual(l.query, query));
   if (had) {
     lingerCounts.again++;
