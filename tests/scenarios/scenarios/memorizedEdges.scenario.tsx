@@ -88,7 +88,7 @@ it('[SCHED-5] a page memorized among today’s pages, done today: today stays do
   await next.close();
 });
 
-// A user report, Dec 30 2026: part-way through the day, the surahs between today's pages were marked memorized one after the
+// Found Dec 30 2026: part-way through the day, the surahs between today's pages were marked memorized one after the
 // other. Today rightly kept its pages, but the second mark let go of tomorrow's start, so pages revised today came again.
 it('[SCHED-5] surahs between today’s pages memorized one after the other, the day part done: today keeps its pages, and tomorrow starts after them', async () => {
   // 1–8, 582–584, 595–604: on Nov 4, 584 595 596 597 598; tomorrow from 599.

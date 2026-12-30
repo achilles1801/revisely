@@ -284,7 +284,7 @@ describe('[SCHED-5] keepPlace: a page newly memorized joins the plan without mov
     expect(on(f, before, 18)[0]).toBe(on(user, gap, 18)[0]);
   });
 
-  // A user report, Dec 30 2026: 21 pages a day, 359–366 then 405–417, eight of them revised, and the surahs between
+  // Found Dec 30 2026: 21 pages a day, 359–366 then 405–417, eight of them revised, and the surahs between
   // (367–404) marked memorized one after the other. The second mark let go of tomorrow's start, and Jump to… said today
   // starts in Juz 19, where none of the day's pages were.
   describe('pages between today’s own, memorized in more than one save', () => {

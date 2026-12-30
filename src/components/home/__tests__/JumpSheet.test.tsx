@@ -99,7 +99,7 @@ describe('Jump to (sheet)', () => {
     expect(onJump).toHaveBeenCalledWith({ kind: 'page', page: 21 });
   });
 
-  // A user report, Dec 30 2026: surahs between today's pages were marked memorized that day, so today kept its pages by a
+  // Found Dec 30 2026: surahs between today's pages were marked memorized that day, so today kept its pages by a
   // carry-over, and the sheet marked the plan's place under them: a juz with none of today's pages.
   it('today kept by a carry-over: marks where its pages start, not the plan’s place under them', () => {
     const kept = { ...user, carryOver: { day: '2026-10-17', pages: range(226, 235), skip: 10 } } as unknown as User;

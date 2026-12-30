@@ -121,8 +121,8 @@ export function keepPlace(
   if (kept && sameList(keptToday, todayBefore)) return kept.scheduleShiftPages === (user.scheduleShiftPages ?? 0) ? null : kept;
   // A change among today's own pages: tomorrow keeps its start and today its pages, on every such change that day. A
   // carry-over that already holds today (this one from an earlier save, a jump's, a new plan's) is written again with them;
-  // read past it, the plan's own window under it counted as today, and tomorrow slid back onto pages revised today (a user
-  // report, Dec 30 2026: surahs between today's pages marked one after the other). Leftovers and pages from Insights added to
+  // read past it, the plan's own window under it counted as today, and tomorrow slid back onto pages revised today (found
+  // Dec 30 2026: surahs between today's pages marked one after the other). Leftovers and pages from Insights added to
   // today keep their carry-over, which says the day each was missed: the start alone, as before.
   const today = dateToLocalISODay(revisionDate);
   const tomorrow = new Date(revisionDate);

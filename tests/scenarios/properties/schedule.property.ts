@@ -414,7 +414,7 @@ describe('[SCHED-5] moving the schedule', () => {
   });
 });
 
-// A user report, Dec 30 2026: the second time pages between today's own were marked memorized on one day, tomorrow lost its
+// Found Dec 30 2026: the second time pages between today's own were marked memorized on one day, tomorrow lost its
 // start and began on pages revised today. Any run of marks and unmarks on one day keeps both.
 describe('[SCHED-5] pages memorized or unmarked through one day', () => {
   const changeArb = fc.record({ from: fc.integer({ min: 1, max: 604 }), size: fc.integer({ min: 1, max: 40 }), mark: fc.boolean() });
