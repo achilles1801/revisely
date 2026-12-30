@@ -29,11 +29,11 @@ it('[SCHED-2] [SESS-5] By Juz from Juz 21: today is 402–421, and Al-Kahf, whic
   await app.untilSynced();
   await app.close();
 
-  // Home says where the day starts; the end card and Activity name the whole of it.
-  const days: { at: string; pages: number[]; home: string; name: string }[] = [
-    { at: '2026-11-03 09:00', pages: pagesRange(402, 421), home: 'Juz 21', name: 'Juz 21' },
-    { at: '2026-11-04 09:00', pages: pagesRange(293, 301), home: 'Starts at Al-Isra, last page to Al-Kahf · Juz 15', name: 'Al-Isra to Al-Kahf' },
-    { at: '2026-11-05 09:00', pages: pagesRange(302, 304), home: 'Juz 16', name: 'Al-Kahf, last 3 pages' },
+  // Home says where the day starts; the end card names the whole of it, and Activity too, in its short form.
+  const days: { at: string; pages: number[]; home: string; endCard: string; activity: string }[] = [
+    { at: '2026-11-03 09:00', pages: pagesRange(402, 421), home: 'Juz 21', endCard: 'Juz 21', activity: 'Juz 21' },
+    { at: '2026-11-04 09:00', pages: pagesRange(293, 301), home: 'Starts at Al-Isra, last page to Al-Kahf · Juz 15', endCard: 'Al-Isra to Al-Kahf', activity: 'Al-Isra to Al-Kahf' },
+    { at: '2026-11-05 09:00', pages: pagesRange(302, 304), home: 'Juz 16', endCard: 'Al-Kahf, last 3 pages', activity: 'End of Al-Kahf' },
   ];
   for (const [i, day] of days.entries()) {
     setNow(day.at);
@@ -44,10 +44,10 @@ it('[SCHED-2] [SESS-5] By Juz from Juz 21: today is 402–421, and Al-Kahf, whic
     const session = await home.startSession();
     expect(session.pages()).toEqual(day.pages);
     await session.swipeThrough();
-    expect(plain(session.endCard())).toContain(day.name);
+    expect(plain(session.endCard())).toContain(day.endCard);
     await session.back();
     await app.untilSynced();
-    expect((await allActivity(app, i + 1))[0]).toContain(day.name);
+    expect((await allActivity(app, i + 1))[0]).toContain(day.activity);
     await app.close();
   }
 });
