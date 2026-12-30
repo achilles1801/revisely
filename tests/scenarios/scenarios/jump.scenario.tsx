@@ -3,7 +3,7 @@
 
 import { setNow, setZone, ZONES } from '../harness/clock';
 import { newAccount, pagesRange } from '../harness/account';
-import { Home, homeStack } from '../harness/screens';
+import { flatText, Home, homeStack } from '../harness/screens';
 import { aheadAt, plain, startsAt } from '../harness/words';
 import { Phone, OpenApp } from '../harness/phone';
 import type { User } from '../../../src/types';
@@ -193,6 +193,8 @@ describe('Jump to… on a custom plan that holds a juz in two places', () => {
     await before.back();
     await app.untilSynced();
     await home.jumpTo('jump-juz-28');
+    // The toast names the page it starts on, not the juz's first (542, which is on another day).
+    expect(plain(flatText(app.screen.getByTestId('undo-toast-bar')))).toContain('Today now starts at Al-Hashr, 3rd page');
     const session = await home.startSession();
     expect(session.pages()).toEqual([555, 556, ...range(547, 553)]);
     await session.swipeThrough(7);
@@ -200,6 +202,10 @@ describe('Jump to… on a custom plan that holds a juz in two places', () => {
     await app.untilSynced();
     expect(home.title()).toMatch(/^Done/);
     expect(plain(home.ahead())).toMatch(aheadAt('Tomorrow', 554));
+    // The sheet marks the same place as today's start, and no other.
+    await home.openJump();
+    const marked = app.screen.getAllByLabelText(/Today starts here/).map((row) => row.props.testID);
+    expect(marked).toEqual(['jump-juz-28']);
     await app.close();
   });
 });

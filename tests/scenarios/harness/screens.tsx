@@ -380,12 +380,17 @@ export class Home {
    * "jump-juz-28"), then "Start today at …".
    */
   async jumpTo(rowTestID: string): Promise<void> {
-    // From 1.0.5 the ring opens Today, whose first row is Jump to (HOME-15); before, Today's line itself.
-    await this.tap(this.app.screen.queryByTestId('today-ring-button') != null ? 'today-summary-in-sheet' : 'today-summary');
-    await this.app.until(() => this.app.screen.queryByTestId('jump-go') != null, 'the Jump to… sheet');
+    await this.openJump();
     await this.tap(rowTestID);
     await this.tap('jump-go');
     await this.app.untilSynced();
+  }
+
+  /** Opens the Jump to sheet, nothing chosen. */
+  async openJump(): Promise<void> {
+    // From 1.0.5 the ring opens Today, whose first row is Jump to (HOME-15); before, Today's line itself.
+    await this.tap(this.app.screen.queryByTestId('today-ring-button') != null ? 'today-summary-in-sheet' : 'today-summary');
+    await this.app.until(() => this.app.screen.queryByTestId('jump-go') != null, 'the Jump to… sheet');
   }
 
   /** Opens today's session (the Today post's button). */
