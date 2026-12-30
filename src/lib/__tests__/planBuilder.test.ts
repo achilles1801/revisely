@@ -19,6 +19,7 @@ import {
   addPagesToPlan,
 } from '../planBuilder';
 import { plainText } from '../passages';
+import { getAllSurahs, getJuzForPage, getPagesForJuz } from '../quranData';
 import {
   describeStartPage,
   memorizedJuzGroups,
@@ -219,6 +220,51 @@ describe('buildJuzPlanFromStart', () => {
 
     it('a juz with one page memorized is a day of one page', () => {
       expect(buildJuzPlanFromStart([403, ...range(582, 604)].map(makePage))).toEqual([[403], range(582, 604)]);
+    });
+
+    // A user report, Dec 30 2026: a day "in the middle of rum". Page 404 ends Al-'Ankabut and starts Ar-Rum; it went with
+    // Al-'Ankabut to Juz 20, so Juz 21's day began on Ar-Rum's 2nd page. 18 of the 30 days began off their juz, these six
+    // at the start of neither a juz nor a surah.
+    const all30 = buildJuzPlanFromStart(whole);
+
+    it.each([
+      [12, 222, 236],
+      [20, 382, 386],
+      [21, 402, 405],
+      [24, 462, 468],
+      [26, 502, 503],
+      [27, 522, 524],
+    ])('Juz %i’s day starts on page %i, not inside a surah on %i', (juz, first, before) => {
+      expect(all30[juz - 1][0]).toBe(first);
+      expect(all30[juz - 1].indexOf(before)).toBeGreaterThan(0);
+    });
+
+    it('all 30, the whole Qur’an memorized: each day is its juz, from its first page to its last', () => {
+      expect(all30).toEqual(Array.from({ length: 30 }, (_, i) => getPagesForJuz(i + 1)));
+    });
+
+    it('only some pages memorized: each day starts on the first memorized page of its juz', () => {
+      // The 4th to 9th page of every juz, and Juz 21 from 404, the page Al-'Ankabut and Ar-Rum share.
+      const some = Array.from({ length: 30 }, (_, i) => (i === 20 ? range(404, 412) : getPagesForJuz(i + 1).slice(3, 9)));
+      expect(buildJuzPlanFromStart(some.flat().map(makePage))).toEqual(some);
+    });
+
+    it('a page two surahs share, or beside a juz line, is on one day: its own juz’s', () => {
+      const surahs = getAllSurahs();
+      const shared = range(1, 604).filter((p) => surahs.filter((s) => s.startPage <= p && p <= s.endPage).length > 1);
+      const lines = range(2, 30).flatMap((j) => [getPagesForJuz(j)[0] - 1, getPagesForJuz(j)[0]]);
+      expect(shared).toContain(404);
+      for (const plan of [all30, buildJuzPlanFromStart(whole, { startPage: 404, direction: 'reverse' })]) {
+        for (const p of [...shared, ...lines]) {
+          const on = plan.filter((d) => d.includes(p));
+          expect(on).toHaveLength(1);
+          expect(on[0].filter((q) => q === p)).toHaveLength(1);
+          expect(on[0][0]).toBe(getPagesForJuz(getJuzForPage(p))[0]);
+        }
+      }
+      // Only those pages memorized: each once too.
+      const few = [...new Set([...shared, ...lines])].sort((x, y) => x - y);
+      expect(buildJuzPlanFromStart(few.map(makePage)).flat()).toEqual(few);
     });
 
     it('two juz a day from Juz 21, and in reverse', () => {
