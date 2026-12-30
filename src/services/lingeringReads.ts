@@ -13,11 +13,26 @@
 // The server tells the listener a moment later, and a screen that reads right after its own write must have it. So the
 // service lets every kept query go after each transaction and function call (firestoreService), and that read asks the
 // server as it always did. Writes that aren't transactions are in the listeners at once.
+//
+// And one thing about Firestore that decides the shape of this file (found by another session, Dec 30 2026, after the
+// first version had shipped to Dev; checked in the SDK we ship, @firebase/firestore 4.12.0, `eventManagerListen`):
+// while ANY listener is open on a query, EVERY read of an equal query is answered from that listener's view, with no
+// request to the server. `getDocs` and `getDocsFromServer` alike, wherever they are called from. So a query kept open
+// here for a screen would also answer the reads a write is built from (replacing a day's revision items, deleting a
+// day's log), which must have the server's answer at that moment. Routing those reads elsewhere changes nothing: they
+// are equal queries.
+//
+// So a kept query is never one that anything else reads. It is listened to and read in its own form, the same query
+// with a limit far past what any account holds (KEPT_LIMIT): the same documents, and a different query to Firestore
+// (the limit is part of what makes two queries equal). No other code builds that form, so every other read in the app,
+// today's and tomorrow's, has its own request to the server whatever is kept open.
 
 import {
   getDocs,
   getDocsFromServer,
+  limit,
   onSnapshot,
+  query as withConstraints,
   queryEqual,
   type DocumentData,
   type Query,
@@ -82,28 +97,52 @@ function linger(query: Query<DocumentData>): void {
   while (lingering.length > LINGER_MAX) letGo(lingering[0]);
 }
 
+/** The limit that marks a kept query: far past the documents any account holds in one of these reads. */
+export const KEPT_LIMIT = 50_000;
+
 /**
- * `getDocs` (or `getDocsFromServer`) whose query stays listened to for a while: the same read again within that time
- * answers from the listener, current with the server, without a round trip. For what a screen reads each time it
- * shows; a read that must ask the server itself (before a write that depends on it) stays `getDocsFromServer`.
+ * The form a kept query is listened to and read in: `asked` with KEPT_LIMIT. The same documents, and to Firestore
+ * another query, equal to no read made anywhere else. null when `asked` can't take that form safely: it has a limit of
+ * its own (which this one would replace), or the SDK no longer says whether it has.
  */
-export function readLingering<T = DocumentData>(query: Query<T>, fromServer = false): Promise<QuerySnapshot<T>> {
+export function keptForm<T>(asked: Query<T>): Query<T> | null {
+  const own = (asked as unknown as { _query?: { limit?: number | null } })._query;
+  if (!own || own.limit !== null) return null;
+  return withConstraints(asked, limit(KEPT_LIMIT));
+}
+
+/**
+ * A read whose query stays listened to for a while, in its kept form: the same read again within that time answers
+ * from the listener, current with the server, without a round trip. Only for what a screen shows, and only for a query
+ * with no limit of its own; anything else is read as `getDocs` (or `getDocsFromServer`) reads it, and nothing is kept.
+ */
+export function readLingering<T = DocumentData>(asked: Query<T>, fromServer = false): Promise<QuerySnapshot<T>> {
+  const read = fromServer ? getDocsFromServer : getDocs;
+  let kept: Query<T> | null = null;
   try {
+    kept = keptForm(asked);
     // Listened to first, so the read shares its listener: one round trip, not two.
-    linger(query as unknown as Query<DocumentData>);
+    if (kept) linger(kept as unknown as Query<DocumentData>);
   } catch {
-    // The read below still answers (or says why not).
+    kept = null;
   }
-  const read = (fromServer ? getDocsFromServer : getDocs)(query);
+  if (!kept) return read(asked);
+  const mine = kept;
+  const answer = read(mine);
   // Its time counts from the answer, not from the asking: a slow read never finds its query already let go.
-  read.then(
+  answer.then(
     () => {
-      const had = lingering.find((l) => queryEqual(l.query, query as unknown as Query<DocumentData>));
+      const had = lingering.find((l) => queryEqual(l.query, mine as unknown as Query<DocumentData>));
       if (had) keepFor(had);
     },
     () => undefined,
   );
-  return read;
+  return answer;
+}
+
+/** The queries listened to for reads now, in their kept form (tests: no other read may equal one). */
+export function lingeringQueries(): Query<DocumentData>[] {
+  return lingering.map((l) => l.query);
 }
 
 /** Lets every lingering query go: signing out, another account, the end of a test. */

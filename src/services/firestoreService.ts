@@ -467,9 +467,11 @@ function listenToAccount(uid: string, kind: AccountListenerKind, start: () => Un
 
 /**
  * A read for a screen that only shows what it reads (SYNC-11): its query stays listened to for a while, so the same
- * read again answers at once, current with the server. Never for a read a write is built from (those are readNow or
- * getDocs: the server's answer at that moment). Not while the account's listeners are paused or it is being reset (nothing of it is listened to
- * then), and never across accounts: another one signed in lets every kept query go first.
+ * read again answers at once, current with the server. It is listened to and read in a form of its own (lingeringReads'
+ * keptForm), because Firestore answers every read of a query from any listener open on that query: no other read in the
+ * app is equal to a kept one, so a read a write is built from always asks the server. Only for a query with no limit of
+ * its own. Not while the account's listeners are paused or it is being reset (nothing of it is listened to then), and
+ * never across accounts: another one signed in lets every kept query go first.
  */
 let lingeringFor: string | null = null;
 function readKept<T>(q: Query<T>, fromServer = false): Promise<QuerySnapshot<T>> {
@@ -960,7 +962,7 @@ export async function getJournalEntries(
   const uid = userId || getCurrentUserId();
   // fromServer (Activity, ACT-36): never Firestore's memory, which is empty on a cold start and answered offline reads
   // with nothing; offline or before Auth the read fails instead, and what the phone kept stays on screen.
-  const read = <T>(q: Query<T>) => readKept(q, fromServer);
+  const read = <T>(q: Query<T>) => readNow(q, fromServer);
   const [dayDocs, noteDocs] = await Promise.all([
     read(query(collection(db, 'users', uid, 'journal'), orderBy('date', 'desc'), limit(limitCount))),
     read(query(collectionGroup(db, 'entries'), where('uid', '==', uid))),
@@ -1077,7 +1079,7 @@ export async function getReadingSessions(
   const q = query(getReadingSessionsRef(userId), orderBy('startedAt', 'desc'), limit(limitCount));
   // fromServer (Activity, ACT-36): never Firestore's memory, which is empty on a cold start and answered offline reads
   // with nothing; offline or before Auth the read fails instead, and what the phone kept stays on screen.
-  const snapshot = await readKept(q, fromServer);
+  const snapshot = await readNow(q, fromServer);
   return snapshot.docs.map((d) => readingSessionFromFirestore(d.id, d.data() as FirestoreReadingSession));
 }
 

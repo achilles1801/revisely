@@ -164,3 +164,107 @@ it('[SYNC-11] a read a write is built from asks the server each time: nothing ke
   expect(linger.lingeringReads()).toBe(kept);
   await app.close();
 });
+
+// Firestore answers a read from any listener open on an equal query, with no request to the server (checked in the SDK
+// we ship, @firebase/firestore 4.12.0, `eventManagerListen`; found by another session after the first version reached
+// Dev, Dec 30 2026). So a query kept open for a screen would also answer the reads a write is built from, however they
+// are routed: replacing a day's revision items read exactly the day's kept query. A kept query is therefore listened to
+// in a form of its own (KEPT_LIMIT), which nothing else reads.
+describe('no other read is ever answered from a kept query', () => {
+  type Fs = typeof import('firebase/firestore');
+  type Q = import('firebase/firestore').Query;
+
+  /** Every display read that keeps its queries, as the screens make them: the day, the range, the day's log, the older revisions. */
+  async function keepEverything(service: Service, uid: string) {
+    await service.getActivityItemsForDay(DAY, undefined, true);
+    await service.getActivityItemsBetween('2026-09-01', DAY, undefined, true, undefined, true);
+    await service.getActivityItemsBetween('2026-09-01', DAY, undefined, false, undefined, true);
+    await service.getJournalEntry(DAY);
+    await service.getRevisionItemsBefore(DAY, uid);
+  }
+
+  /** The reads a write is built from, or that are not a screen's own: each as the app calls it. */
+  const others = (service: Service, uid: string): [string, () => Promise<unknown>][] => [
+    ['replaceRevisionItems (a day’s revision items rewritten)', () => service.replaceRevisionItems(DAY, [], uid)],
+    ['deleteJournalEntry (a day’s log deleted)', () => service.deleteJournalEntry(DAY)],
+    ['getActivityItemsForDay (the + sheet: what the user adds to)', () => service.getActivityItemsForDay(DAY)],
+    ['getMemorizationItemsForDay (today’s memorizing)', () => service.getMemorizationItemsForDay(DAY, uid)],
+    ['getMemorizationItems (deleting or editing an entry)', () => service.getMemorizationItems(uid)],
+    ['removeMemorizationPages (pages taken off)', () => service.removeMemorizationPages([999], uid)],
+    ['removeMemorizationPages for a day', () => service.removeMemorizationPages([999], uid, undefined, DAY)],
+    ['getActivityItemsBetween (Home’s history: the session’s pages, the carry-over)', () => service.getActivityItemsBetween('2026-09-01', DAY)],
+    ['getActivityItemsBetween from the server', () => service.getActivityItemsBetween('2026-09-01', DAY, undefined, true)],
+    ['getMemorizingSessionsBetween (today’s memorizing, the streak)', () => service.getMemorizingSessionsBetween(DAY, DAY, uid, true)],
+    ['getMemorizationsBetween (the streak’s year)', () => service.getMemorizationsBetween('2026-01-01', DAY, uid, true)],
+    ['getMemorizationsBefore', () => service.getMemorizationsBefore(DAY, 50, uid)],
+    ['getManualRevisionItems', () => service.getManualRevisionItems(uid)],
+    ['getReadingSessionsForDay', () => service.getReadingSessionsForDay(DAY)],
+    ['getReadingSessions', () => service.getReadingSessions(500, undefined, true)],
+    ['getJournalEntries', () => service.getJournalEntries(400, undefined, true)],
+    ['createMissingPages (the launch’s self-heal)', () => service.createMissingPages(uid)],
+    ['pagesExistOnServer', () => service.pagesExistOnServer(uid)],
+    ['listRecordingDocs', () => service.listRecordingDocs(uid)],
+  ];
+
+  it('[SYNC-11] with every kept query open, each read a write is built from asks with a query equal to none of them', async () => {
+    const { app, service, linger } = await account();
+    const fs = app.mods.require<Fs>('firebase/firestore');
+    await keepEverything(service, app.uid);
+    const kept = linger.lingeringQueries();
+    // The day's four, the range's three, the day's log, the older revisions.
+    expect(kept.length).toBeGreaterThanOrEqual(9);
+
+    const asked: Q[] = [];
+
+    // What each read asks Firestore, seen where the app calls it.
+    const real = { getDocs: fs.getDocs, getDocsFromServer: fs.getDocsFromServer };
+    jest.spyOn(fs, 'getDocs').mockImplementation(((q: Q) => (asked.push(q), real.getDocs(q))) as never);
+    jest.spyOn(fs, 'getDocsFromServer').mockImplementation(((q: Q) => (asked.push(q), real.getDocsFromServer(q))) as never);
+    try {
+      for (const [name, read] of others(service, app.uid)) {
+        asked.length = 0;
+        // The kept queries are open as this read is made (a transaction among these reads lets them go: opened again).
+        if (linger.lingeringReads() < kept.length) await keepEverything(service, app.uid);
+        const open = linger.lingeringQueries();
+        asked.length = 0;
+        await read();
+        const mine = asked.slice();
+        expect([name, mine.length > 0]).toEqual([name, true]);
+        for (const q of mine) {
+          const shared = open.find((k) => fs.queryEqual(k, q));
+          // A read equal to an open query is answered from its listener, not by the server.
+          expect([name, shared ? 'answered from a kept query' : 'asks the server']).toEqual([name, 'asks the server']);
+        }
+      }
+    } finally {
+      jest.restoreAllMocks();
+    }
+    await app.close();
+  });
+
+  it('[SYNC-11] a kept query holds the same documents as the plain one, and a query with a limit of its own is never kept', async () => {
+    const { app, service, linger } = await account();
+    const fs = app.mods.require<Fs>('firebase/firestore');
+    for (let n = 1; n <= 3; n++) {
+      await setServerDoc(`users/${app.uid}/revisions/item-${n}`, { day: DAY, countsFor: DAY, pages: [n], skipped: [], assigned: [n], minutes: null, occurredAt: n });
+    }
+    const ids = (items: { revisions: { id: string }[] }) => items.revisions.map((r) => r.id).sort();
+    expect(ids(await service.getActivityItemsForDay(DAY, undefined, true))).toEqual(ids(await service.getActivityItemsForDay(DAY)));
+    expect(ids(await service.getActivityItemsForDay(DAY, undefined, true))).toEqual(['item-1', 'item-2', 'item-3']);
+
+    // Every kept query carries the mark, and is equal to no plain query of the same documents.
+    const db = fs.getFirestore();
+    const plain = fs.query(fs.collection(db, 'users', app.uid, 'revisions'), fs.where('day', '==', DAY));
+    expect(linger.lingeringQueries().some((k) => fs.queryEqual(k, plain))).toBe(false);
+    expect(linger.lingeringQueries().some((k) => fs.queryEqual(k, fs.query(plain, fs.limit(linger.KEPT_LIMIT))))).toBe(true);
+    expect(linger.keptForm(plain)).not.toBeNull();
+
+    // A query with a limit of its own would have it replaced: read as it is, nothing kept.
+    const limited = fs.query(plain, fs.limit(2));
+    expect(linger.keptForm(limited)).toBeNull();
+    const before = linger.lingeringReads();
+    expect((await linger.readLingering(limited)).size).toBe(2);
+    expect(linger.lingeringReads()).toBe(before);
+    await app.close();
+  });
+});
