@@ -267,6 +267,8 @@ describe('no other read is ever answered from a kept query', () => {
     expect(linger.lingeringReads()).toBe(before);
     await app.close();
   });
+});
+
 // Firestore answers a read whose very query is listened to from that listener, whatever the read asked for. So with the
 // day's screen open, the reads above could answer from what is kept, a moment behind (CI, Dec 30 2026: page 203 was on
 // the server and not in the answer). Here the listeners can't have heard: the write is made while the phone stands still.
