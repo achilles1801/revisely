@@ -3,6 +3,8 @@
 // accepts). For setting up server state a scenario needs (a tester flag, today's count, the monthly
 // cap) and for reading back what our functions wrote.
 
+import { execFileSync } from 'child_process';
+
 const FIRESTORE = process.env.FIRESTORE_EMULATOR_HOST ?? '127.0.0.1:8080';
 const BASE = `http://${FIRESTORE}/v1/projects/demo-revisely/databases/(default)/documents`;
 const HEADERS = { Authorization: 'Bearer owner', 'Content-Type': 'application/json' };
@@ -50,6 +52,24 @@ export async function setServerDoc(path: string, data: Record<string, Plain>): P
     body: JSON.stringify({ fields: Object.fromEntries(Object.entries(data).map(([k, v]) => [k, encode(v)])) }),
   });
   if (!res.ok) throw new Error(`set ${path}: ${res.status} ${await res.text()}`);
+}
+
+/**
+ * setServerDoc by another process while this one stands still: once it returns, the server has the documents and this
+ * phone's listeners have had no moment to hear of them. For a read that must ask the server itself (SYNC-11).
+ */
+export function setServerDocsUnheard(docs: Record<string, Record<string, Plain>>): void {
+  const writes = Object.entries(docs).map(([path, data]) => ({
+    url: `${BASE}/${path}?${Object.keys(data).map((k) => `updateMask.fieldPaths=${encodeURIComponent(k)}`).join('&')}`,
+    body: JSON.stringify({ fields: Object.fromEntries(Object.entries(data).map(([k, v]) => [k, encode(v)])) }),
+  }));
+  const script = `
+    const { writes, headers } = JSON.parse(process.argv[1]);
+    Promise.all(writes.map(async ({ url, body }) => {
+      const res = await fetch(url, { method: 'PATCH', headers, body });
+      if (!res.ok) throw new Error('set ' + url + ': ' + res.status + ' ' + (await res.text()));
+    })).catch((e) => { console.error(e); process.exit(1); });`;
+  execFileSync(process.execPath, ['-e', script, JSON.stringify({ writes, headers: HEADERS })], { timeout: 30_000 });
 }
 
 /** Deletes top-level fields of the document, as the admin SDK's FieldValue.delete() does. */
