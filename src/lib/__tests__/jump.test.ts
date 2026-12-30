@@ -1,7 +1,7 @@
 // "Jump to…": today starts at a juz, a surah or a page and the days after carry
 // on from it, on every kind of schedule, keeping what today already holds.
 import { describeStart, jumpablePages, jumpTo, keepPlace, targetStart, todayMark, todayStartPage, undoJump } from '../jump';
-import { getPagesForDay, getPagesScheduledForDate } from '../algorithm';
+import { getPagesForDay, getPagesScheduledForDate, juzKeyForPage } from '../algorithm';
 import { hasCarriedOver } from '../carryOver';
 import type { RevisionLog, User, UserPage } from '../../types';
 
@@ -344,9 +344,78 @@ describe('[SCHED-5] keepPlace: a page newly memorized joins the plan without mov
     });
   });
 
-  it('nothing moves when today’s start is the same, on a juz plan, or with nothing memorized before', () => {
+  it('nothing moves when today’s start is the same, on a custom plan, or with nothing memorized before', () => {
     expect(keepPlace(user, TODAY, before, before)).toBeNull();
-    expect(keepPlace({ ...user, scheduleMode: 'juz', dailyJuzCount: 1 }, TODAY, before, after)).toBeNull();
+    const custom = { ...user, customPlan: { days: [range(1, 8), range(305, 341)], cycleStartDate: TODAY_KEY, direction: 'forward' as const } };
+    expect(keepPlace(custom, TODAY, before, after)).toBeNull();
     expect(keepPlace(user, TODAY, [], after)).toBeNull();
+  });
+
+  // Found Dec 30 2026: its days are counted from the first juz with memorized pages, so a page of a new juz made today another one.
+  describe('juz a day', () => {
+    // Juz 28 (542–561), 29 (562–581) and 30 (582–604), from Oct 16: the 17th is Juz 29.
+    const juzUser: User = { ...baseUser, scheduleMode: 'juz', dailyJuzCount: 1, scheduleAnchorDate: '2026-10-16T12:00:00' };
+    const three = mem(range(542, 604));
+    const change = (u: User, was: UserPage[], now: UserPage[]) => ({ ...u, ...keepPlace(u, TODAY, was, now) });
+    const withPages = (pages: number[]) => mem([...pages, ...range(542, 604)].sort((a, b) => a - b));
+
+    it('a page of an earlier juz: today and tomorrow keep their juz, and the new one comes round after the last', () => {
+      const four = withPages([300]);
+      expect(on(juzUser, four, 17)).toEqual(range(542, 561)); // Without it: Juz 28 again.
+      const kept = change(juzUser, three, four);
+      expect(kept.carryOver).toBeUndefined();
+      expect([16, 17, 18, 19, 20].map((d) => on(kept, four, d)[0])).toEqual([542, 562, 582, 300, 542]);
+      // And again the same day.
+      const five = withPages([200, 300]);
+      const twice = change(kept, four, five);
+      expect([17, 18, 19, 20, 21].map((d) => on(twice, five, d)[0])).toEqual([562, 582, 200, 300, 542]);
+      // Unmarked, both go and nothing else moves.
+      const back = change(twice, five, three);
+      expect([17, 18, 19].map((d) => on(back, three, d)[0])).toEqual([562, 582, 542]);
+    });
+
+    it('a page of today’s own juz is one of its pages; nothing moves', () => {
+      const partial = mem([...range(542, 561), ...range(570, 604)]);
+      expect(keepPlace(juzUser, TODAY, partial, three)).toBeNull();
+      expect(on(juzUser, three, 17)).toEqual(range(562, 581));
+    });
+
+    it('today’s juz unmarked whole: today is left with nothing, and tomorrow is still Juz 30', () => {
+      const two = mem([...range(542, 561), ...range(582, 604)]);
+      const kept = change(juzUser, three, two);
+      expect(getPagesForDay(kept, TODAY, two)).toEqual([]);
+      expect([18, 19].map((d) => on(kept, two, d)[0])).toEqual([582, 542]);
+    });
+
+    it('two juz a day: a juz memorized between today’s two waits its turn', () => {
+      const juz = (list: number[]) => mem(range(1, 604).filter((p) => list.includes(juzKeyForPage(p))));
+      const two = { ...juzUser, dailyJuzCount: 2 };
+      const was = juz([5, 17, 28, 29, 30]);
+      const now = juz([5, 14, 17, 28, 29, 30]);
+      // The 17th: Juz 28 and 29. The next: Juz 30 and 5.
+      expect([...new Set(on(two, was, 17).map(juzKeyForPage))]).toEqual([28, 29]);
+      const kept = change(two, was, now);
+      expect(getPagesForDay(kept, TODAY, now)).toEqual(on(two, was, 17));
+      expect(on(kept, now, 18)[0]).toBe(582);
+    });
+
+    it('today held by a carry-over, then the pages as they were again: no page joins today', () => {
+      const was = mem(range(1, 604).filter((p) => [2, 10, 11].includes(juzKeyForPage(p))));
+      const now = [...mem([1]), ...was];
+      const user = { ...juzUser, dailyJuzCount: 2, scheduleShiftPages: 21, scheduleAnchorDate: '2026-09-16T12:00:00' };
+      const today = on(user, was, 17);
+      const marked = change(user, was, now);
+      expect(getPagesForDay(marked, TODAY, now)).toEqual(today);
+      expect(getPagesForDay(change(marked, now, was), TODAY, was)).toEqual(today);
+    });
+
+    it('days moved within their juz by leftovers keep the page they start on', () => {
+      const shifted = { ...juzUser, scheduleShiftPages: 7 };
+      expect(on(shifted, three, 17)[0]).toBe(555);
+      const four = withPages([300]);
+      const kept = change(shifted, three, four);
+      expect(getPagesForDay(kept, TODAY, four)).toEqual(on(shifted, three, 17));
+      expect(on(kept, four, 18)[0]).toBe(on(shifted, three, 18)[0]);
+    });
   });
 });
