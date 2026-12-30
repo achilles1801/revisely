@@ -30,7 +30,7 @@ export const plan = {
     weakest: 'Weakest',
     balancedFooter:
       'Your memorized pages in order, split into even days that never go over your daily amount. Choose where today starts — it continues from there and wraps around.',
-    juzFooter: 'Each day covers whole ajzaʼ you have memorized. Choose which juz is today.',
+    juzFooter: 'Each day covers whole ajzaʼ you have memorized, so a surah can carry on the next day. Choose which juz is today.',
     weakestFooter: 'Your shakiest and most overdue pages come first, based on your ratings and missed revisions.',
     pagesRange: '{{min}}–{{max}} pages',
     cycle_one: '{{count}}-day cycle · {{perDay}} a day. It starts today and repeats every day.',
@@ -52,6 +52,7 @@ export const plan = {
     nothingYet: "Mark pages as memorized first — there's nothing to schedule yet.",
     searchStart: 'Search surahs, ajzaʼ or pages',
     startFooter: 'Revision starts here today and carries on in order, wrapping back around to the beginning.',
+    startFooterJuz: 'Today is the juz that holds your choice, from its first memorized page. Revision carries on in order from there.',
   },
   /** components/plan/SavedPlansSheet: Edit schedule → Saved plans. */
   saved: {

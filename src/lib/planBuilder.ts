@@ -144,9 +144,9 @@ export interface JuzPlanOptions {
 }
 
 /**
- * "By juz": one group per memorized juz (surah-aware, matching the live juz
- * scheduler), optionally reversed, rotated so the juz holding `startPage` is
- * today, then `juzPerDay` juz merged into each day.
+ * "By juz": one group per memorized juz (the mushaf's own, SCHED-2), optionally
+ * reversed, rotated so the juz holding `startPage` is today, then `juzPerDay`
+ * juz merged into each day.
  */
 export function buildJuzPlanFromStart(
   memorizedPages: UserPage[],

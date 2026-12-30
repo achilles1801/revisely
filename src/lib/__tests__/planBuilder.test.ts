@@ -194,6 +194,41 @@ describe('buildJuzPlanFromStart', () => {
     const days = buildJuzPlanFromStart(pages, { direction: 'reverse' });
     expect(days.map((d) => d[0])).toEqual([42, 22, 1]);
   });
+
+  // The mushaf's own ajzaʼ (Majd, Dec 30 2026: "use the real juz boundaries"). Before, a surah crossing one line stayed
+  // whole with the juz it starts in: days of 5 to 35 pages, and Juz 21 began on 405.
+  describe('[SCHED-2] each day starts and ends where its juz does', () => {
+    const whole = range(1, 604).map(makePage);
+
+    it('the whole Qur’an: 30 days of 20 to 23 pages, Juz 21 from 402 to 421', () => {
+      const days = buildJuzPlanFromStart(whole, { startPage: 402 });
+      expect(days).toHaveLength(30);
+      expect(days[0]).toEqual(range(402, 421));
+      expect(days[29]).toEqual(range(382, 401));
+      expect([...new Set(days.map((d) => d.length))].sort()).toEqual([20, 21, 23]);
+    });
+
+    it('a start picked inside a juz begins that juz: 410 is Juz 21, from 402', () => {
+      expect(buildJuzPlanFromStart(whole, { startPage: 410 })[0]).toEqual(range(402, 421));
+      expect(buildJuzPlanFromStart(whole, { startPage: 410, direction: 'reverse' })[0]).toEqual(range(402, 421));
+    });
+
+    it('a surah that crosses the line goes on the next day: Al-Kahf (293-304)', () => {
+      expect(buildJuzPlanFromStart(range(293, 304).map(makePage))).toEqual([range(293, 301), range(302, 304)]);
+    });
+
+    it('a juz with one page memorized is a day of one page', () => {
+      expect(buildJuzPlanFromStart([403, ...range(582, 604)].map(makePage))).toEqual([[403], range(582, 604)]);
+    });
+
+    it('two juz a day from Juz 21, and in reverse', () => {
+      const two = buildJuzPlanFromStart(whole, { juzPerDay: 2, startPage: 402 });
+      expect(two).toHaveLength(15);
+      expect(two[0]).toEqual(range(402, 441));
+      const back = buildJuzPlanFromStart(whole, { juzPerDay: 2, startPage: 402, direction: 'reverse' });
+      expect(back[0]).toEqual([...range(402, 421), ...range(382, 401)]);
+    });
+  });
 });
 
 describe('effectiveDailyPages', () => {
