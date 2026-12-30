@@ -92,8 +92,8 @@ export type HomeStackParamList = {
   // editedDay is set by PlanDayEdit when navigating back, so PlanEdit can
   // merge the day-level edit into its in-memory days[] without round-tripping
   // through a context or store.
-  /** `draft`: a schedule Revo drafted (REVO-43), shown filled in and not saved. */
-  PlanEdit: { editedDay?: { index: number; pages: number[] }; draft?: ScheduleDraft } | undefined;
+  /** `draft`: a schedule Revo drafted (REVO-43), shown filled in and not saved. `add`: Add opens for these pages (MEM-5). */
+  PlanEdit: { editedDay?: { index: number; pages: number[] }; draft?: ScheduleDraft; add?: number[] } | undefined;
   /** `basePages`: the day as saved, when `initialPages` already adds to it ("Add to plan"); `note`: one line under the title. */
   PlanDayEdit: { dayIndex: number; initialPages: number[]; basePages?: number[]; note?: string };
   // Revision sessions, timed sessions and the daily log, day by day.

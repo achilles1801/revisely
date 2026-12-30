@@ -70,6 +70,20 @@ export function activityStack(mods: Booted): ReactElement {
   });
 }
 
+/** Home's stack with the schedule editor and its day real (Home's and Activity's days as always). */
+export function planStack(mods: Booted): ReactElement {
+  // Its bottom sheets need the provider App.tsx has.
+  const { BottomSheetModalProvider } = mods.require<any>('@gorhom/bottom-sheet');
+  return mods.React.createElement(
+    BottomSheetModalProvider,
+    null,
+    homeStackWith(mods, {
+      PlanEdit: mods.require<any>('src/screens/main/PlanEditScreen').default,
+      PlanDayEdit: mods.require<any>('src/screens/main/PlanDayEditScreen').default,
+    }),
+  );
+}
+
 /** Home's stack with the reader and All activity real (the reader's pager is harness/pager), the rest of "elsewhere" empty. */
 export function readerStack(mods: Booted): ReactElement {
   return homeStackWith(mods, {

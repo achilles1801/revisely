@@ -16,6 +16,7 @@ import {
   rotateDaysToStartPage,
   rotatePagesToStart,
   splitIntoBalancedDays,
+  addPagesToPlan,
 } from '../planBuilder';
 import { plainText } from '../passages';
 import {
@@ -343,5 +344,62 @@ describe('applyGroupSelection', () => {
   it('reports full inclusion', () => {
     expect(isGroupFullyIncluded([1, 2], groups[0])).toBe(true);
     expect(isGroupFullyIncluded([2, 3], groups[1])).toBe(false);
+  });
+});
+
+describe('[MEM-6] pages added to a plan go where they belong in the mushaf', () => {
+  const range = (a: number, b: number) => Array.from({ length: b - a + 1 }, (_, i) => a + i);
+  // Today is 367–385; 359–366 belong just before it, at the end of the cycle.
+  const plan = [range(367, 385), range(386, 404), range(405, 427), range(82, 101), range(102, 106)];
+  const added = range(359, 366);
+
+  it('between two days they join the smaller one, never tomorrow’s because it is tomorrow', () => {
+    const { days, joined, fromNextTurn } = addPagesToPlan(plan, added, 'join');
+    expect(days).toEqual([...plan.slice(0, 4), [...range(102, 106), ...added]]);
+    expect([joined, fromNextTurn]).toEqual([[{ before: 5, after: 13 }], []]);
+  });
+
+  it('as a new day they are a day there, and the cycle grows by one', () => {
+    const { days } = addPagesToPlan(plan, added, 'own');
+    expect(days).toEqual([...plan, added]);
+  });
+
+  it('more pages than the biggest day has make more than one day', () => {
+    const { days } = addPagesToPlan(plan, range(428, 477), 'own');
+    expect(days.map((d) => d.length)).toEqual([19, 19, 23, 17, 17, 16, 20, 5]);
+  });
+
+  it('inside a later day, a new day cuts that day and them into even days', () => {
+    const { days } = addPagesToPlan([[1, 2], [10, 11, 12, 20, 21, 22], [30, 31]], [15, 16], 'own');
+    expect(days).toEqual([[1, 2], [10, 11, 12, 15], [16, 20, 21, 22], [30, 31]]);
+  });
+
+  it('inside today’s own day they wait for its next turn, either way', () => {
+    for (const how of ['join', 'own'] as const) {
+      const { days, fromNextTurn } = addPagesToPlan([[10, 11, 20, 21], [30, 31]], [15], how);
+      expect(days).toEqual([[10, 11, 15, 20, 21], [30, 31]]);
+      expect(fromNextTurn).toEqual([15]);
+    }
+  });
+
+  it('inside today’s own day while today also holds leftovers, they go right after it', () => {
+    const plan = [[10, 11, 20, 21], [30, 31]];
+    expect(addPagesToPlan(plan, [15], 'join', 'forward', 'after')).toEqual({ days: [[10, 11, 20, 21], [15, 30, 31]], joined: [{ before: 2, after: 3 }], fromNextTurn: [] });
+    expect(addPagesToPlan(plan, [15], 'own', 'forward', 'after').days).toEqual([[10, 11, 20, 21], [15], [30, 31]]);
+    // No other day to join.
+    expect(addPagesToPlan([[10, 20]], [15], 'join', 'forward', 'after')).toEqual({ days: [[10, 20], [15]], joined: [], fromNextTurn: [] });
+  });
+
+  it('before the plan’s first page and after its last, they follow its last in that order', () => {
+    expect(addPagesToPlan([[10, 11], [20, 21]], [2, 3, 22], 'own').days).toEqual([[10, 11], [20, 21], [22, 2], [3]]);
+  });
+
+  it('pages of several places each go to their own; a reverse plan is read the other way', () => {
+    expect(addPagesToPlan([[10, 11], [20, 21], [30, 31]], [12, 32], 'own').days).toEqual([[10, 11], [12], [20, 21], [30, 31], [32]]);
+    expect(addPagesToPlan([[31, 30], [21, 20], [11, 10]], [25], 'own', 'reverse').days).toEqual([[31, 30], [25], [21, 20], [11, 10]]);
+  });
+
+  it('beside its neighbour, not beside the same page repeated on another day (ACT-24)', () => {
+    expect(addPagesToPlan([[10, 11], [20, 21, 40], [30, 31], [39, 40]], [41], 'own').days).toEqual([[10, 11], [20, 21, 40], [30, 31], [39, 40], [41]]);
   });
 });
