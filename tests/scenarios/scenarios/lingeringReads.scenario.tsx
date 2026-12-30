@@ -5,7 +5,7 @@
 // current, so a change from another device is in the next answer, never missing from it. Against the real emulator.
 import { setNow, setZone, ZONES } from '../harness/clock';
 import { newAccount, pagesRange } from '../harness/account';
-import { deleteServerDoc, setServerDoc } from '../harness/serverDocs';
+import { deleteServerDoc, getServerDoc, setServerDoc, setServerDocsUnheard } from '../harness/serverDocs';
 import { Phone } from '../harness/phone';
 
 type Service = typeof import('../../../src/services/firestoreService');
@@ -267,4 +267,45 @@ describe('no other read is ever answered from a kept query', () => {
     expect(linger.lingeringReads()).toBe(before);
     await app.close();
   });
+// Firestore answers a read whose very query is listened to from that listener, whatever the read asked for. So with the
+// day's screen open, the reads above could answer from what is kept, a moment behind (CI, Dec 30 2026: page 203 was on
+// the server and not in the answer). Here the listeners can't have heard: the write is made while the phone stands still.
+it('[SYNC-11] with the same query kept for a screen, a read a write is built from still has what the server got a moment ago', async () => {
+  const { app, service, linger, revised } = await account();
+  const uid = app.uid;
+  const item = (page: number, day = DAY) => ({ day, countsFor: DAY, pages: [page], skipped: [], assigned: [page], minutes: null, occurredAt: page });
+  await revised();
+  await service.getActivityItemsBetween('2026-11-01', DAY, undefined, false, undefined, true);
+  await service.getJournalEntry(DAY);
+  const kept = linger.lingeringReads();
+  expect(kept).toBeGreaterThanOrEqual(8);
+  const before = { ...linger.lingerCounts };
+
+  for (let n = 1; n <= 3; n++) {
+    setServerDocsUnheard({
+      [`users/${uid}/revisions/day-${n}`]: item(200 + n),
+      [`users/${uid}/revisions/ahead-${n}`]: item(300 + n, '2026-12-17'),
+      [`users/${uid}/memorizations/day-${n}`]: { day: DAY, pages: [100 + n], minutes: null },
+    });
+    const [day, range] = await Promise.all([service.getActivityItemsForDay(DAY), service.getActivityItemsBetween('2026-11-01', DAY)]);
+    expect(day.revisions.flatMap((r) => r.pages)).toContain(200 + n);
+    expect(day.doneAhead.flatMap((r) => r.pages)).toContain(300 + n);
+    expect(day.memorized.flatMap((m) => m.pages)).toContain(100 + n);
+    expect(range.revisions.flatMap((r) => r.pages)).toContain(200 + n);
+    expect(range.memorized.flatMap((m) => m.pages)).toContain(100 + n);
+  }
+  // The screen's queries are kept as they were, and nothing more is.
+  expect(linger.lingerCounts).toEqual(before);
+  expect(linger.lingeringReads()).toBe(kept);
+
+  // A day's log deleted here: a note another device has just added to it goes too, not left behind with no day.
+  setServerDocsUnheard({ [`users/${uid}/journal/${DAY}/entries/theirs`]: { uid, day: DAY, text: 'added there', kind: 'note' } });
+  await service.deleteJournalEntry(DAY);
+  expect(await getServerDoc(`users/${uid}/journal/${DAY}/entries/theirs`)).toBeNull();
+
+  // A day's revision items written again: one another device has just added, and that isn't among them, goes.
+  setServerDocsUnheard({ [`users/${uid}/revisions/theirs`]: item(400) });
+  await service.replaceRevisionItems(DAY, []);
+  expect(await getServerDoc(`users/${uid}/revisions/theirs`)).toBeNull();
+  await app.close();
 });
