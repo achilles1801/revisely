@@ -88,6 +88,49 @@ it('[SCHED-5] a page memorized among today’s pages, done today: today stays do
   await next.close();
 });
 
+// Found Dec 30 2026: part-way through the day, the surahs between today's pages were marked memorized one after the
+// other. Today rightly kept its pages, but the second mark let go of tomorrow's start, so pages revised today came again.
+it('[SCHED-5] surahs between today’s pages memorized one after the other, the day part done: today keeps its pages, and tomorrow starts after them', async () => {
+  // 1–8, 582–584, 595–604: on Nov 4, 584 595 596 597 598; tomorrow from 599.
+  setZone(ZONES.chicago);
+  setNow('2026-11-02 20:00');
+  const phone = new Phone();
+  const first = await newAccount(phone, { memorized: [...pagesRange(1, 8), ...pagesRange(582, 584), ...pagesRange(595, 604)], user: { dailyPageCapacity: 5 } });
+  await first.close();
+  setNow('2026-11-04 20:00');
+  const app = await phone.open(homeStack);
+  const home = new Home(app);
+  await home.ready();
+  const session = await home.startSession();
+  const today = session.pages();
+  expect(today).toEqual([584, ...pagesRange(595, 598)]);
+  await session.swipeThrough(2);
+  await session.back();
+  await app.untilSynced();
+
+  await mark(app, pagesRange(585, 589), 'memorized');
+  await mark(app, pagesRange(590, 594), 'memorized');
+
+  // The rest of today's own pages, and the day is done.
+  const rest = await home.startSession();
+  expect(rest.pages()).toEqual(today);
+  await rest.swipeThrough(3);
+  await rest.back();
+  await app.untilSynced();
+  expect(home.title()).toMatch(/^Done/);
+  expect(plain(home.ahead())).toMatch(aheadAt('Tomorrow', 599));
+  await app.close();
+
+  // The next day: its own pages, none of today's again.
+  setNow('2026-11-05 20:00');
+  const next = await phone.open(homeStack);
+  const nextHome = new Home(next);
+  await nextHome.ready();
+  const tomorrow = await nextHome.startSession();
+  expect(tomorrow.pages()).toEqual(pagesRange(599, 603));
+  await next.close();
+});
+
 it('[SCHED-5] [AHEAD-4] a page memorized between today and a day revised ahead: only the new page is left that day, and no page revised ahead comes again', async () => {
   // 1–8, 582–590, 595–604: on Nov 4, 584–588; Nov 5, 589 590 595 596 597 (revised ahead); Nov 6 from 598.
   const { app, home, phone, today } = await revisedToday([...pagesRange(1, 8), ...pagesRange(582, 590), ...pagesRange(595, 604)], 5);

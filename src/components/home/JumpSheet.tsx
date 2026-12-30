@@ -10,7 +10,7 @@ import { Tap } from '../v2/Tap';
 import { WheelPicker } from '../v2/WheelPicker';
 import { layoutV2, typeV2 } from '../../theme/v2';
 import { getAllSurahs, getJuzForPage, getPagesForJuz, getSurahDisplay, getSurahForPage } from '../../lib/quranData';
-import { isJuzMode, jumpablePages, type JumpTarget, todayStartPage } from '../../lib/jump';
+import { isJuzMode, jumpablePages, type JumpTarget, todayMark } from '../../lib/jump';
 import { describePageRange, firstWordsOfPage, describePassage, spokenText } from '../../lib/passages';
 import { FirstWords } from '../v2/FirstWords';
 import type { User, UserPage } from '../../types';
@@ -61,7 +61,7 @@ export function JumpSheet({
   const [chosen, setChosen] = useState<JumpTarget | null>(null);
 
   const pages = useMemo(() => [...jumpablePages(user, memorized)].sort((a, b) => a - b), [user, memorized]);
-  const current = useMemo(() => todayStartPage(user, revisionDate, memorized), [user, revisionDate, memorized]);
+  const current = useMemo(() => todayMark(user, revisionDate, memorized), [user, revisionDate, memorized]);
   const juzRows = useMemo(() => {
     const has = new Set(pages);
     return Array.from({ length: 30 }, (_, i) => i + 1)
