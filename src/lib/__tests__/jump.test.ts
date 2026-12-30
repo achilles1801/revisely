@@ -1,9 +1,10 @@
 // "Jump to…": today starts at a juz, a surah or a page and the days after carry
 // on from it, on every kind of schedule, keeping what today already holds.
-import { describeStart, jumpablePages, jumpTo, keepPlace, targetPages, targetStart, todayMark, todayStartPage, undoJump } from '../jump';
+import { describeStart, jumpablePages, jumpTo, keepPlace, targetStart, todayMark, todayStartPage, undoJump } from '../jump';
 import { getPagesForDay, getPagesScheduledForDate, juzKeyForPage } from '../algorithm';
 import { hasCarriedOver } from '../carryOver';
 import type { RevisionLog, User, UserPage } from '../../types';
+import { getPagesForJuz, getPagesForSurah } from '../quranData';
 
 const range = (a: number, b: number) => Array.from({ length: b - a + 1 }, (_, i) => a + i);
 const mem = (nums: number[]): UserPage[] =>
@@ -237,8 +238,8 @@ describe('a custom plan', () => {
     const seq = [...range(1, 21), ...range(77, 106), ...range(359, 604)];
     const have = new Set(seq);
     const targets = [
-      ...Array.from({ length: 30 }, (_, i) => targetPages({ kind: 'juz', juz: i + 1 })),
-      ...Array.from({ length: 114 }, (_, i) => targetPages({ kind: 'surah', surah: i + 1 })),
+      ...Array.from({ length: 30 }, (_, i) => getPagesForJuz(i + 1)),
+      ...Array.from({ length: 114 }, (_, i) => getPagesForSurah(i + 1)),
     ].filter((pages) => pages.some((p) => have.has(p)));
     for (const pages of targets) {
       const first = seq.indexOf(pages.find((p) => have.has(p))!);
