@@ -5,6 +5,7 @@ import { getPagesForDay, getPagesScheduledForDate, juzKeyForPage } from '../algo
 import { hasCarriedOver } from '../carryOver';
 import type { RevisionLog, User, UserPage } from '../../types';
 import { getPagesForJuz, getPagesForSurah } from '../quranData';
+import { buildJuzPlanFromStart } from '../planBuilder';
 
 const range = (a: number, b: number) => Array.from({ length: b - a + 1 }, (_, i) => a + i);
 const mem = (nums: number[]): UserPage[] =>
@@ -521,5 +522,104 @@ describe('[SCHED-5] keepPlace: a page newly memorized joins the plan without mov
       expect(getPagesForDay(kept, TODAY, four)).toEqual(on(shifted, three, 17));
       expect(on(kept, four, 18)[0]).toBe(on(shifted, three, 18)[0]);
     });
+  });
+});
+
+// A plan made By Juz has days of whole ajzaʼ, and a jump keeps them whole (Majd, Dec 30 2026). Before, the days kept their
+// sizes over moved pages: after Jump to Juz 21, 402-420, then 421-443.
+describe('[JUMP-1] a plan of whole ajzaʼ: the days stay whole after a jump', () => {
+  const DAY = new Date(2026, 9, 17);
+  const KEY = '2026-10-17';
+  const all = mem(range(1, 604));
+  const planUser = (days: number[][], fields: Partial<User> = {}): User =>
+    ({
+      id: 'u', createdAt: '2026-10-01T12:00:00Z', dailyPageCapacity: 5, scheduleMode: 'pages', dailyJuzCount: 1, scheduleShiftPages: 0,
+      customPlan: { days, cycleStartDate: '2026-10-15', direction: 'forward' }, ...fields,
+    }) as unknown as User;
+  const dayOn = (u: User, n: number, pages = all) => getPagesForDay(u, new Date(2026, 9, 17 + n), pages);
+  const jump = (u: User, target: Parameters<typeof jumpTo>[1], logs: RevisionLog[] = [], memorized = all) => jumpTo(u, target, { revisionDate: DAY, memorized, logs })!;
+  // Juz 1 on Oct 15, so today is Juz 3.
+  const juzADay = planUser(buildJuzPlanFromStart(all));
+
+  it('to a juz: that juz today, then the next ones whole, round to the juz before it', () => {
+    const { user, startPage, today } = jump(juzADay, { kind: 'juz', juz: 21 });
+    expect({ startPage, today }).toEqual({ startPage: 402, today: true });
+    expect(dayOn(user, 0)).toEqual(range(402, 421));
+    expect(dayOn(user, 1)).toEqual(range(422, 441));
+    expect(dayOn(user, 9)).toEqual(range(582, 604));
+    expect(dayOn(user, 10)).toEqual(range(1, 21));
+    expect(dayOn(user, 29)).toEqual(range(382, 401));
+    expect(dayOn(user, 30)).toEqual(range(402, 421));
+    expect(user.scheduleShiftPages).toBe(0);
+  });
+
+  it('to a page inside a juz: from it to the end of its juz, marked as today, and whole days after', () => {
+    const { user, startPage } = jump(juzADay, { kind: 'page', page: 410 });
+    expect(startPage).toBe(410);
+    expect(dayOn(user, 0)).toEqual(range(410, 421));
+    expect(todayMark(user, DAY, all)).toBe(410);
+    expect(dayOn(user, 1)).toEqual(range(422, 441));
+    expect(dayOn(user, 30)).toEqual(range(402, 421));
+  });
+
+  it('to a surah that crosses two ajzaʼ: its part today, the rest with the next juz', () => {
+    const { user } = jump(juzADay, { kind: 'surah', surah: 29 });
+    expect(dayOn(user, 0)).toEqual(range(396, 401));
+    expect(dayOn(user, 1)).toEqual(range(402, 421));
+  });
+
+  it('two juz a day: to the second of a day, that juz today and whole days after', () => {
+    const two = planUser(buildJuzPlanFromStart(all, { juzPerDay: 2 }));
+    const { user } = jump(two, { kind: 'juz', juz: 22 });
+    expect(dayOn(user, 0)).toEqual(range(422, 441));
+    expect(dayOn(user, 1)).toEqual(range(442, 481));
+    expect(dayOn(user, 15)).toEqual(range(402, 441));
+  });
+
+  it('in reverse: the days go back a juz at a time', () => {
+    const back = planUser(buildJuzPlanFromStart(all, { direction: 'reverse' }));
+    const { user } = jump(back, { kind: 'juz', juz: 21 });
+    expect(dayOn(user, 0)).toEqual(range(402, 421));
+    expect(dayOn(user, 1)).toEqual(range(382, 401));
+  });
+
+  it('days off keep their dates; on one, the next day is the chosen juz, whole', () => {
+    // Oct 15 Juz 1, 16 Juz 2, 17 off, 18 Juz 3, 19 Juz 4.
+    const [a, b, c, d] = [1, 2, 3, 4].map((j) => getPagesForJuz(j));
+    const off = planUser([a, b, [], c, d]);
+    const { user, startPage, today } = jump(off, { kind: 'page', page: 30 });
+    expect({ startPage, today }).toEqual({ startPage: 22, today: false });
+    expect(user.customPlan!.days).toEqual([d, a, [], b, c]);
+    expect([0, 1, 2, 3, 4, 5].map((n) => dayOn(user, n)[0] ?? null)).toEqual([null, 22, 42, 62, 1, null]);
+  });
+
+  it('a day part done: the pages revised stay first and counted, then the chosen juz; Undo puts the plan back', () => {
+    const logs = [{ id: 'l', date: KEY, pagesRevised: range(42, 45), pagesSkipped: [], weaknessUpdates: [], durationMinutes: null }] as RevisionLog[];
+    const { user } = jump(juzADay, { kind: 'page', page: 410 }, logs);
+    expect(dayOn(user, 0)).toEqual([...range(42, 45), ...range(410, 421)]);
+    expect(todayMark(user, DAY, all)).toBe(410);
+    const undone = undoJump(user, juzADay);
+    for (let n = -2; n < 30; n++) expect(dayOn(undone, n)).toEqual(dayOn(juzADay, n));
+  });
+
+  it('a plan already moved off its days (an earlier jump, or Keep daily amount) is put back on them', () => {
+    const { user } = jump({ ...juzADay, scheduleShiftPages: 7 }, { kind: 'juz', juz: 21 });
+    expect(dayOn(user, 0)).toEqual(range(402, 421));
+    expect(dayOn(user, 1)).toEqual(range(422, 441));
+  });
+
+  it('a few scattered surahs, a juz with one page among them', () => {
+    const few = mem([...range(293, 304), 403, ...range(562, 564)]);
+    const { user } = jump(planUser(buildJuzPlanFromStart(few)), { kind: 'juz', juz: 21 }, [], few);
+    expect([0, 1, 2, 3].map((n) => dayOn(user, n, few))).toEqual([[403], range(562, 564), range(293, 301), range(302, 304)]);
+  });
+
+  it('a plan whose days aren’t whole ajzaʼ keeps each day’s size, as before', () => {
+    // Juz 21 on two days: made before the boundaries were the mushaf's.
+    const old = planUser([range(382, 404), range(405, 421), range(422, 441)]);
+    const { user } = jump(old, { kind: 'juz', juz: 21 });
+    expect(user.customPlan).toEqual(old.customPlan);
+    expect(dayOn(user, 0)).toEqual(range(402, 421));
+    expect(dayOn(user, 1)).toEqual([...range(422, 441), ...range(382, 384)]);
   });
 });
