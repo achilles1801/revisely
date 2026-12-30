@@ -337,13 +337,122 @@ export function pagesOutsidePlan(days: readonly (readonly number[])[], memorized
   return [...new Set(memorized)].filter((p) => !planned.has(p)).sort((a, b) => a - b);
 }
 
+/** Pages added to a plan (MEM-6), and what the sheet says of it. */
+export interface AddedToPlan {
+  days: number[][];
+  /** Each day that took pages: how many it had, and has now (`how` "join", and any that belong inside today's day). */
+  joined: { before: number; after: number }[];
+  /** The added pages now in today's own day. They join it from its next turn: today stays as it is (lib/planChange). */
+  fromNextTurn: number[];
+}
+
 /**
- * Pages added to a plan whose day 0 is today (MEM-6): with tomorrow's pages (day 1, or today's in a
- * one-day plan), or as a day of their own, tomorrow (the cycle grows by a day).
+ * Pages that belong inside today's own day: they join it, for its next turn ("join"); or go right after it ("after"), when
+ * today also holds pages from earlier days or from Insights. Holding today as it is takes its carry-over, which says the
+ * day each of those was missed.
  */
-export function addPagesToPlan(days: readonly (readonly number[])[], pages: readonly number[], how: 'tomorrow' | 'own'): number[][] {
-  if (pages.length === 0) return days.map((d) => [...d]);
-  if (how === 'own' || days.length === 0) return insertDay(days.map((d) => [...d]), Math.min(1, days.length), [...pages]);
-  const at = Math.min(1, days.length - 1);
-  return days.map((d, i) => (i === at ? [...d, ...pages.filter((p) => !d.includes(p))] : [...d]));
+export type InsideToday = 'join' | 'after';
+
+/** `pages` in `count` days that differ by at most one page. */
+const inEvenDays = (pages: number[], count: number) => splitIntoBalancedDays(pages, Math.ceil(pages.length / Math.max(1, count)));
+
+/**
+ * Where a page stands in the plan. A page can be in it twice ("Add to plan" on a weak page, ACT-24): the place meant is
+ * the one beside its neighbour in the mushaf, or the first from today.
+ */
+function placeOf(days: readonly (readonly number[])[], page: number, ordered: readonly number[]): { day: number; at: number } {
+  const n = ordered.length;
+  const i = ordered.indexOf(page);
+  const beside = new Set([ordered[(i + 1) % n], ordered[(i - 1 + n) % n]]);
+  const flat = days.flatMap((d, day) => d.map((p, at) => ({ p, day, at })));
+  const here = flat.flatMap((x, k) => (x.p === page ? [k] : []));
+  const best = here.find((k) => beside.has(flat[(k + 1) % flat.length].p) || beside.has(flat[(k - 1 + flat.length) % flat.length].p)) ?? here[0];
+  return { day: flat[best].day, at: flat[best].at };
+}
+
+/**
+ * Pages added to a plan whose day 0 is today, where they belong in the mushaf (MEM-6): right after the planned page that
+ * comes before them (after them in a reverse plan), each run in its own place, so a plan in order stays in order. They
+ * went on tomorrow until Dec 30 2026, wherever they belonged, and a revision jumped from page 404 to 359.
+ *
+ * "join": they join the day that holds that page; between two days, the smaller one, and never today's when the other will
+ * do. "own": a new day there; inside a day, that day and the new pages are cut into even days. No new day is bigger than
+ * the plan's biggest day was.
+ */
+export function addPagesToPlan(
+  days: readonly (readonly number[])[],
+  pages: readonly number[],
+  how: 'join' | 'own',
+  direction: PlanDirection = 'forward',
+  insideToday: InsideToday = 'join',
+): AddedToPlan {
+  const plan = days.map((d) => [...d]);
+  const ordered = orderPages(plan.flat(), direction);
+  const added = orderPages([...pages], direction).filter((p) => !ordered.includes(p));
+  const none: AddedToPlan = { days: plan, joined: [], fromNextTurn: [] };
+  if (added.length === 0) return none;
+  // Nothing planned (no days, or rest days alone): tomorrow.
+  if (ordered.length === 0) {
+    if (how === 'join' && plan.length > 1)
+      return { ...none, days: plan.map((d, i) => (i === 1 ? added : d)), joined: [{ before: 0, after: added.length }] };
+    return { ...none, days: insertDay(plan, Math.min(1, plan.length), added) };
+  }
+
+  const comesBefore = (a: number, b: number) => (direction === 'reverse' ? a > b : a < b);
+  // Each run under the planned page it follows; those before the plan's first page follow its last, as the cycle does.
+  const last = ordered[ordered.length - 1];
+  const runs = new Map<number, number[]>();
+  const wrapped: number[] = [];
+  for (const p of added) {
+    const before = ordered.filter((q) => comesBefore(q, p)).pop();
+    if (before === undefined) wrapped.push(p);
+    else runs.set(before, [...(runs.get(before) ?? []), p]);
+  }
+  if (wrapped.length > 0) runs.set(last, [...(runs.get(last) ?? []), ...wrapped]);
+
+  const most = Math.max(...plan.map((d) => d.length));
+  const inside = new Map<number, { at: number; run: number[] }[]>();
+  const after = new Map<number, number[]>();
+  for (const [page, run] of runs) {
+    const { day, at } = placeOf(plan, page, ordered);
+    if (at < plan[day].length - 1 && !(day === 0 && insideToday === 'after')) inside.set(day, [...(inside.get(day) ?? []), { at, run }]);
+    else after.set(day, [...(after.get(day) ?? []), ...run]);
+  }
+  /** Where a run after day `d` joins: that day (at its end) or the next with pages (at its start). */
+  const next = (d: number) => {
+    for (let k = 1; k < plan.length; k++) if (plan[(d + k) % plan.length].length > 0) return (d + k) % plan.length;
+    return d;
+  };
+  const atStart = new Map<number, number[]>();
+  const atEnd = new Map<number, number[]>();
+  const ownAfter = new Map<number, number[]>();
+  for (const [d, run] of after) {
+    const e = next(d);
+    // A plan with no other day to join, while today can't be held: a day of their own.
+    if (how === 'own' || (e === 0 && d === 0 && insideToday === 'after')) ownAfter.set(d, run);
+    else if (e !== d && (d === 0 || (e !== 0 && plan[e].length < plan[d].length))) atStart.set(e, run);
+    else atEnd.set(d, run);
+  }
+
+  const out: number[][] = [];
+  const joined: AddedToPlan['joined'] = [];
+  const fromNextTurn: number[] = [];
+  plan.forEach((day, d) => {
+    const runsHere = inside.get(d) ?? [];
+    const whole = [
+      ...(atStart.get(d) ?? []),
+      ...day.flatMap((p, at) => [p, ...runsHere.filter((r) => r.at === at).flatMap((r) => r.run)]),
+      ...(atEnd.get(d) ?? []),
+    ];
+    if (d === 0) fromNextTurn.push(...whole.filter((p) => !day.includes(p)));
+    if (how === 'own' && d > 0 && runsHere.length > 0) out.push(...inEvenDays(whole, Math.max(2, Math.ceil(whole.length / most))));
+    else {
+      out.push(whole);
+      if (whole.length > day.length) joined.push({ before: day.length, after: whole.length });
+    }
+    const own = ownAfter.get(d);
+    if (own) out.push(...inEvenDays(own, Math.ceil(own.length / most)));
+  });
+
+  return { days: out, joined, fromNextTurn };
 }
