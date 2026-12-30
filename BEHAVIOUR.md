@@ -717,21 +717,6 @@ current basic sounds". October 2026's version was removed for the voices it offe
   before. (Majd's Android phone, Dec 18 2026: "it's still rly slow navigating around the app especially when i click and
   switch through the tabs". The walk was 116-296 ms of the JavaScript thread on every return to Home or Activity, on a
   new account too, on CI's Android emulator.)
-- **SYNC-11.** A read asked for again soon costs no round trip. What a screen only shows (the Activity tab's items for
-  its range, a day's items on its screen, a juz's sheet, the daily log, the timed readings, the account's older
-  revisions) keeps its query
-  listened to for two minutes after it was last read; the same read in that time answers at once from the listener,
-  which the server keeps current, so the answer has what another device added, changed or deleted once the listener
-  has heard of it. A write this phone makes straight on the server (a transaction: pages marked memorized, a note; a
-  Cloud Function) lets every kept query go, so the read right after it asks the server and always has it. At most 24
-  queries are kept this way, the one read longest ago let go first. A read a write is built from is never one of
-  them and asks the server each time: the memorized entries behind deleting or editing one, a day's items for the +
-  sheet, Home's history (the session's pages, the carry-over), today's memorizing and its year (the streak), and
-  every read the outbox and the launch's self-heal (SYNC-8) make. Nothing is kept while the
-  account's listeners are paused (a reset, a delete: ACCOUNT-3) or after signing out, and another account never gets
-  the last one's. (Firestore keeps only a memory cache here and let go of a read's documents once it answered, so
-  every return to a screen downloaded the same documents and put them into the cache again: 100 to 300 ms of the JS
-  thread on CI's Android emulator, Dec 19 2026.)
 - **AUTH-2.** When the app finds the phone signed out at launch, though a sign-in was saved on it (the
   account's sign-ins were ended on the server, or it was disabled or deleted), the sign-in screen says "You were
   signed out. Sign in again to carry on." until the next sign-in, and Sentry hears of it once, with no account
@@ -4134,6 +4119,7 @@ Fixed (the tests that pinned them are ordinary tests now):
 | DAY-2 | With Turkey's method (Diyanet) near the Arctic Circle, for about a week either side of the June solstice, the Prayer sheet showed Fajr a minute or two after Sunrise (Tromsø, north-west Iceland). The method shows sunrise 7 minutes early, and a seventh of a night that short is less than that. | A method's earlier sunrise stops a minute after Fajr, which stays as adhan gives it; every time is to the minute (adhan's rounding kept milliseconds) (`timesOf`, `src/lib/prayer/times.ts`). |
 | DAY-2 | Just south of the Arctic Circle (65.7° N, like Luleå) around the June solstice, the night is a few minutes long and a seventh of it rounded to nothing: Fajr came in the real sunrise's own minute with every method, and with Turkey's it showed 7 minutes after Sunrise. Turkey's and Dubai's later Maghrib also came after Isha, up to 6 minutes. | Fajr comes a minute before the real sunrise, and a method's earlier sunrise is never after the real one; Isha comes a minute after Maghrib, which keeps the method's margin (`timesOf`, `src/lib/prayer/times.ts`). |
 | SCHED-6 | A carry-over shift on a custom plan with a page on two neighbouring days could put that page twice on one day. | A shifted day takes such a page once and goes on to the next (`shiftedCycleDay`, `src/lib/algorithm.ts`). |
+| JUMP-1 | A custom plan that held a juz in two places: Jump to that juz started today at the first place from today, however little of it was there, so a few pages of it were followed by another juz (a user report, Dec 30 2026: Juz 19 gave its first 5 pages, then Juz 21). | Today starts where most of the juz or surah follows (`targetStart`, `src/lib/jump.ts`). |
 | CARRY-5 | With scattered leftovers, saving an edit to a later day brought a page revised yesterday back into today. | Saving keeps today's carry-over as it was (`settleCarryOverForNewPlan`, `src/lib/planChange.ts`). |
 | SESS-2, CARRY-2 | Today's session saved, then Add to today with Keep daily amount: the pages moved to tomorrow stayed in the session's assigned pages (the rules let them only grow), so Home said Done but the streak didn't count today. | A save from the session screen cuts the session's assignment to the day's own pages, in a change of its own (`session.assigned`, `src/lib/offline/ops.ts`); `firestore.rules` lets the list shrink to some of its pages. |
 | CARRY-2, SESS-7, SESS-2 | Keep daily amount with as many leftovers as today holds or more made today the leftovers alone, with no pages of its own: once they were all revised, Home still said "Continue at … 6 of 6", never Done, and today never counted for the streak. | A day the carried pages fill is finished by them (`duePagesOf`, `src/lib/carryOver.ts`): they are its session's assignment, and its session revising them finishes it while they stay credited to the days they were missed (`needDone`, `src/lib/aheadCredit.ts`). |

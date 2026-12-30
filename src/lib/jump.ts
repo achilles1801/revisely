@@ -7,7 +7,8 @@
 //       over uses (lib/carryOver), so it is page-precise;
 //   a custom plan — the same offset over the plan's days in order, starting
 //       where the plan reaches the chosen juz or surah (its first page in the
-//       plan's order); off days stay off, and on an off day the next revision
+//       plan's order; where most of it is, when the plan holds it in more than
+//       one place); off days stay off, and on an off day the next revision
 //       day starts there;
 //   juz a day — today becomes the chosen juz (the start date moves); if the
 //       juz pattern can't land on it (two juz a day over an odd split), the page
@@ -211,19 +212,31 @@ const daysBefore = (date: Date, n: number) => new Date(date.getFullYear(), date.
 const sameList = (a: readonly number[], b: readonly number[]) => a.length === b.length && a.every((p, i) => p === b[i]);
 
 /**
- * Where a target starts in a cycle of pages read from `from` onward: the first
- * position holding one of its pages whose page before isn't one (where the
- * cycle enters it). The cycle's own start if it holds nothing else. Null when
- * the cycle doesn't hold the target.
+ * Where a target starts in a cycle of pages read from `from` onward: the position the cycle enters it (it holds one of its
+ * pages, and the page before isn't one) from which most of it follows; the first such place when they are even. The
+ * cycle's own start if it holds nothing else. Null when the cycle doesn't hold the target.
+ *
+ * A custom plan can hold a juz in two places (its days moved about, or pages added on a day of their own): the first place
+ * from today could be a few pages of its end, and the day then went on to another juz (a user report, Dec 30 2026: Jump to
+ * Juz 19 gave its last surah's 5 pages, then Juz 21).
  */
 export function targetStart(seq: number[], from: number, target: Set<number>): number | null {
   const n = seq.length;
-  if (n === 0 || !seq.some((p) => target.has(p))) return null;
+  const size = new Set(seq.filter((p) => target.has(p))).size;
+  if (size === 0) return null;
+  let best: { at: number; follows: number } | null = null;
   for (let j = 0; j < n; j++) {
     const i = mod(from + j, n);
-    if (target.has(seq[i]) && !target.has(seq[mod(i - 1, n)])) return i;
+    if (!target.has(seq[i]) || target.has(seq[mod(i - 1, n)])) continue;
+    // How much of it comes within as many pages as it has, from here.
+    const follows = new Set<number>();
+    for (let k = 0; k < size; k++) {
+      const p = seq[mod(i + k, n)];
+      if (target.has(p)) follows.add(p);
+    }
+    if (!best || follows.size > best.follows) best = { at: i, follows: follows.size };
   }
-  return 0;
+  return best ? best.at : 0;
 }
 
 /** The offset that makes `dayPosition` (where a day starts in the cycle) read from `start`. */

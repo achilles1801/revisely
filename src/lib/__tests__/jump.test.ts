@@ -4,6 +4,7 @@ import { describeStart, jumpablePages, jumpTo, keepPlace, targetStart, todayMark
 import { getPagesForDay, getPagesScheduledForDate, juzKeyForPage } from '../algorithm';
 import { hasCarriedOver } from '../carryOver';
 import type { RevisionLog, User, UserPage } from '../../types';
+import { getPagesForJuz, getPagesForSurah } from '../quranData';
 
 const range = (a: number, b: number) => Array.from({ length: b - a + 1 }, (_, i) => a + i);
 const mem = (nums: number[]): UserPage[] =>
@@ -157,6 +158,95 @@ describe('a custom plan', () => {
     expect(r.user.customPlan).toEqual(user.customPlan);
   });
 
+  it('a plan that holds a juz in two places: today starts where most of it is, and the day stays in it', () => {
+    // Juz 2 but its first pages, then Juz 1 with those: Al-Baqarah's days moved about, or pages added on a day of their own.
+    const days = [range(30, 41), range(10, 21), range(22, 29), range(42, 55), range(56, 61)];
+    const user = { ...baseUser, customPlan: { days, cycleStartDate: '2026-10-16', direction: 'forward' as const } };
+    const memorized = mem(range(10, 61));
+    const r = jumpTo(user, { kind: 'juz', juz: 2 }, ctx(memorized))!;
+    expect(r.startPage).toBe(30);
+    expect(getPagesForDay(r.user, TODAY, memorized)).toEqual(range(30, 41));
+  });
+
+  // The shape of the reports of Dec 30 2026, on a made-up plan: a juz a day, Al-Furqan's day after Juz 20's.
+  describe('days out of mushaf order: Juz 19 and 20, then Al-Furqan, then Juz 21', () => {
+    const days = [range(367, 385), range(386, 404), range(359, 366), range(405, 427)];
+    const memorized = mem(range(359, 427));
+    const from = (cycleStartDate: string): User => ({ ...baseUser, customPlan: { days, cycleStartDate, direction: 'forward' } });
+    const plain = (s: string) => s.split('\u00A0').join(' ').split('\u2011').join('-');
+    // Al-Furqan's day is today.
+    const furqan = from('2026-10-15');
+    // Today starts at 382, after an earlier jump to Juz 20.
+    const juz20 = jumpTo(from('2026-10-16'), { kind: 'page', page: 382 }, ctx(memorized))!.user;
+
+    it('Jump to Juz 19, three pages revised: 367, not Al-Furqan’s last five and then Juz 21', () => {
+      const r = jumpTo(furqan, { kind: 'juz', juz: 19 }, ctx(memorized, [log(TODAY_KEY, range(359, 366), [359, 360, 361])]))!;
+      expect(r.startPage).toBe(367);
+      expect(getPagesForDay(r.user, TODAY, memorized)).toEqual([359, 360, 361, ...range(367, 374)]);
+      expect(on(r.user, memorized, 18)[0]).toBe(375);
+    });
+
+    it('Jump to Juz 21, four pages revised: 405, not Juz 21’s first three and then Al-Furqan', () => {
+      const r = jumpTo(juz20, { kind: 'juz', juz: 21 }, ctx(memorized, [log(TODAY_KEY, range(382, 400), range(382, 385))]))!;
+      expect(r.startPage).toBe(405);
+      expect(getPagesForDay(r.user, TODAY, memorized)).toEqual([...range(382, 385), ...range(405, 423)]);
+    });
+
+    it('the toast and the sheet’s “Today” name the place it starts', () => {
+      const cases: [User, number, string][] = [[furqan, 19, "Ash-Shu'ara"], [juz20, 21, 'Ar-Rum, 2nd page']];
+      for (const [user, juz, where] of cases) {
+        const target = { kind: 'juz' as const, juz };
+        const r = jumpTo(user, target, ctx(memorized))!;
+        expect(plain(describeStart(target, r.startPage))).toBe(where);
+        expect(todayStartPage(r.user, TODAY, memorized)).toBe(r.startPage);
+      }
+    });
+
+    it('pages of the target revised today don’t move its start, and stay counted', () => {
+      const target = { kind: 'juz' as const, juz: 19 };
+      for (const revised of [[362, 363, 364, 365, 366], [367, 368], range(367, 381)]) {
+        const r = jumpTo(furqan, target, ctx(memorized, [log(TODAY_KEY, revised, revised)]))!;
+        expect(r.startPage).toBe(367);
+        expect(getPagesForDay(r.user, TODAY, memorized).slice(0, revised.length)).toEqual(revised);
+      }
+    });
+
+    it('a page starts at that page, wherever it is', () => {
+      for (const page of [359, 362, 367, 402, 404, 405]) {
+        expect(jumpTo(furqan, { kind: 'page', page }, ctx(memorized))!.startPage).toBe(page);
+      }
+    });
+  });
+
+  it('a surah in two places: where most of it is, and the first from today when they are even', () => {
+    // Ash-Shu'ara is 367–376.
+    const jumped = (days: number[][], cycleStartDate: string) =>
+      jumpTo(
+        { ...baseUser, customPlan: { days, cycleStartDate, direction: 'forward' } },
+        { kind: 'surah', surah: 26 },
+        ctx(mem(days.flat())),
+      )!.startPage;
+    // Its first three pages come first from today; its other seven are on another day.
+    const uneven = [range(362, 369), range(396, 404), range(370, 376), range(405, 410)];
+    for (const start of ['2026-10-17', '2026-10-16', '2026-10-15', '2026-10-14']) expect(jumped(uneven, start)).toBe(370);
+    const even = [range(362, 371), range(396, 404), range(372, 376), range(405, 410)];
+    expect(jumped(even, '2026-10-17')).toBe(367);
+    expect(jumped(even, '2026-10-16')).toBe(372);
+  });
+
+  it('pages in mushaf order (the automatic schedule, most plans): every juz and surah starts at its first page, as before', () => {
+    const seq = [...range(1, 21), ...range(77, 106), ...range(359, 604)];
+    const have = new Set(seq);
+    const targets = [
+      ...Array.from({ length: 30 }, (_, i) => getPagesForJuz(i + 1)),
+      ...Array.from({ length: 114 }, (_, i) => getPagesForSurah(i + 1)),
+    ].filter((pages) => pages.some((p) => have.has(p)));
+    for (const pages of targets) {
+      const first = seq.indexOf(pages.find((p) => have.has(p))!);
+      for (const from of [0, 40, 200]) expect(targetStart(seq, from, new Set(pages))).toBe(first);
+    }
+  });
+
   it('on an off day, the next revision day starts there', () => {
     const user = plan('2026-10-15'); // Oct 17 is day 2, off
     const r = jumpTo(user, { kind: 'page', page: 12 }, ctx(PLAN_PAGES))!;
@@ -232,6 +322,20 @@ describe('undo, and what the sheet shows', () => {
     expect(plain(describeStart({ kind: 'surah', surah: 78 }, 583))).toBe('An-Naba, last page');
     expect(plain(describeStart({ kind: 'surah', surah: 18 }, 293))).toBe('Al-Kahf');
     expect(plain(describeStart({ kind: 'surah', surah: 18 }, 300))).toBe('Al-Kahf, 8th page');
+  });
+
+  // A user report, Dec 30 2026: a plan with a juz in two places started today at the smaller one, a few pages before another juz.
+  it('targetStart: a target in two places starts where most of it follows, wherever it is read from', () => {
+    const seq = [11, 12, 13, 14, 15, 16, 17, 18, 9, 10, 20, 21, 22];
+    const target = new Set(range(9, 18));
+    for (let from = 0; from < seq.length; from++) expect(targetStart(seq, from, target)).toBe(0);
+    // A page of another juz in the middle of it: from its start, not after that page.
+    for (const from of [0, 5, 9]) expect(targetStart([1, 2, 3, 99, 4, 5, 6, 7, 50, 51, 52], from, new Set(range(1, 7)))).toBe(0);
+    // Even: the first from here. A page the plan holds twice counts once.
+    const even = [1, 2, 50, 51, 52, 3, 4, 60, 61, 62];
+    expect(targetStart(even, 3, new Set([1, 2, 3, 4]))).toBe(5);
+    expect(targetStart(even, 0, new Set([1, 2, 3, 4]))).toBe(0);
+    expect(targetStart([3, 3, 3, 50, 51, 1, 2, 60], 0, new Set([1, 2, 3]))).toBe(5);
   });
 
   it('targetStart: where a cycle reads into a target, from a given place', () => {

@@ -272,8 +272,7 @@ export function ActivityBlocksViews({ today, noteDays, noteOf, onAddNote, onOpen
     const ask = owner ? askActivity(owner) : null;
     const asked = asking();
     return firestoreService
-      // Shown only (SYNC-11): the queries stay listened to.
-      .getActivityItemsBetween(rangeFrom, rangeTo, undefined, true, undefined, true)
+      .getActivityItemsBetween(rangeFrom, rangeTo, undefined, true)
       .then((got) => {
         // As useActivitySources: the answer is the account's that asked, whoever is signed in when it comes.
         if (owner !== getAuth().currentUser?.uid) return;
