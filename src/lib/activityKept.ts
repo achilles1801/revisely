@@ -184,6 +184,12 @@ export function itemsToDraw(copies: readonly (ItemsCopy | null | undefined)[], n
   return null;
 }
 
+/** The first copy that reaches back to a day in `needs`, in that order; null when none does (as itemsToDraw, the copy whole). */
+export function copyReaching(copies: readonly (ItemsCopy | null | undefined)[], needs: readonly string[]): ItemsCopy | null {
+  for (const from of needs) for (const copy of copies) if (copy && copy.from <= from) return copy;
+  return null;
+}
+
 /** Tests only. */
 export function resetActivityKeptForTests(next: { uid: string; parts: ActivityKept } | null = null): void {
   kept = next;

@@ -79,7 +79,7 @@ import { InsightsView } from './InsightsView';
 import { useRecitation } from '../../lib/reciteInsights/useRecitation';
 import { useActivityReload } from './useActivityReload';
 import { getAuth } from 'firebase/auth';
-import { activityKept, askActivity, itemsToDraw, keepItems, keptItemsFrom, useActivityKept, type ItemsCopy } from '../../lib/activityKept';
+import { activityKept, askActivity, copyReaching, itemsToDraw, keepItems, keptItemsFrom, useActivityKept, type ItemsCopy } from '../../lib/activityKept';
 import { keepSame, sameData, useKeptSame } from '../../lib/sameData';
 import { listRecordings, onRecordingsChanged } from '../../lib/recordings';
 import { sortTakeAudio } from '../../lib/reciteMemory/apart';
@@ -279,12 +279,14 @@ export function ActivityBlocksViews({ today, noteDays, noteOf, onAddNote, onOpen
         if (owner !== getAuth().currentUser?.uid) return;
         answered(asked);
         const copy = { from: rangeFrom, to: rangeTo, data: got };
+        // Read here: React can run the update below after keepItems, when what is kept is this answer.
+        const keptBefore = activityKept(userId);
         // The same answer keeps the copy on screen: nothing is drawn or built again (TAB-6).
         setLoaded((had) => {
           if (had) return keepSame(had, copy);
           // The first answer of a launch, with the phone's kept copy on screen (ACT-36): the same items leave the
           // screen drawing from that copy, so the tab is not built a second time for nothing.
-          const onScreen = keptItemsFrom(activityKept(userId), rangeFrom);
+          const onScreen = keptItemsFrom(keptBefore, rangeFrom);
           return onScreen && sameData(onScreen, keptItemsFrom({ items: copy }, rangeFrom)) ? had : copy;
         });
         setFailed(false);
@@ -297,18 +299,24 @@ export function ActivityBlocksViews({ today, noteDays, noteOf, onAddNote, onOpen
   }, [rangeFrom, rangeTo, asking, answered, userId]);
   // Until the server's answer is in, the items the phone kept from the last read (ACT-36): no outlines.
   const kept = useActivityKept(user?.id);
+  // One copy for what the days say and for whether they are read (calendarWaiting): one that reaches back over the whole
+  // range, or, while the weeks before are read, to the days on screen (ACT-46). Chosen apart, a week of the kept copy counted
+  // as read and was drawn from nothing: "0 of 7 days revised" (Dec 30 2026).
+  const reaching = copyReaching([loaded, kept?.items], [rangeFrom, strip ? weekBack(today, back)[0] : shown[0]]);
+  const calendarWaiting = reaching == null;
+  const drawnFrom = reaching ?? loaded;
   // The server's answer after the kept copy is another object with, most days, the same items: what is built from them
   // (the calendar, the day, every section) stays as it is (TAB-6). Until Dec 19 2026 the first visit after each launch
   // built the whole tab twice, the second time for nothing (one build is 750 ms in a single render on CI's Android emulator).
   const shownData = useKeptSame(
     useMemo(() => {
-      const data = loaded?.data ?? keptItemsFrom(kept, rangeFrom);
-      return data ? lay(data, rangeFrom, rangeTo) : data;
-    }, [loaded, kept, rangeFrom, rangeTo, lay]),
+      if (!drawnFrom) return null;
+      const data = drawnFrom === loaded ? drawnFrom.data : (keptItemsFrom({ items: drawnFrom }, rangeFrom) ?? drawnFrom.data);
+      return lay(data, rangeFrom, rangeTo);
+    }, [drawnFrom, loaded, rangeFrom, rangeTo, lay]),
   );
   // The sections draw only from items that reach back over all they count, read now or kept; until there are some they say
   // nothing, never a zero (ACT-36; Consistency read "0 of 1 day" at every tap until the server answered, Nov 29 2026).
-  const calendarWaiting = itemsToDraw([loaded, kept?.items], [strip ? weekBack(today, back)[0] : shown[0]]) == null;
   const sectionsFrom = shiftDays(today, -loadDays);
   const baseFrom = sectionsFrom;
   const items = useKeptSame(
