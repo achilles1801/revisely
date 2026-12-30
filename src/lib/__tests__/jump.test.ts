@@ -1,6 +1,6 @@
 // "Jump to…": today starts at a juz, a surah or a page and the days after carry
 // on from it, on every kind of schedule, keeping what today already holds.
-import { describeStart, jumpablePages, jumpTo, keepPlace, targetStart, todayStartPage, undoJump } from '../jump';
+import { describeStart, jumpablePages, jumpTo, keepPlace, targetStart, todayMark, todayStartPage, undoJump } from '../jump';
 import { getPagesForDay, getPagesScheduledForDate } from '../algorithm';
 import { hasCarriedOver } from '../carryOver';
 import type { RevisionLog, User, UserPage } from '../../types';
@@ -282,6 +282,66 @@ describe('[SCHED-5] keepPlace: a page newly memorized joins the plan without mov
     const f = { ...user, ...filled };
     expect(getPagesForDay(f, TODAY, before)).toEqual(gapToday);
     expect(on(f, before, 18)[0]).toBe(on(user, gap, 18)[0]);
+  });
+
+  // A user report, Dec 30 2026: 21 pages a day, 359–366 then 405–417, eight of them revised, and the surahs between
+  // (367–404) marked memorized one after the other. The second mark let go of tomorrow's start, and Jump to… said today
+  // starts in Juz 19, where none of the day's pages were.
+  describe('pages between today’s own, memorized in more than one save', () => {
+    const gap = mem([...range(359, 366), ...range(405, 604)]);
+    const start = { ...baseUser, dailyPageCapacity: 21, scheduleAnchorDate: '2026-10-01T12:00:00' };
+    const plan: User = { ...start, ...jumpTo(start, { kind: 'page', page: 359 }, { revisionDate: TODAY, memorized: gap, logs: [] })!.user };
+    const day = [...range(359, 366), ...range(405, 417)];
+    const mark = (u: User, was: UserPage[], pages: number[]) => {
+      const now = [...was, ...mem(pages.filter((p) => !was.some((m) => m.pageNumber === p)))].sort((a, b) => a.pageNumber - b.pageNumber);
+      return { user: { ...u, ...keepPlace(u, TODAY, was, now) } as User, pages: now };
+    };
+
+    it.each([
+      ['by surah', [range(367, 376), range(377, 385), range(385, 396), range(396, 404)]],
+      ['by juz', [range(362, 381), range(382, 401), range(402, 421)]],
+      ['at once', [range(367, 404)]],
+      ['the later surah first', [range(396, 404), range(367, 376), range(377, 396)]],
+    ])('%s: today keeps its pages and tomorrow its start, after every save', (_how, saves) => {
+      for (const carryOver of [null, plan.carryOver]) {
+        let at = { user: { ...plan, carryOver } as User, pages: gap };
+        expect(getPagesForDay(at.user, TODAY, at.pages)).toEqual(day);
+        expect(on(at.user, at.pages, 18)[0]).toBe(418);
+        for (const save of saves) {
+          at = mark(at.user, at.pages, save);
+          expect(getPagesForDay(at.user, TODAY, at.pages)).toEqual(day);
+          expect(on(at.user, at.pages, 18)[0]).toBe(418);
+        }
+        // Where the day starts, not the plan's place under the pages it keeps.
+        expect(todayMark(at.user, TODAY, at.pages)).toBe(359);
+      }
+    });
+
+    it('after a jump on a day part done: the pages revised, then the new start’s, stay', () => {
+      const logs = [{ id: 'l', date: TODAY_KEY, pagesRevised: range(359, 366), pagesSkipped: [], weaknessUpdates: [], durationMinutes: null }] as RevisionLog[];
+      const jumped = jumpTo(plan, { kind: 'page', page: 405 }, { revisionDate: TODAY, memorized: gap, logs })!.user;
+      const today = [...range(359, 366), ...range(405, 425)];
+      expect(getPagesForDay(jumped, TODAY, gap)).toEqual(today);
+      const without = gap.filter((p) => p.pageNumber !== 410);
+      const u = { ...jumped, ...keepPlace(jumped, TODAY, gap, without) };
+      expect(getPagesForDay(u, TODAY, without)).toEqual(today.filter((p) => p !== 410));
+      expect(on(u, without, 18)[0]).toBe(426);
+    });
+
+    it('pages put first tomorrow from Insights stay on tomorrow', () => {
+      const next = { day: '2026-10-18', pages: [500, 501], source: 'insights' as const };
+      const at = mark({ ...plan, carryOver: { ...next, skip: 0 } }, gap, range(367, 376));
+      expect(getPagesForDay(at.user, TODAY, at.pages)).toEqual(day);
+      expect(getPagesForDay(at.user, new Date(2026, 9, 18), at.pages).slice(0, 3)).toEqual([500, 501, 418]);
+      const again = mark(at.user, at.pages, range(377, 404));
+      expect(getPagesForDay(again.user, new Date(2026, 9, 18), again.pages).slice(0, 3)).toEqual([500, 501, 418]);
+    });
+
+    it('leftovers added to today stay as they were, each with the day it was missed', () => {
+      const carryOver = { day: TODAY_KEY, pages: [600, 601], skip: 2, from: { 600: '2026-10-16', 601: '2026-10-16' } };
+      const at = mark({ ...plan, carryOver }, gap, range(367, 376));
+      expect(at.user.carryOver).toEqual(carryOver);
+    });
   });
 
   it('nothing moves when today’s start is the same, on a juz plan, or with nothing memorized before', () => {

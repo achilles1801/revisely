@@ -99,6 +99,17 @@ describe('Jump to (sheet)', () => {
     expect(onJump).toHaveBeenCalledWith({ kind: 'page', page: 21 });
   });
 
+  // A user report, Dec 30 2026: surahs between today's pages were marked memorized that day, so today kept its pages by a
+  // carry-over, and the sheet marked the plan's place under them: a juz with none of today's pages.
+  it('today kept by a carry-over: marks where its pages start, not the plan’s place under them', () => {
+    const kept = { ...user, carryOver: { day: '2026-10-17', pages: range(226, 235), skip: 10 } } as unknown as User;
+    open({ user: kept });
+    expect(within(screen.getByTestId('jump-juz-12')).getByText('Today')).toBeTruthy();
+    expect(within(screen.getByTestId('jump-juz-1')).queryByText('Today')).toBeNull();
+    fireEvent.press(screen.getByText('Page'));
+    expect(screen.getByTestId('jump-page-where')).toHaveTextContent(/today starts here$/);
+  });
+
   it('juz a day: juz only, no tabs', () => {
     open({ user: { ...user, scheduleMode: 'juz', dailyJuzCount: 1 } as User });
     expect(screen.queryByTestId('jump-tabs')).toBeNull();

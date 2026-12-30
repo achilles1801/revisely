@@ -23,10 +23,12 @@ import { placeOfPage, surahName } from './passages';
 import {
   calendarDaysBetween,
   carryOverOn,
+  getPagesForDay,
   getPagesScheduledForDate,
   keepLaterCarry,
   juzKeyForPage,
   juzModeCycle,
+  ownScheduledPages,
   scheduleStartingByToday,
 } from './algorithm';
 import { dateToLocalISODay } from './schedulePlans';
@@ -81,6 +83,16 @@ export function todayStartPage(user: User, revisionDate: Date, memorized: UserPa
 }
 
 /**
+ * Where Jump to… marks "Today": the plan's start for the day, or the day's first page when pages carried into it fill it
+ * (today kept by keepPlace, leftovers that take the whole day), since none of the plan's own window is in it then.
+ */
+export function todayMark(user: User, revisionDate: Date, memorized: UserPage[]): number | null {
+  const start = todayStartPage(user, revisionDate, memorized);
+  if (start == null || ownScheduledPages(user, revisionDate, memorized).length > 0) return start;
+  return getPagesForDay(user, revisionDate, memorized)[0] ?? start;
+}
+
+/**
  * What keeps the plan in place when the memorized pages change: a page newly memorized, or partly (MEM-24), joins the cycle
  * in its place, and a page unmarked leaves it. The automatic plan reads a window over the memorized pages in order, so such
  * a change before today's place moved every day after it (Majd, Dec 13 2026: page 285 partly memorized at 01:07 turned the
@@ -107,18 +119,23 @@ export function keepPlace(
   const kept = memorized.has(was) ? startingAt(user, revisionDate, after, was) : null;
   const keptToday = getPagesScheduledForDate({ ...user, ...(kept ?? {}) }, revisionDate, after);
   if (kept && sameList(keptToday, todayBefore)) return kept.scheduleShiftPages === (user.scheduleShiftPages ?? 0) ? null : kept;
-  // A change among today's own pages: tomorrow keeps its start and today its pages. Today's own carry-over (pages added
-  // to it) stays as it is: the start alone, as before.
+  // A change among today's own pages: tomorrow keeps its start and today its pages, on every such change that day. A
+  // carry-over that already holds today (this one from an earlier save, a jump's, a new plan's) is written again with them;
+  // read past it, the plan's own window under it counted as today, and tomorrow slid back onto pages revised today (a user
+  // report, Dec 30 2026: surahs between today's pages marked one after the other). Leftovers and pages from Insights added to
+  // today keep their carry-over, which says the day each was missed: the start alone, as before.
   const today = dateToLocalISODay(revisionDate);
   const tomorrow = new Date(revisionDate);
   tomorrow.setDate(tomorrow.getDate() + 1);
   const next = todayStartPage(user, tomorrow, before);
-  if (carryOverOn(user, today) || next == null || !memorized.has(next)) return kept?.scheduleShiftPages !== (user.scheduleShiftPages ?? 0) ? kept : null;
+  const carry = carryOverOn(user, today);
+  const addedToToday = carry != null && (carry.from != null || carry.source === 'insights');
+  if (addedToToday || next == null || !memorized.has(next)) return kept?.scheduleShiftPages !== (user.scheduleShiftPages ?? 0) ? kept : null;
   const moved = startingAt(user, tomorrow, after, next);
   if (!moved) return null;
-  const pages = todayBefore.filter((p) => memorized.has(p));
+  const pages = getPagesForDay(user, revisionDate, before).filter((p) => memorized.has(p));
   const perDay = Math.min(user.dailyPageCapacity, after.length);
-  return { ...moved, carryOver: { day: today, pages, skip: perDay } };
+  return { ...moved, carryOver: { day: today, pages, skip: perDay, ...keepLaterCarry(user, today) } };
 }
 
 /** The offset that starts `date` on `page`, the user's own when it already does; null when the plan doesn't reach it. */
