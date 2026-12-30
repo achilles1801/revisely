@@ -1,0 +1,38 @@
+// A short sound of Recite's, on a player made once and kept: playing it again is a seek and a play. It never takes the
+// audio (claimAudio would stop the take) and never lets the audio session go.
+
+import { createAudioPlayer, type AudioPlayer } from 'expo-audio';
+import { logger } from '../logger';
+
+export interface Cue {
+  /** Load it ahead, so it plays the moment it's asked for. */
+  warm: () => void;
+  play: () => void;
+}
+
+/** A cue from a bundled file, played at `volume` (0–1). `what` names it in the log. */
+export function makeCue(file: () => number, volume: number, what: string): Cue {
+  let player: AudioPlayer | null = null;
+  const get = (): AudioPlayer => {
+    if (!player) {
+      player = createAudioPlayer(file(), { keepAudioSessionActive: true });
+      player.volume = volume;
+    }
+    return player;
+  };
+  const guard = (fn: () => void) => () => {
+    try {
+      fn();
+    } catch (err) {
+      logger.warn(`${what} did not play`, err);
+    }
+  };
+  return {
+    warm: guard(() => void get()),
+    play: guard(() => {
+      const p = get();
+      const go = guard(() => p.play());
+      void p.seekTo(0).then(go, go);
+    }),
+  };
+}

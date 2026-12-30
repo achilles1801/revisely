@@ -20,10 +20,9 @@
 // - Settings → Mushaf and Recite → "Sound on a mistake" turns it off (sound and tap). It plays in silent mode, as the take's audio
 //   session does; the volume buttons set how loud.
 
-import { createAudioPlayer, type AudioPlayer } from 'expo-audio';
 import { hapticOf } from '../../design/haptics';
 import { isMistake, markGroup, type Mark } from './contract';
-import { logger } from '../logger';
+import { makeCue, type Cue } from './cuePlayer';
 
 /** Two cues at least this far apart (ms). */
 export const CUE_GAP_MS = 700;
@@ -80,29 +79,14 @@ export function createMistakeCue(deps: CueDeps) {
   };
 }
 
-const FILES: Record<CueSound, () => number> = {
-  word: () => require('../../../assets/audio/mistake-word.wav'),
-  slip: () => require('../../../assets/audio/mistake-slip.wav'),
+const CUES: Record<CueSound, Cue> = {
+  word: makeCue(() => require('../../../assets/audio/mistake-word.wav'), CUE_VOLUME, 'The mistake sound'),
+  slip: makeCue(() => require('../../../assets/audio/mistake-slip.wav'), CUE_VOLUME, 'The mistake sound'),
 };
-const players: Partial<Record<CueSound, AudioPlayer>> = {};
 
-/** A cue's sound, from a player made once for each sound and kept (playing it again is a seek and a play). */
+/** A cue's sound (lib/reciteLive/cuePlayer). */
 export function playCueSound(which: CueSound): void {
-  try {
-    let p = players[which];
-    if (!p) {
-      p = createAudioPlayer(FILES[which](), { keepAudioSessionActive: true });
-      p.volume = CUE_VOLUME;
-      players[which] = p;
-    }
-    const player = p;
-    void player.seekTo(0).then(
-      () => player.play(),
-      () => player.play(),
-    );
-  } catch (err) {
-    logger.warn('The mistake sound did not play', err);
-  }
+  CUES[which].play();
 }
 
 /** The cue's tap. */

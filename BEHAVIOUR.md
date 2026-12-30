@@ -1607,6 +1607,17 @@ Nov 11–16 2026). A revision session has the same mic (Nov 17 2026). The checki
   - The words are plain, never an internal name or a code. The pack's list is its own: what the pack turns on, each in
     its words and with the day it reached a Dev pack, as the phone keeps it with the pack (a pack downloaded before it
     came shows its id alone, until its next check).
+- **RECITE-53.** (Revisely Dev) A take's start and stop are felt and heard (a user report, Dec 30 2026: "when you click
+  the recite button for mistake detection your phone should have a lil tactile press", "add sounds for starting and
+  stopping").
+  - The mic vibrates once as it's tapped, before the microphone opens; Stop, Pause and Resume do too. On an iPhone, Stop's
+    and Pause's comes once the microphone is off (iOS mutes vibration while an app listens).
+  - A short rising sound plays once the microphone is on, never before, so nothing said after it is missed; a short
+    falling one plays once the microphone is off, so a take never hears it. Pause and Resume sound the same way. Neither
+    makes listening wait. A take that ends by itself (a call, the app left) plays nothing, and neither does Stop on a
+    paused take.
+  - "Sound on a mistake" off turns these sounds off too: a take then makes no sound at all. The vibration stays (iOS's
+    System Haptics turns it off). In silent mode the sounds play, as a mistake's does.
 - **RECITE-28.** The live words in the take's bar name a word only once it has been said: when the cursor has moved on
   from it, when `said` reaches it at a pause, or, so the line never looks stuck, once it has been under the cursor as long
   as RECITE-6's wait (0.7–2.5 s, or 1.5–4 s with a checker whose `said` follows the voice). On the server and on the phone

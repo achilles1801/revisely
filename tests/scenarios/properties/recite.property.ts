@@ -1517,6 +1517,32 @@ describe('[RECITE-14] a checker from protocol 8 keeps the live marks in its fina
   });
 });
 
+/** One of Recite's sound files. */
+const readSound = (name: string) => {
+  const fs = require('fs') as typeof import('fs');
+  const path = require('path') as typeof import('path');
+  const buf: Buffer = fs.readFileSync(path.join(__dirname, '../../../assets/audio', name));
+  const sr = buf.readUInt32LE(24);
+  expect(buf.readUInt16LE(22)).toBe(1); // mono
+  expect(buf.readUInt16LE(34)).toBe(16);
+  const n = buf.readUInt32LE(40) / 2;
+  const x = Array.from({ length: n }, (_, i) => buf.readInt16LE(44 + i * 2) / 32768);
+  return { x, sr };
+};
+/** A sound's notes: each onset (the level jumping up) and the strongest frequency just after it, by zero crossings. */
+const notesOf = ({ x, sr }: { x: number[]; sr: number }) => {
+  const win = Math.round(0.005 * sr);
+  const env: number[] = [];
+  for (let i = 0; i + win <= x.length; i += win) env.push(Math.max(...x.slice(i, i + win).map(Math.abs)));
+  const onsets = env.flatMap((v, i) => (i === 0 ? (v > 0.05 ? [0] : []) : v > env[i - 1] * 1.6 && v > 0.1 ? [i * win] : []));
+  return onsets.map((at) => {
+    const seg = x.slice(at + win, at + win + Math.round(0.03 * sr));
+    let crossings = 0;
+    for (let i = 1; i < seg.length; i++) if (seg[i - 1] < 0 !== seg[i] < 0) crossings++;
+    return (crossings / 2) * (sr / seg.length);
+  });
+};
+
 describe('[RECITE-15] a sound and a tap on each new mistake', () => {
   it('once for each new mistake that counts, never for Not clear or tajweed or a mark sent again, at most one every 700 ms, none when off', () => {
     fc.assert(
@@ -1572,32 +1598,8 @@ describe('[RECITE-15] a sound and a tap on each new mistake', () => {
   it('the two sounds: under half a second, near full scale, bright enough for the earpiece, and plainly different', () => {
     // Majd, Nov 27 2026: "SUPER quiet i can barely hear it even with my max volume on". While iOS records, the sound comes
     // from the earpiece, which gives little below about 1 kHz; the old sound (780 Hz then 520 Hz at -16 dBFS) sat there.
-    const fs = require('fs') as typeof import('fs');
-    const path = require('path') as typeof import('path');
-    const read = (name: string) => {
-      const buf: Buffer = fs.readFileSync(path.join(__dirname, '../../../assets/audio', name));
-      const sr = buf.readUInt32LE(24);
-      expect(buf.readUInt16LE(22)).toBe(1); // mono
-      expect(buf.readUInt16LE(34)).toBe(16);
-      const n = buf.readUInt32LE(40) / 2;
-      const x = Array.from({ length: n }, (_, i) => buf.readInt16LE(44 + i * 2) / 32768);
-      return { x, sr };
-    };
-    /** The notes: each onset (the level jumping up) and the strongest frequency just after it, by zero crossings. */
-    const notes = ({ x, sr }: { x: number[]; sr: number }) => {
-      const win = Math.round(0.005 * sr);
-      const env: number[] = [];
-      for (let i = 0; i + win <= x.length; i += win) env.push(Math.max(...x.slice(i, i + win).map(Math.abs)));
-      const onsets = env.flatMap((v, i) => (i === 0 ? (v > 0.05 ? [0] : []) : v > env[i - 1] * 1.6 && v > 0.1 ? [i * win] : []));
-      return onsets.map((at) => {
-        const seg = x.slice(at + win, at + win + Math.round(0.03 * sr));
-        let crossings = 0;
-        for (let i = 1; i < seg.length; i++) if (seg[i - 1] < 0 !== seg[i] < 0) crossings++;
-        return (crossings / 2) * (sr / seg.length);
-      });
-    };
-    const word = read('mistake-word.wav');
-    const slip = read('mistake-slip.wav');
+    const word = readSound('mistake-word.wav');
+    const slip = readSound('mistake-slip.wav');
     for (const s of [word, slip]) {
       expect(s.x.length / s.sr).toBeLessThan(0.5);
       const peak = Math.max(...s.x.map(Math.abs));
@@ -1606,8 +1608,8 @@ describe('[RECITE-15] a sound and a tap on each new mistake', () => {
       expect(Math.abs(s.x[0])).toBeLessThan(0.01);
       expect(Math.abs(s.x[s.x.length - 1])).toBeLessThan(0.01);
     }
-    const red = notes(word);
-    const amber = notes(slip);
+    const red = notesOf(word);
+    const amber = notesOf(slip);
     // Red: two notes, falling. Amber: one note, higher than red's last.
     expect(red.length).toBe(2);
     expect(red[1]).toBeLessThan(red[0] * 0.85);
@@ -1617,6 +1619,28 @@ describe('[RECITE-15] a sound and a tap on each new mistake', () => {
       expect(f).toBeGreaterThan(1000);
       expect(f).toBeLessThan(2500);
     }
+  });
+});
+
+describe('[RECITE-53] the sounds a take starts and stops with', () => {
+  it('start is two short notes rising, stop two falling, each soft at both ends, and neither is a mistake’s', () => {
+    const start = readSound('take-start.wav');
+    const stop = readSound('take-stop.wav');
+    for (const s of [start, stop]) {
+      expect(s.x.length / s.sr).toBeLessThan(0.3);
+      expect(Math.abs(s.x[0])).toBeLessThan(0.01);
+      expect(Math.abs(s.x[s.x.length - 1])).toBeLessThan(0.01);
+    }
+    // Over a quarter of a second it would sit on the first word said.
+    expect(start.x.length / start.sr).toBeLessThan(0.2);
+    const up = notesOf(start);
+    const down = notesOf(stop);
+    expect(up.length).toBe(2);
+    expect(up[1]).toBeGreaterThan(up[0] * 1.2);
+    expect(down.length).toBe(2);
+    expect(down[1]).toBeLessThan(down[0] * 0.85);
+    // Red falls too: stop is well under it, so it's never taken for one.
+    expect(down[0]).toBeLessThan(notesOf(readSound('mistake-word.wav'))[1] * 0.85);
   });
 });
 

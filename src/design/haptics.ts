@@ -7,6 +7,7 @@
 //   session or day complete                     → success
 //   destructive confirm                         → warning
 //   recording starts / stops                    → medium impact
+//   Recite starts / stops / pauses / resumes    → medium impact (lib/reciteLive/takeCue; Revisely Dev)
 //   a verse copied                              → light impact
 
 import { Platform } from 'react-native';
