@@ -74,7 +74,7 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
       '- A new plan switches today at once; pages already revised today stay done. Saving an edit leaves today as it is, unless the edit changes today itself. A day never holds the same page twice.',
       'How to (all in “Edit schedule”: Settings → Revision → “Schedule”):',
       '- Change the daily amount: “Daily amount” → Pages or Juz → “Pages per day” or “Ajzaʼ per day” → Save.',
-      '- Make a new plan: “Create new plan” → “Balanced” (pages, in even days), “By Juz” (whole juz each day, by the mushaf’s own boundaries: a surah that crosses one carries on the next day) or “Weakest” (Smart Tracking: weakest and most overdue first) → “Pages per day” or “Juz per day”, “Today starts at” (a surah, juz or page) and “Reverse order” → Apply → Save (top right).',
+      '- Make a new plan: “Create new plan” → “Balanced” (pages, in even days), “By Juz” (whole juz each day) or “Weakest” (Smart Tracking: weakest and most overdue first) → “Pages per day” or “Juz per day”, “Today starts at” (a surah, juz or page) and “Reverse order” → Apply → Save (top right).',
       '- Edit one day: tap it (today is “Today’s revision”) → “Add or remove content” (pick surahs or ajzaʼ) or “Make rest day” → back → Save. “Add rest day” adds a day; hold a day and drag to move it; swipe to delete it. A rest day (a cycle day with nothing to revise) comes round every cycle; it isn’t a pause. Home and the widget then say “Rest day” and where the next day starts (Home: “Revise ahead”). A plan of rest days alone reads “Rest days only”.',
       '- “Saved plans”: “Save current plan…” keeps it under a name; a plan’s “Load” (then Save) or bin.',
       '- Back to automatic: “Use automatic schedule”.',
@@ -93,7 +93,7 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
       '- The end card: “Revision complete” (or how many of the pages were revised), “Keep going” (revise ahead) and “Listen back” after a recording.',
       '- Once today is all revised, Home says Done and the button is “Review session”: the day’s done pages, each checked; its ✓ (top right) unmarks the page shown (it then no longer counts for today) or marks it again.',
       '- A past session: Home → Recent sessions → tap it, or its menu: “Edit session”, “Delete session”. Every session: “See all” (searchable).',
-      '- On a juz plan (automatic, or made “By Juz”) a session of whole juz is named by the juz ("Juz 29"); other sessions by their surahs.',
+      '- On a juz plan a session of whole juz is named by the juz ("Juz 29"); other sessions by their surahs.',
     ),
   },
   {
@@ -630,6 +630,15 @@ export const DEV_GUIDE_SECTIONS: readonly GuideSection[] = [
     text: lines(
       '- A take the phone can’t check goes to the server, and its summary says why, e.g. “Checked on the server: the model is still downloading to this phone.” (It downloads when the reader opens, on Wi-Fi.)',
       '- Testing → “Check again at Stop” (off at first; only when the phone’s model has it): a mark held back while reciting stays out of the summary unless it passes a second check at Stop. What shows while reciting is the same either way.',
+    ),
+  },
+  {
+    // For the store app too: these move to the 1.0.5 guide (NEW_GUIDE_SECTIONS), with one recording, before its next release.
+    title: 'Plans by the juz',
+    covers: [],
+    routes: ['PlanEdit'],
+    text: lines(
+      '- “Create new plan” → “By Juz” goes by the mushaf’s own boundaries: a surah that crosses one carries on the next day (Juz 21 starts in Al-\'Ankabut). A plan saved before keeps its pages. A session of whole juz on it is named by the juz ("Juz 29"), as on the automatic juz plan.',
     ),
   },
 ];
