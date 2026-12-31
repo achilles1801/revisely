@@ -164,7 +164,7 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
       '- On that day in Activity the sitting is under Read, named by the pages it held (“Timed in Read” when none are known). If they aren’t all memorized it offers “Add to memorized”: the Memorized sheet opens on Ayahs, inside the sitting’s pages. Afterwards it stands under Memorized and says what finishes the page ("Rest of Al-Mulk, 2nd page to go"); Undo puts everything back.',
       '- On today or yesterday, a sitting with nothing left to memorize on its pages, that held pages of that day’s revision not revised yet, offers “Add to revised” (e.g. "At-Taghabun is the 2 pages left of today’s revision"): it logs those pages for that day, as “Revised elsewhere” does.',
       '- The juz sheet shows a juz being learned: a partly memorized page is filled by its memorized share, a surah reads what is memorized and what is to go ("Up to «…» · rest of the page to go"), the sheet says what is learned so far, and its button continues at the first ayah not memorized.',
-      '- Memorized today, the block says when the pages first come up in the plan, with “Revise them tomorrow” and “Edit schedule”. A custom plan never adds new pages by itself: “Not in your custom plan yet” with “Add to your plan”, which opens “Edit schedule” with Add open. “Edit schedule” lists every such page under “Not in your plan”; “Add” puts them where they belong in the mushaf, “With the pages around them” (that day gets bigger) or “As a new day” (the cycle grows), so the plan’s order stays, and says when they come up, which can be weeks away. Today never changes. “Also revise them tomorrow” is on after Add when they would wait longer: once, before tomorrow’s own pages; turn it off there. Then Save.',
+      '- Memorized today, the block says when the pages first come up in the plan, with “Revise them tomorrow” and “Edit schedule”. A custom plan never adds new pages by itself: “Not in your custom plan yet” with “Add to your plan”, and in “Edit schedule” the list “Not in your plan” with “With tomorrow’s pages” or “As a day of its own, tomorrow” (then Save).',
     ),
   },
   {
@@ -611,6 +611,16 @@ export const DEV_GUIDE_SECTIONS: readonly GuideSection[] = [
     ),
   },
   {
+    // For the store app too: these move to the 1.0.5 guide (NEW_GUIDE_SECTIONS), with one recording, before its next release.
+    title: 'Pages not in a custom plan',
+    covers: [],
+    routes: ['PlanEdit', 'ActivityDay'],
+    text: lines(
+      '- “Add to your plan” (the note after memorizing, or the day in Activity) opens “Edit schedule” with Add open; “Not in your plan” there lists every such page. “Add” puts them where they belong in the mushaf: “With the pages around them” (that day gets bigger) or “As a new day” (the cycle grows). Each says when they come up, which can be weeks away. Today never changes.',
+      '- “Also revise them tomorrow” (on after Add when they would wait longer; it can be turned off) puts them once before tomorrow’s own pages. Then Save. "With tomorrow’s pages" and "As a day of its own, tomorrow" are gone.',
+    ),
+  },
+  {
     // Nov 23 2026: the first step to Recite checking on the phone instead of the server (Majd: "get the model on phone").
     title: 'On-device model (Settings → Testing)',
     covers: ['ONDEV-1'],
@@ -770,7 +780,7 @@ export const FULL_GUIDE_SYSTEM = [
  */
 export const DEV_GUIDE_SYSTEM = [
   'Revisely Dev:',
-  '- They use Revisely Dev, the test app that installs beside Revisely and gets new features first. Everything in the guides holds there too; the Dev guide below adds what only Revisely Dev has. Answer the same way: the answer, then the path once, about 35 words.',
+  '- They use Revisely Dev, the test app that installs beside Revisely and gets new features first. Everything in the guides holds there too; the Dev guide below adds what only Revisely Dev has and, where they differ, replaces them. Answer the same way: the answer, then the path once, about 35 words.',
   '- What the Dev guide says needs a tester account is in their app only when the question says "Tester: yes". For anyone else, say it isn’t in their app yet.',
   '- Never invent a Dev feature, a button or a path either: what isn’t in the guides or the Dev guide, you aren’t sure exists.',
   '',
