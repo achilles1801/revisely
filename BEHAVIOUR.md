@@ -201,7 +201,12 @@ essentially it SHOULD be beginner path, middle path (what we have now), and hafz
     35 pages, and 18 of the 30 days began off their juz, six of them inside a surah: Juz 21's on page 405, Ar-Rum's 2nd,
     not 402, as a user reported.) "Today starts at" names the page the first day really starts on, whatever was picked
     inside its juz.
-  - Plans already saved keep their pages. The automatic juz a day still keeps such a surah whole.
+  - Plans already saved keep their pages.
+  - The automatic juz a day goes by the mushaf's own ajzaʼ too on an account marked for them (`juzDays` on its document),
+    as every account made from this release is, from its first day. (Majd, Dec 31 2026: "the automatic juz a day should use
+    real juz too".) An account from before keeps the days it has, such a surah whole with the juz it starts in: the mark
+    decides and never the app's version, since the days are worked out live and an update alone would have moved everyone's
+    today. An account reset to new is a new account.
 - **SCHED-3.** Custom plan (the plan editor): its days in order, from the day it was saved, looping.
 - **SCHED-4.** A reverse plan goes from the end of the memorized pages to the start, covering the
   same pages.

@@ -14,6 +14,7 @@
  */
 
 import { Timestamp } from 'firebase/firestore';
+import type { JuzDays } from './index';
 
 // ============================================================================
 // ENUMS AND CONSTANTS
@@ -188,6 +189,8 @@ export interface FirestoreUser {
   /** ISO timestamp the user's current schedule cycle started. Reset when the
    *  user finishes onboarding so Day 1 aligns to their latest setup. */
   scheduleAnchorDate?: string;
+  /** The automatic juz a day goes by the mushaf's own ajzaʼ (SCHED-2), from sign-up; absent or null: as before them. */
+  juzDays?: JuzDays | null;
   /** How carrying over yesterday's unrevised pages makes room (lib/carryOver). */
   carryOverMode?: 'shift' | 'add';
   /** The new design's accent; unset = Indigo. */

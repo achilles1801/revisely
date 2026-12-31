@@ -67,7 +67,7 @@ export const GUIDE_SECTIONS: readonly GuideSection[] = [
     routes: ['PlanEdit', 'PlanDayEdit'],
     text: lines(
       '- The plan goes round the memorized pages in a cycle, a set amount each revision day. Each memorized page comes round once a cycle.',
-      '- Automatic (the default): a number of pages a day in mushaf order, or a number of juz a day (each day is the memorized pages of its juz). Set by “Daily amount”.',
+      '- Automatic (the default): a number of pages a day in mushaf order, or a number of juz a day (each day is the memorized pages of its juz; on a newer account by the mushaf’s own boundaries, on an older one a surah that crosses one stays whole, with the juz it starts in). Set by “Daily amount”.',
       '- A custom plan: days built or edited by hand (or made with “Create new plan”); it loops from the day it was saved. New memorized pages don’t join it by themselves.',
       '- Reverse order: An-Nas back to Al-Fatiha, covering the same pages.',
       '- The plan follows the calendar: each revision day’s pages are set by its date. Missed days don’t pile up or push the plan back: after missed days Home shows that day’s pages, and the missed pages are offered for three days (see Catching up). To pick up where you stopped instead, use “Jump to…”.',

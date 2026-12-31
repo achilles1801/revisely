@@ -104,8 +104,9 @@ export async function checkInvariants(app: OpenApp, plan: SeedPlan): Promise<voi
       if (flat[0] < flat[flat.length - 1]) fail('SCHED-4', 'a reverse plan that runs forward');
     }
   } else if (user.scheduleMode === 'juz') {
-    const juz = new Set(todays.map(algorithm.juzKeyForPage));
-    const theirs = memorized.map((p) => p.pageNumber).filter((p) => juz.has(algorithm.juzKeyForPage(p)));
+    const juzOf = algorithm.juzOfPageFor(user);
+    const juz = new Set(todays.map(juzOf));
+    const theirs = memorized.map((p) => p.pageNumber).filter((p) => juz.has(juzOf(p)));
     if (todays.length !== theirs.length) fail('SCHED-2', `today's juz ${[...juz].join(',')} hold ${theirs.length} pages, today has ${todays.length}`);
   } else if (todays.length !== Math.min(user.dailyPageCapacity, memorizedSet.size)) {
     fail('SCHED-1', `today has ${todays.length} pages, the plan ${user.dailyPageCapacity}`);

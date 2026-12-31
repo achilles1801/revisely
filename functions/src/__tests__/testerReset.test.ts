@@ -214,6 +214,7 @@ describe('the new account', () => {
       onboardingComplete: false,
       fajrBoundaryEnabled: false,
       scheduleAnchorDate: '2026-11-05T06:00:00.000Z',
+      juzDays: { by: 'mushaf' },
       createdAt: 'now',
       previewTester: true,
       dataResetAt: 'now',

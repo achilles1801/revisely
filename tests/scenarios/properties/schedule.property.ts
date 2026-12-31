@@ -9,7 +9,7 @@ import {
   calendarDaysBetween,
   getPagesForDay,
   getPagesScheduledForDate,
-  juzKeyForPage,
+  juzOfPageFor,
   scheduleStartDay,
   scheduleStartingByToday,
   scheduledDaysFrom,
@@ -63,6 +63,9 @@ const anchorDayOf = (user: User) => {
   const a = new Date(user.scheduleAnchorDate);
   return new Date(a.getFullYear(), a.getMonth(), a.getDate());
 };
+/** Juz a day on an account made before the mushaf's own ajzaʼ, and on one marked for them (SCHED-2). */
+const juzDaysArb = fc.constantFrom<User['juzDays']>(undefined, null, { by: 'mushaf' });
+
 const gcd = (a: number, b: number): number => (b === 0 ? a : gcd(b, a % b));
 
 /** The cycle's flat sequence read `k` pages earlier: what a shift of k does to it. */
@@ -482,10 +485,13 @@ describe('[SCHED-5] pages memorized or unmarked through one day', () => {
         fc.nat({ max: 700 }),
         fc.option(fc.nat({ max: 60 }), { nil: 0 }),
         fc.array(changeArb, { minLength: 1, maxLength: 6 }),
-        (ajza, juzPerDay, n, shift, changes) => {
-          let numbers = Array.from({ length: 604 }, (_, i) => i + 1).filter((p) => ajza.includes(juzKeyForPage(p)));
+        juzDaysArb,
+        (ajza, juzPerDay, n, shift, changes, juzDays) => {
+          const juzOf = juzOfPageFor({ juzDays });
+          let numbers = Array.from({ length: 604 }, (_, i) => i + 1).filter((p) => ajza.includes(juzOf(p)));
           let user = userWith({
             scheduleMode: 'juz',
+            juzDays,
             dailyJuzCount: juzPerDay,
             scheduleShiftPages: shift,
             scheduleAnchorDate: '2025-01-01T12:00:00.000Z',
@@ -503,7 +509,7 @@ describe('[SCHED-5] pages memorized or unmarked through one day', () => {
             const removed = change.mark ? [] : range.filter((p) => p !== starts && p !== had[0]);
             const next = sortedUnique([...numbers.filter((p) => !removed.includes(p)), ...added]);
             // More juz than a day takes, so tomorrow isn't today again.
-            if (new Set(next.map(juzKeyForPage)).size <= juzPerDay || new Set(numbers.map(juzKeyForPage)).size <= juzPerDay) continue;
+            if (new Set(next.map(juzOf)).size <= juzPerDay || new Set(numbers.map(juzOf)).size <= juzPerDay) continue;
             const after = memorizedPages(next);
             const fields = keepPlace(user, today, mem, after);
             if (fields?.scheduleAnchorDate) moved++;
@@ -511,12 +517,12 @@ describe('[SCHED-5] pages memorized or unmarked through one day', () => {
             numbers = next;
             // Today's pages stay; one memorized in today's own juz is one of its pages (SCHED-2), and no other joins.
             const now = getPagesForDay(user, today, after);
-            const todays = new Set(had.map(juzKeyForPage));
-            const joined = (p: number) => added.includes(p) && (held.has(p) || todays.has(juzKeyForPage(p)));
+            const todays = new Set(had.map(juzOf));
+            const joined = (p: number) => added.includes(p) && (held.has(p) || todays.has(juzOf(p)));
             expect(now.filter((p) => !joined(p))).toEqual(had.filter((p) => next.includes(p)));
             // Tomorrow is the same juz; or one just memorized that comes between today's and it, in its turn.
             const first = getPagesScheduledForDate(user, tomorrow, after)[0];
-            if (juzKeyForPage(first) !== juzKeyForPage(starts)) expect(added).toContain(first);
+            if (juzOf(first) !== juzOf(starts)) expect(added).toContain(first);
             // The start is never later than it was: the days before are still read from the plan.
             expect(calendarDaysBetween(new Date(user.scheduleAnchorDate), today)).toBeGreaterThanOrEqual(n);
           }
@@ -534,11 +540,13 @@ describe('[SCHED-2] juz mode', () => {
     pages: memorizedSetArb,
     juzPerDay: fc.integer({ min: 1, max: 31 }),
     anchor: instantArb,
+    juzDays: juzDaysArb,
   });
-  type Juz = { zone: string; pages: number[]; juzPerDay: number; anchor: number };
+  type Juz = { zone: string; pages: number[]; juzPerDay: number; anchor: number; juzDays: User['juzDays'] };
   const juzUser = (j: Juz, shift = 0): User =>
     userWith({
       scheduleMode: 'juz',
+      juzDays: j.juzDays,
       dailyJuzCount: j.juzPerDay,
       scheduleAnchorDate: new Date(j.anchor).toISOString(),
       scheduleShiftPages: shift,
@@ -550,7 +558,8 @@ describe('[SCHED-2] juz mode', () => {
         useZone(j.zone);
         const user = juzUser(j);
         const mem = memorizedPages(j.pages);
-        const juzList = sortedUnique(j.pages.map(juzKeyForPage));
+        const juzOf = juzOfPageFor(user);
+        const juzList = sortedUnique(j.pages.map(juzOf));
         const L = juzList.length;
         const per = Math.max(1, Math.min(j.juzPerDay, L));
         const first = dayAt(anchorDayOf(user), n, h, m);
@@ -560,8 +569,8 @@ describe('[SCHED-2] juz mode', () => {
           const slot = Array.from({ length: per }, (_, t) => juzList[((n + i) * per + t) % L]);
           const pages = getPagesScheduledForDate(user, dayAt(first, i, h, m), mem);
           expect(isUnique(pages)).toBe(true);
-          expect(pages.every((p) => slot.includes(juzKeyForPage(p)))).toBe(true);
-          expect(sortedUnique(pages)).toEqual(sortedUnique(j.pages.filter((p) => slot.includes(juzKeyForPage(p)))));
+          expect(pages.every((p) => slot.includes(juzOf(p)))).toBe(true);
+          expect(sortedUnique(pages)).toEqual(sortedUnique(j.pages.filter((p) => slot.includes(juzOf(p)))));
           for (const juz of slot) seen.set(juz, (seen.get(juz) ?? 0) + 1);
         }
         // Over one cycle every juz holding memorized pages comes round, each equally often.
@@ -580,7 +589,7 @@ describe('[SCHED-2] juz mode', () => {
         const mem = memorizedPages(j.pages);
         const plain = juzUser(j);
         const shifted = juzUser(j, shift);
-        const juzList = sortedUnique(j.pages.map(juzKeyForPage));
+        const juzList = sortedUnique(j.pages.map(juzOfPageFor(j)));
         const per = Math.max(1, Math.min(j.juzPerDay, juzList.length));
         const cycleLength = juzList.length / gcd(juzList.length, per);
         const first = dayAt(anchorDayOf(plain), cycles * cycleLength);
