@@ -1,8 +1,13 @@
 // A read asked for again soon costs no round trip (BEHAVIOUR.md SYNC-11). Firestore keeps only a memory cache here and
 // lets go of a read's documents once it has answered, so every read was a round trip whose answer was put into the
-// cache again: the same day each time it was opened, the same 90 days each time Activity came into view. Now a read's
-// query stays listened to for two minutes: the same read again answers from the listener, which the server keeps
-// current, so a change from another device is in the next answer, never missing from it. Against the real emulator.
+// cache again: the same day each time it was opened, the same 90 days each time Activity came into view. Now what a
+// screen only shows keeps its query listened to for two minutes: the same read again answers from the listener.
+//
+// What must never happen, and did in the first version (Dec 20 to 30 2026, Dev and preview only): Firestore answers
+// every read of a query from any listener open on an equal query, so the kept queries also answered reads a write is
+// built from. A kept query is now listened to in a form of its own, equal to no other read. The tests below make the
+// case happen every time (a write the listeners cannot have heard, then the read at once) and fail on the first
+// version's kept queries. Against the real emulator.
 import { setNow, setZone, ZONES } from '../harness/clock';
 import { newAccount, pagesRange } from '../harness/account';
 import { deleteServerDoc, getServerDoc, setServerDoc, setServerDocsUnheard } from '../harness/serverDocs';
