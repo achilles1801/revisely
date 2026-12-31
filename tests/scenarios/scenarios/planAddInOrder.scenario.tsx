@@ -20,8 +20,8 @@ async function press(app: OpenApp, testID: string): Promise<void> {
   await app.idle(50);
 }
 
-/** A row's words, its lines one after the other. */
-const words = (app: OpenApp, testID: string) => String(app.screen.getByTestId(testID).props.accessibilityLabel ?? '');
+/** A row's words, its lines one after the other (a date's, and a count's, held together by no-break spaces). */
+const words = (app: OpenApp, testID: string) => String(app.screen.getByTestId(testID).props.accessibilityLabel ?? '').replace(/\u00a0/g, ' ');
 
 async function planOf(memorized: number[], days: number[][]): Promise<Phone> {
   setZone(ZONES.chicago);

@@ -860,6 +860,24 @@ describe('memorized pages a custom plan doesn’t hold (MEM-6)', () => {
     expect(screen.getByText('Also revise it tomorrow')).toBeTruthy();
   });
 
+  it('[MEM-6] too many pages for one new day: it says how many', async () => {
+    withPlan();
+    (mockApp.user as User).customPlan!.days = [range(1, 10), range(11, 15)];
+    await mount(<PlanEditScreen />);
+    await openAdd();
+    expect(screen.getByText('As 2 new days')).toBeTruthy();
+    expect(screen.getByText(/^The cycle becomes 4 days/)).toBeTruthy();
+  });
+
+  it('[MEM-6] a date and a count are never cut by the end of a line', async () => {
+    withPlan();
+    await mount(<PlanEditScreen />);
+    await openAdd();
+    expect(screen.getByText(/^Al.Baqarah.* · 3 pages$/).props.children).toMatch(/3\u00a0pages$/);
+    await choose('join');
+    expect(screen.getByText(/ · In your revision from /).props.children).toContain(inDays(2).replace(/ /g, '\u00a0'));
+  });
+
   it('[MEM-5] [MEM-6] opened from Activity, Add is open for that day’s pages alone', async () => {
     withPlan();
     mockRoute.params = { add: [29, 30] };

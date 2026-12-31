@@ -128,10 +128,11 @@ export const plan = {
     useAutomaticSchedule: 'Use automatic schedule',
     /** The Add sheet; the pages are named under it. */
     addToPlan: 'Add to your plan',
-    /** Where they belong in the mushaf (MEM-6): on the day of the pages before and after them, or a new day there. */
+    /** Where they belong in the mushaf (MEM-6): on the day of the pages before and after them, or a new day there (days, when there are too many pages for one). */
     withAround_one: 'With the pages around it',
     withAround_other: 'With the pages around them',
-    newDay: 'As a new day',
+    newDay_one: 'As a new day',
+    newDay_other: 'As {{count}} new days',
     /** The day they join: "20 pages, then 24 pages". */
     thenTotal: '{{now}}, then {{after}}',
     /** They join several days, each its own. */
@@ -156,7 +157,8 @@ export const plan = {
     tomorrowTooOffRest: 'Tomorrow stays a rest day.',
     /** After a day's own line in "Your days": "8 pages · +6 once", "9 pages · 1 of them from Fri, 6 Nov". */
     onceToo: '+{{n}} once',
-    fromLater: '{{n}} of them from {{day}}',
+    fromLater_one: '{{count}} of them from {{day}}',
+    fromLater_other: '{{count}} of them from {{day}}',
     pages: 'Pages',
     pagesFooter: 'How many pages you revise on a typical day.',
     juzFooter: 'How many whole ajzaʼ you revise on a typical day.',
