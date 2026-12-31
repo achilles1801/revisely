@@ -89,3 +89,11 @@ export function resetAccount(email: string): Record<string, unknown> {
   const out = execFileSync(process.execPath, [path.join(__dirname, 'adminReset.js'), email], { env, encoding: 'utf8' });
   return JSON.parse(out.trim().split('\n').pop()!);
 }
+
+/** functions/scripts/juz-days-back.js for this account on its revision day `day`, in its time zone (harness/juzDaysBack.js). */
+export function putJuzDaysBack(uid: string, day: string, zone: string): { done: boolean; why?: string } {
+  const { execFileSync } = jest.requireActual<typeof import('child_process')>('child_process');
+  const env = { ...process.env, TZ: zone, FIRESTORE_EMULATOR_HOST: process.env.FIRESTORE_EMULATOR_HOST ?? '127.0.0.1:8080', GCLOUD_PROJECT: 'demo-revisely' };
+  const out = execFileSync(process.execPath, [path.join(__dirname, 'juzDaysBack.js'), uid, day], { env, encoding: 'utf8' });
+  return JSON.parse(out.trim().split('\n').pop()!);
+}

@@ -18,7 +18,7 @@ import type { User, UserPage } from '../types';
 
 export type JuzMove = Pick<User, 'juzDays'> & Partial<Pick<User, 'scheduleAnchorDate' | 'scheduleShiftPages' | 'carryOver'>>;
 
-const sameList = (a: readonly number[], b: readonly number[]) => a.length === b.length && a.every((p, i) => p === b[i]);
+const sameDays = (a: readonly number[][], b: readonly number[][]) => JSON.stringify(a) === JSON.stringify(b);
 
 /** At noon, so another time zone still reads the same day (as a jump's start date, lib/jump). */
 const daysBefore = (date: Date, n: number) => new Date(date.getFullYear(), date.getMonth(), date.getDate() - n, 12).toISOString();
@@ -46,7 +46,7 @@ function moveTo(user: User, juzDays: User['juzDays'], revisionDate: Date, memori
   const next: User = { ...user, juzDays };
   const now = juzModeCycle(next, memorized)!;
   // The same days either way (no surah of theirs crosses a juz): nothing moves.
-  if (was.cycle.length === now.cycle.length && was.cycle.every((d, i) => sameList(d, now.cycle[i]))) return { juzDays };
+  if (sameDays(was.cycle, now.cycle)) return { juzDays };
 
   const tomorrow = new Date(revisionDate.getFullYear(), revisionDate.getMonth(), revisionDate.getDate() + 1);
   const starts = getPagesScheduledForDate(user, tomorrow, memorized)[0];
@@ -64,10 +64,15 @@ function moveTo(user: User, juzDays: User['juzDays'], revisionDate: Date, memori
   const length = now.cycle.length;
   const start = { scheduleAnchorDate: daysBefore(tomorrow, day + length * Math.max(0, Math.ceil((since - day) / length))), scheduleShiftPages: 0 };
 
+  return held(user, { juzDays, ...start }, revisionDate, memorized);
+}
+
+/** `to` with today held as the user has it now, page for page; null when that would lose which of its pages were added, and why. */
+function held(user: User, to: JuzMove, revisionDate: Date, memorized: UserPage[]): JuzMove | null {
   const today = dateToLocalISODay(revisionDate);
   const pages = getPagesForDay(user, revisionDate, memorized);
-  const skip = getPagesScheduledForDate({ ...next, ...start }, revisionDate, memorized).length;
-  const move: JuzMove = { juzDays, ...start, carryOver: { day: today, pages, skip, ...keepLaterCarry(user, today) } };
+  const skip = getPagesScheduledForDate({ ...user, ...to }, revisionDate, memorized).length;
+  const move: JuzMove = { ...to, carryOver: { day: today, pages, skip, ...keepLaterCarry(user, today) } };
   return dayAsShown({ ...user, ...move }, revisionDate, memorized) === dayAsShown(user, revisionDate, memorized) ? move : null;
 }
 
@@ -78,19 +83,25 @@ export function toMushafJuz(user: User, revisionDate: Date, memorized: UserPage[
 }
 
 /**
- * An account put back, in one write, and never moved again by itself (null). On the day it moved, exactly as it was; later,
- * as the move itself is made: today held, and tomorrow the day, as they were grouped before, of the page it starts on.
+ * An account put back, in one write, and never moved again by itself (null). On the day it moved, its days go on exactly as
+ * they were to; later, or once the plan was started again somewhere else (Jump to), as the move itself is made: today held,
+ * and tomorrow the day, as they were grouped before, of the page it starts on. Null when today can't be held: another day.
  */
 export function backFromMushafJuz(user: User, revisionDate: Date, memorized: UserPage[]): JuzMove | null {
+  const today = dateToLocalISODay(revisionDate);
   const { since, before } = user.juzDays ?? {};
-  if (before && since === dateToLocalISODay(revisionDate)) {
-    return { juzDays: null, scheduleAnchorDate: before.anchor, scheduleShiftPages: before.shift, carryOver: keepNext(user, since) };
+  if (before && since === today) {
+    const start = { scheduleAnchorDate: before.anchor, scheduleShiftPages: before.shift };
+    const move = moveTo({ ...user, juzDays: undefined, ...start }, user.juzDays, revisionDate, memorized);
+    if (move?.scheduleAnchorDate === user.scheduleAnchorDate && move.scheduleShiftPages === user.scheduleShiftPages) {
+      return held(user, { juzDays: null, ...start }, revisionDate, memorized);
+    }
   }
   return moveTo(user, null, revisionDate, memorized);
 }
 
-/** Pages put on a later day stay there once today's hold is let go. */
-function keepNext(user: User, day: string): User['carryOver'] {
-  const { next } = keepLaterCarry(user, day);
-  return next ? { ...next, skip: 0 } : null;
+/** Whether the days changed with the move made on the revision day `day`: Home says so that day (SCHED-2). */
+export function juzDaysMovedOn(user: User, day: string, memorized: UserPage[]): boolean {
+  if (user.juzDays?.since !== day || !isJuzMode(user) || memorized.length === 0) return false;
+  return !sameDays(juzModeCycle({ ...user, juzDays: undefined }, memorized)!.cycle, juzModeCycle(user, memorized)!.cycle);
 }

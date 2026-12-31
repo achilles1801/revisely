@@ -31,6 +31,7 @@ export const home: NonNullable<ArStrings['home']> = {
     sheetTitle: 'اليوم',
     ringStart: 'ابدأ من هنا',
     ringDone: 'تمّت مراجعة اليوم',
+    juzDaysChange: 'بدءًا من الغد، يبدأ كل يوم مع بداية جزئه وينتهي بنهايته.',
   },
   memorizing: {
     memorize: 'احفظ',

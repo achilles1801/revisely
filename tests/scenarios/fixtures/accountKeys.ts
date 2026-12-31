@@ -53,6 +53,7 @@ export const ACCOUNT_KEYS: readonly AccountKey[] = [
   row('src/lib/kahfKnown.ts', '@revisely_kahf_known:v1', () => '@revisely_kahf_known:v1', 'stays', 'goes', HERE, 'goes', (u) => JSON.stringify({ uid: u, friday: '2026-11-27', done: true })),
   row('src/lib/appUsage.ts', '@revisely_usage_server_seconds:${uid}', (u) => `@revisely_usage_server_seconds:${u}`, 'goes', 'goes', BACK, undefined, () => '60'),
   row('src/lib/premium.ts', '@revisely_premium:v1:${uid}', (u) => `@revisely_premium:v1:${u}`, 'goes', 'goes', BACK),
+  row('src/lib/juzSwitchWait.ts', '@revisely_juz_switch_wait:v1:${uid}', (u) => `@revisely_juz_switch_wait:v1:${u}`, 'stays', 'goes', HERE, undefined, () => '2026-11-30'),
   row('src/lib/activitySections.ts', '@revisely_activity_sections:v1:${uid}', (u) => `@revisely_activity_sections:v1:${u}`, 'stays', 'goes', SETTING),
   row('src/lib/audioOptions.ts', '@revisely_audio_options:${uid}', (u) => `@revisely_audio_options:${u}`, 'stays', 'goes', SETTING),
   row('src/lib/badgeSeen.ts', '@revisely_badge_seen:v1:${uid}', (u) => `@revisely_badge_seen:v1:${u}`, 'stays', 'goes', SETTING),

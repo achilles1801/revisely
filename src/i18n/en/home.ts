@@ -29,6 +29,8 @@ export const home = {
     ringStart: 'Start here',
     /** Under the ring once today is done. */
     ringDone: 'Done for today',
+    /** Under today's lines, the day an account's juz a day moves to the mushaf's own juz (SCHED-2). Today itself doesn't change. */
+    juzDaysChange: 'From tomorrow, each day starts and ends with its juz.',
   },
   /** Memorizing on Home's ring (HOME-11, Revisely Dev), with a goal. */
   memorizing: {
