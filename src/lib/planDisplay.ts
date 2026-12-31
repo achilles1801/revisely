@@ -103,6 +103,9 @@ export function pageCountLabel(n: number): string {
   return t('lib.plan.pages', { count: n });
 }
 
+/** Words that stay on one line together: a date ("Fri, 6 Nov"), a count and what it counts ("6 pages"). */
+export const unbroken = (words: string): string => words.replace(/ /g, '\u00a0');
+
 /** Surah names on these pages in order, deduped, in the app's language: "Al-Baqarah, Al-Imran +2". */
 export function surahNamesLabel(pages: number[], max = 2): string {
   const names: string[] = [];

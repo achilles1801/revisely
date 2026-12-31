@@ -3206,7 +3206,7 @@ Revo is the in-app assistant (it supersedes the Ask coach, whose rules above sti
   itself. Add puts them where they belong in the mushaf, so a plan in order stays in order (Majd, Dec 30 2026:
   "yes"; they went on tomorrow, and a user's revision jumped from page 366 to 405):
   - It offers "With the pages around them" (they join the day that holds the page before them; between two days, the
-    smaller) or "As a new day" (the cycle grows; no new day is bigger than the plan's biggest was). Pages that belong in
+    smaller) or "As a new day" ("As 3 new days"; the cycle grows; no new day is bigger than the plan's biggest was). Pages that belong in
     several places each go to their own. The one that makes a day bigger than any in the plan comes second.
   - Today never changes, started or not. Pages that belong inside today's day join it from its next turn, and go right
     after it when today also holds pages from earlier days or from Insights, which keep the day they are credited to.
