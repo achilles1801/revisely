@@ -3214,6 +3214,9 @@ Revo is the in-app assistant (it supersedes the Ask coach, whose rules above sti
   - Unless they come up today or tomorrow anyway, "Also revise them tomorrow" is on: once, in front of tomorrow's own
     pages and on top of them, the plan as it is (as ACT-24's pages: a rest day too, beside leftovers, and kept by a
     jump or a new plan made before then). Each choice says what tomorrow becomes with it, and after Add it is a switch.
+  - "Your days" agree with it: tomorrow's row says how many it has once beside its own ("8 pages · +6 once"), and today's how
+    many of its pages wait for its next turn ("9 pages · 1 of them from Fri, 6 Nov").
+  - The pages added are named in full, however long their names: under the Add sheet's title, and in their rows.
   - Add and the switch are edits to Save, and the list leaves at once.
 
   The automatic schedule holds every memorized page, so it has no such list. An edit on the automatic schedule (a day
