@@ -1,0 +1,38 @@
+# Pictures of the plan screens, ar, light (not for develop: the branch looks/plan-screens).
+appId: com.revisionbuddy.app
+---
+- runFlow:
+    file: ../subflows/new-account.yaml
+    env:
+      CLOCK: 2026-11-03T12:00
+      BOUNDARY: midnight
+- runFlow: ../subflows/app-sent.yaml
+- runFlow:
+    file: ../subflows/language.yaml
+    env:
+      LANG: ar
+- runFlow:
+    file: ../subflows/plan-add-screens.yaml
+    env:
+      TAG: ar-light
+      CASE: two
+- runFlow:
+    file: ../subflows/plan-add-screens.yaml
+    env:
+      TAG: ar-light
+      CASE: one
+- runFlow:
+    file: ../subflows/plan-add-screens.yaml
+    env:
+      TAG: ar-light
+      CASE: many
+- runFlow:
+    file: ../subflows/plan-add-screens.yaml
+    env:
+      TAG: ar-light
+      CASE: rest
+- runFlow:
+    file: ../subflows/plan-add-screens.yaml
+    env:
+      TAG: ar-light
+      CASE: today

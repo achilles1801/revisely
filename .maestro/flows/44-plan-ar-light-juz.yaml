@@ -1,0 +1,21 @@
+# Pictures of the plan screens, ar, light (not for develop: the branch looks/plan-screens).
+appId: com.revisionbuddy.app
+---
+- runFlow:
+    file: ../subflows/new-account.yaml
+    env:
+      CLOCK: 2026-11-03T12:00
+      BOUNDARY: midnight
+- runFlow: ../subflows/app-sent.yaml
+- runFlow:
+    file: ../subflows/language.yaml
+    env:
+      LANG: ar
+- runFlow:
+    file: ../subflows/plan-juz-screens.yaml
+    env:
+      TAG: ar-light
+- runFlow:
+    file: ../subflows/plan-day-screens.yaml
+    env:
+      TAG: ar-light

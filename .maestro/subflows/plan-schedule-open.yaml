@@ -1,0 +1,28 @@
+# The account of CASE, then Settings, Revision, Schedule.
+appId: com.revisionbuddy.app
+---
+- runScript:
+    file: ../scripts/seed-plan-screens.js
+    env:
+      CASE: ${CASE}
+- runFlow: relaunch.yaml
+- extendedWaitUntil:
+    visible:
+      id: today-post
+    timeout: 30000
+- runFlow:
+    file: tap-to-open.yaml
+    env:
+      ID: open-settings
+      OPENS: back
+- runFlow:
+    file: settings-row.yaml
+    env:
+      PAGE: revision
+      ROW: settings-schedule
+- runFlow:
+    file: tap-to-open.yaml
+    env:
+      ID: settings-schedule
+      OPENS: plan-edit
+- waitForAnimationToEnd

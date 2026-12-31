@@ -1,0 +1,26 @@
+# Pictures of the plan screens, ar, dark (not for develop: the branch looks/plan-screens).
+appId: com.revisionbuddy.app
+---
+- runFlow:
+    file: ../subflows/new-account.yaml
+    env:
+      CLOCK: 2026-11-03T12:00
+      BOUNDARY: midnight
+- runFlow: ../subflows/app-sent.yaml
+- openLink:
+    link: revisely://e2e/theme?choice=dark
+- runFlow: ../subflows/open-link-prompt.yaml
+- runFlow:
+    file: ../subflows/language.yaml
+    env:
+      LANG: ar
+- runFlow:
+    file: ../subflows/plan-add-screens.yaml
+    env:
+      TAG: ar-dark
+      CASE: two
+- runFlow:
+    file: ../subflows/plan-add-screens.yaml
+    env:
+      TAG: ar-dark
+      CASE: one

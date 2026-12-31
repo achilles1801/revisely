@@ -1,0 +1,31 @@
+# Activity's "Add to your plan" (MEM-5). Env TAG.
+appId: com.revisionbuddy.app
+---
+- runScript:
+    file: ../scripts/seed-plan-screens.js
+    env:
+      CASE: day
+- runFlow: relaunch.yaml
+- extendedWaitUntil:
+    visible:
+      id: today-post
+    timeout: 30000
+- runFlow: open-day.yaml
+- scrollUntilVisible:
+    element:
+      id: activity-add-to-plan
+    direction: DOWN
+    timeout: 20000
+- runFlow:
+    file: shot.yaml
+    env:
+      NAME: "plan-${TAG}-day-1-activity"
+- runFlow:
+    file: tap-to-open.yaml
+    env:
+      ID: activity-add-to-plan
+      OPENS: plan-not-in-plan-menu
+- runFlow:
+    file: shot.yaml
+    env:
+      NAME: "plan-${TAG}-day-2-add"

@@ -1,0 +1,63 @@
+# Add's sheet and its switch, for CASE. Env CASE, TAG (en-light…).
+appId: com.revisionbuddy.app
+---
+- runFlow:
+    file: plan-schedule-open.yaml
+    env:
+      CASE: ${CASE}
+- runFlow:
+    file: shot.yaml
+    env:
+      NAME: "plan-${TAG}-${CASE}-1-schedule"
+- runFlow:
+    when:
+      true: ${CASE !== 'none'}
+    commands:
+      - scrollUntilVisible:
+          element:
+            id: plan-not-in-plan
+          direction: DOWN
+          timeout: 15000
+      - runFlow:
+          file: tap-to-open.yaml
+          env:
+            ID: plan-not-in-plan
+            OPENS: plan-not-in-plan-menu
+      - runFlow:
+          file: shot.yaml
+          env:
+            NAME: "plan-${TAG}-${CASE}-2-add"
+      - evalScript: ${output.how = 'own'}
+      - runFlow:
+          when:
+            visible:
+              id: sheet-action-join
+          commands:
+            - evalScript: ${output.how = 'join'}
+      - tapOn:
+          id: sheet-action-${output.how}
+      - extendedWaitUntil:
+          notVisible:
+            id: plan-not-in-plan-menu
+          timeout: 10000
+      - extendedWaitUntil:
+          visible:
+            id: plan-added
+          timeout: 10000
+      - waitForAnimationToEnd
+      - runFlow:
+          file: shot.yaml
+          env:
+            NAME: "plan-${TAG}-${CASE}-3-added"
+      - runFlow:
+          when:
+            visible:
+              id: plan-tomorrow-too
+          commands:
+            - tapOn:
+                id: plan-tomorrow-too
+            - waitForAnimationToEnd
+            - runFlow:
+                file: shot.yaml
+                env:
+                  NAME: "plan-${TAG}-${CASE}-4-switch-off"

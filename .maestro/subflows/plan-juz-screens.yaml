@@ -1,0 +1,120 @@
+# By Juz and Jump to on it (SCHED-2, JUMP-1), then Home on the day an account moved to the real juz. Env TAG.
+appId: com.revisionbuddy.app
+---
+- runFlow:
+    file: plan-schedule-open.yaml
+    env:
+      CASE: juz
+- scrollUntilVisible:
+    element:
+      id: plan-create
+    direction: DOWN
+    centerElement: true
+    timeout: 30000
+- runFlow:
+    file: tap-to-open.yaml
+    env:
+      ID: plan-create
+      OPENS: builder-mode
+- waitForAnimationToEnd
+- tapOn:
+    id: pill-juz
+- waitForAnimationToEnd
+- runFlow:
+    file: shot.yaml
+    env:
+      NAME: "juz-${TAG}-1-builder"
+- tapOn: "(Today starts at|تبدأ مراجعة اليوم من).*"
+- extendedWaitUntil:
+    visible:
+      id: picker-item-juz:21
+    timeout: 10000
+- runFlow:
+    file: shot.yaml
+    env:
+      NAME: "juz-${TAG}-2-start"
+- tapOn:
+    id: picker-item-juz:21
+- extendedWaitUntil:
+    notVisible:
+      id: picker-item-juz:21
+    timeout: 10000
+- waitForAnimationToEnd
+- runFlow:
+    file: shot.yaml
+    env:
+      NAME: "juz-${TAG}-3-juz21"
+- tapOn: "(Apply|تطبيق)"
+- extendedWaitUntil:
+    notVisible:
+      id: builder-mode
+    timeout: 10000
+- waitForAnimationToEnd
+- runFlow:
+    file: shot.yaml
+    env:
+      NAME: "juz-${TAG}-4-schedule"
+- tapOn:
+    id: plan-save
+- extendedWaitUntil:
+    notVisible:
+      id: plan-edit
+    timeout: 15000
+- runFlow: back-home.yaml
+- runFlow: app-sent.yaml
+- runFlow: arabic-dev-links.yaml
+- runFlow:
+    file: shot.yaml
+    env:
+      NAME: "juz-${TAG}-5-home"
+- runFlow:
+    file: tap-to-open.yaml
+    env:
+      ID: today-ring-button
+      OPENS: today-sheet
+- runFlow:
+    file: shot.yaml
+    env:
+      NAME: "juz-${TAG}-6-today"
+- tapOn:
+    id: today-sheet-revision
+- extendedWaitUntil:
+    visible:
+      id: jump-juz-list
+    timeout: 10000
+- waitForAnimationToEnd
+- tapOn:
+    id: jump-juz-22
+- runFlow:
+    file: shot.yaml
+    env:
+      NAME: "juz-${TAG}-7-jump"
+- tapOn:
+    id: jump-go
+- extendedWaitUntil:
+    notVisible:
+      id: jump-sheet
+    timeout: 10000
+- waitForAnimationToEnd
+- runFlow:
+    file: shot.yaml
+    env:
+      NAME: "juz-${TAG}-8-home-after-jump"
+- runScript:
+    file: ../scripts/seed-plan-screens.js
+    env:
+      CASE: moved
+- runFlow: relaunch.yaml
+- extendedWaitUntil:
+    visible:
+      id: today-post
+    timeout: 30000
+- runFlow: arabic-dev-links.yaml
+- extendedWaitUntil:
+    visible:
+      id: today-note
+    timeout: 15000
+- runFlow:
+    file: shot.yaml
+    env:
+      NAME: "juz-${TAG}-9-home-moved"
