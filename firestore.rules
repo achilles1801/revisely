@@ -177,6 +177,9 @@ service cloud.firestore {
         // Your surahs (SEAL-1, SEAL-3, SEAL-6, src/lib/surahSets; Revisely Dev): the surahs he chooses to memorize, the one he is
         // memorizing now, and the juz whose sealing has been shown. Absent: none.
         'memorizingPicks', 'activeSurah', 'sealsSeen',
+        // Which juz boundaries the automatic juz a day goes by (SCHED-2): a map is the mushaf's own; absent, a surah that
+        // crosses a juz stays whole; null, put back to that and left there.
+        'juzDays',
         // Stat fields — currently client-written; will move server-side later.
         'streak', 'totalMemorizedPages', 'totalLearningPages',
         'totalSessionsCompleted', 'totalPagesRevisedAllTime', 'lastRevisionDate',
@@ -256,7 +259,8 @@ service cloud.firestore {
                        hasField('totalMemorizedPages') &&
                        incomingData().totalMemorizedPages >= 0 &&
                        hasField('totalLearningPages') &&
-                       incomingData().totalLearningPages >= 0;
+                       incomingData().totalLearningPages >= 0 &&
+                       (!hasField('juzDays') || incomingData().juzDays == {'by': 'mushaf'});
 
       // Users can update their own document
       allow update: if isOwner(userId) &&
@@ -320,7 +324,9 @@ service cloud.firestore {
                         incomingData().path in ['beginner', 'hafiz']) &&
                        (!hasField('beginnerHome') || incomingData().beginnerHome == null ||
                         incomingData().beginnerHome in ['on', 'off', 'switched']) &&
-                       (!hasField('memorizing') || incomingData().memorizing == null ||
+                       // Checked when it changes, as your surahs' lists are below: checked on every update, it put the juz a
+                       // day's switch over the 1,000 expressions on a full account, and a large carry-over (Dec 31 2026).
+                       (!('memorizing' in changedKeys()) || !hasField('memorizing') || incomingData().memorizing == null ||
                         isValidMemorizingPrefs(incomingData().memorizing)) &&
                        (!hasField('countTime') || incomingData().countTime is bool) &&
                        // Your surahs' lists are checked when they change: a list of 1 to 114 written out costs over a hundred of
@@ -329,6 +335,7 @@ service cloud.firestore {
                        (!hasField('activeSurah') || incomingData().activeSurah == null ||
                         (incomingData().activeSurah is int && isInRange(incomingData().activeSurah, 1, 114))) &&
                        (!('sealsSeen' in changedKeys()) || isValidPickList(incomingData().sealsSeen, 30)) &&
+                       (!('juzDays' in changedKeys()) || !hasField('juzDays') || isValidJuzDays(incomingData().juzDays)) &&
                        (!hasField('whatsNewSeen') ||
                         (incomingData().whatsNewSeen is string &&
                          incomingData().whatsNewSeen.matches('^[a-z0-9.-]{1,20}$'))) &&
@@ -667,6 +674,16 @@ service cloud.firestore {
              m.hidden is bool &&
              (m.pausedOn == null || isValidDateString(m.pausedOn)) &&
              m.past is list && m.past.size() <= 60;
+    }
+
+    // { by: 'mushaf' } from sign-up; null once put back. An account switched later also has the day it was, and what its
+    // schedule started from before, so one write can put it back. Kept short: a full account's update is near the limit.
+    function isValidJuzDays(v) {
+      return v == null || v == {'by': 'mushaf'} ||
+             (v is map && v.keys().toSet() == ['by', 'since', 'before'].toSet() && v.by == 'mushaf' && isValidDateString(v.since) &&
+              v.before is map && v.before.keys().toSet() == ['anchor', 'shift'].toSet() &&
+              v.before.anchor is string && v.before.anchor.matches('^[0-9T:.Z-]{10,40}$') &&
+              v.before.shift is int && isInRange(v.before.shift, 0, 1000000));
     }
 
     // A list of whole numbers from 1 to `top`, each once (Your surahs, SEAL-1: surahs, top 114; SEAL-6: juz, top 30).

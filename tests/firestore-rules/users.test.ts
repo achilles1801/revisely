@@ -3,7 +3,7 @@ import {
   assertSucceeds,
   RulesTestEnvironment,
 } from '@firebase/rules-unit-testing';
-import { doc, getDoc, setDoc, updateDoc } from 'firebase/firestore';
+import { deleteField, doc, getDoc, setDoc, updateDoc } from 'firebase/firestore';
 import { getTestEnv, cleanupTestEnv } from './setup';
 
 const ALICE = 'alice';
@@ -84,6 +84,14 @@ describe('users/{userId}', () => {
     it('rejects a create that makes the account a preview tester (admin only)', async () => {
       const alice = env.authenticatedContext(ALICE).firestore();
       await assertFails(setDoc(doc(alice, `users/${ALICE}`), { ...validUser(ALICE), previewTester: true }));
+    });
+
+    it('a new account can go by the mushaf’s own juz boundaries from the start (SCHED-2), and only by a mark that is one', async () => {
+      const alice = env.authenticatedContext(ALICE).firestore();
+      for (const bad of [true, null, {}, { by: 'surah' }, { by: 'mushaf', extra: 1 }]) {
+        await assertFails(setDoc(doc(alice, `users/${ALICE}`), { ...validUser(ALICE), juzDays: bad }));
+      }
+      await assertSucceeds(setDoc(doc(alice, `users/${ALICE}`), { ...validUser(ALICE), juzDays: { by: 'mushaf' } }));
     });
 
     it('rejects creates where dailyPageCapacity is out of range', async () => {
@@ -344,6 +352,12 @@ describe('users/{userId}', () => {
       await assertSucceeds(updateDoc(doc(alice, `users/${ALICE}`), { theme: 'light' }));
       await assertSucceeds(updateDoc(doc(alice, `users/${ALICE}`), { activeSurah: null, memorizingPicks: all.slice(1) }));
       await assertSucceeds(updateDoc(doc(alice, `users/${ALICE}`), { sealsSeen: juz }));
+      // The juz boundaries’ switch on it, the largest write there is of it: a whole carry-over, every page from another day.
+      const pages = Array.from({ length: 604 }, (_, i) => i + 1);
+      const carryOver = { day: '2027-01-14', pages, skip: 604, from: Object.fromEntries(pages.map((p) => [p, '2027-01-13'])), next: { day: '2027-01-15', pages, source: 'insights' } };
+      const juzDays = { by: 'mushaf', since: '2027-01-14', before: { anchor: '2026-10-01T13:05:00.000Z', shift: 3 } };
+      await assertSucceeds(updateDoc(doc(alice, `users/${ALICE}`), { juzDays, scheduleAnchorDate: '2026-12-25T13:05:00.000Z', scheduleShiftPages: 0, carryOver }));
+      await assertSucceeds(updateDoc(doc(alice, `users/${ALICE}`), { juzDays: null, scheduleAnchorDate: juzDays.before.anchor, scheduleShiftPages: 3, carryOver: null }));
       // A list that changes is still checked.
       await assertFails(updateDoc(doc(alice, `users/${ALICE}`), { memorizingPicks: [0] } as any));
       await assertFails(updateDoc(doc(alice, `users/${ALICE}`), { sealsSeen: [31] } as any));
@@ -423,6 +437,83 @@ describe('users/{userId}', () => {
       await assertFails(updateDoc(doc(alice, `users/${ALICE}`), { path: '' }));
       await assertFails(updateDoc(doc(alice, `users/${ALICE}`), { path: 3 } as any));
       await assertFails(updateDoc(doc(alice, `users/${ALICE}`), { path: { beginner: true } } as any));
+    });
+
+    // Which juz boundaries the automatic juz a day goes by (SCHED-2).
+    const SWITCHED = { by: 'mushaf', since: '2027-01-14', before: { anchor: '2026-10-01T13:05:00.000Z', shift: 3 } };
+
+    it('owner can take the mushaf’s own juz boundaries, with what the schedule started from, and be put back', async () => {
+      const alice = env.authenticatedContext(ALICE).firestore();
+      const me = doc(alice, `users/${ALICE}`);
+      // The switch is one write: the mark, the new start, and today’s pages held for today.
+      await assertSucceeds(
+        updateDoc(me, {
+          juzDays: SWITCHED,
+          scheduleAnchorDate: '2026-12-25T13:05:00.000Z',
+          scheduleShiftPages: 0,
+          carryOver: { day: '2027-01-14', pages: Array.from({ length: 35 }, (_, i) => 42 + i), skip: 0 },
+        }),
+      );
+      // Other updates of a marked account, from an app that knows nothing of the mark too.
+      await assertSucceeds(updateDoc(me, { dailyJuzCount: 2, theme: 'light' }));
+      // Put back, in one write: null, so it isn’t switched again.
+      await assertSucceeds(updateDoc(me, { juzDays: null, scheduleAnchorDate: SWITCHED.before.anchor, scheduleShiftPages: 3 }));
+      await assertSucceeds(updateDoc(me, { juzDays: { by: 'mushaf' } }));
+      await assertSucceeds(updateDoc(me, { juzDays: deleteField() }));
+    });
+
+    it('the fullest account there is can be switched and put back: the rules stop at 1,000 expressions a request', async () => {
+      // Dec 31 2026: refused until the memorizing goal was checked only when it changes.
+      const upTo = (n: number) => Array.from({ length: n }, (_, i) => i + 1);
+      const past = upTo(60).map((i) => ({ to: `2026-${String(1 + (i % 12)).padStart(2, '0')}-01`, rest: [5, 6], paused: false }));
+      const memorizing = { goal: { kind: 'pages', n: 2 }, rest: [5], hidden: false, pausedOn: null, past };
+      await env.withSecurityRulesDisabled(async (ctx) => {
+        await updateDoc(doc(ctx.firestore(), `users/${ALICE}`), {
+          memorizing, memorizingPicks: upTo(114), sealsSeen: upTo(30), activeSurah: 17, countTime: true, scheduleMode: 'juz', dailyJuzCount: 1,
+          whatsNewSeen: '1.0.5', accent: 'jade', path: 'hafiz', beginnerHome: 'on', carryOverMode: 'add', scheduleAnchorDate: SWITCHED.before.anchor, scheduleShiftPages: 3,
+        });
+      });
+      const me = doc(env.authenticatedContext(ALICE).firestore(), `users/${ALICE}`);
+      const today = { day: '2027-01-14', pages: upTo(35), skip: 20 };
+      await assertSucceeds(updateDoc(me, { juzDays: SWITCHED, scheduleAnchorDate: '2026-12-25T13:05:00.000Z', scheduleShiftPages: 0, carryOver: today }));
+      await assertSucceeds(updateDoc(me, { juzDays: null, scheduleAnchorDate: SWITCHED.before.anchor, scheduleShiftPages: 3, carryOver: null }));
+      // The goal is still checked when it is what changes.
+      await assertSucceeds(updateDoc(me, { memorizing: { ...memorizing, rest: [6] } }));
+      await assertFails(updateDoc(me, { memorizing: { ...memorizing, rest: [9] } }));
+    });
+
+    it('rejects a mark of any other shape', async () => {
+      const alice = env.authenticatedContext(ALICE).firestore();
+      const { before } = SWITCHED;
+      for (const bad of [
+        true,
+        'mushaf',
+        [],
+        {},
+        { by: 'surah' },
+        { since: SWITCHED.since, before },
+        { ...SWITCHED, extra: 1 },
+        // Switched, but with half of what puts it back.
+        { by: 'mushaf', since: SWITCHED.since },
+        { by: 'mushaf', before },
+        { ...SWITCHED, since: '14 January' },
+        { ...SWITCHED, since: 20270114 },
+        { ...SWITCHED, before: null },
+        { ...SWITCHED, before: { anchor: before.anchor } },
+        { ...SWITCHED, before: { ...before, extra: 1 } },
+        { ...SWITCHED, before: { ...before, anchor: 5 } },
+        { ...SWITCHED, before: { ...before, anchor: '' } },
+        { ...SWITCHED, before: { ...before, anchor: '2026-10-01'.repeat(5) } },
+        { ...SWITCHED, before: { ...before, shift: -1 } },
+        { ...SWITCHED, before: { ...before, shift: 1.5 } },
+      ]) {
+        await assertFails(updateDoc(doc(alice, `users/${ALICE}`), { juzDays: bad } as any));
+      }
+    });
+
+    it('another user can’t mark the account', async () => {
+      const bob = env.authenticatedContext(BOB).firestore();
+      await assertFails(updateDoc(doc(bob, `users/${ALICE}`), { juzDays: { by: 'mushaf' } }));
     });
 
     it('rejects an unknown carry-over mode', async () => {
