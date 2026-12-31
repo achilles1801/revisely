@@ -1,5 +1,6 @@
 // The mistake sound kept out of what the checker hears (BEHAVIOUR.md RECITE-15): the app's own sound files, as loud as
 // Android's loudspeaker is in the microphone, over a made-up voice.
+import { createHash } from 'crypto';
 import fs from 'fs';
 import path from 'path';
 import { createCueFilter } from '../cueFilter';
@@ -102,5 +103,42 @@ describe('[RECITE-15] Android’s mistake sound, kept out of what the checker he
   it('stopped while it works: what it held still goes on', () => {
     const pcm = toPcm(clean).subarray(0, 2.25 * RATE);
     expect(run(pcm, [{ at: 2.1, which: 'slip' }]).out.length).toBe(pcm.length);
+  });
+
+  // A reciter on the wrong page: a mistake at every chance, so the filter never gets to rest. It kept everything since the
+  // first sound (2 GB after four minutes on a Mac) until it let go of what had gone on.
+  it('minutes of mistakes in a row: it holds no more than at the start, and what goes on is the same to the sample', () => {
+    const minutes = 3;
+    const f = createCueFilter();
+    const hash = createHash('sha256');
+    let seed = 7;
+    let went = 0;
+    let most = 0;
+    const on = (parts: Int16Array[]) => {
+      for (const p of parts) {
+        hash.update(new Uint8Array(p.buffer, p.byteOffset, p.byteLength));
+        went += p.length;
+      }
+    };
+    for (let k = 0; k < minutes * 600; k++) {
+      // The closest two sounds come (CUE_GAP_MS), red and amber in turn, each heard for 0.3 s.
+      const which = Math.floor(k / 7) % 2 === 0 ? 'word' : 'slip';
+      if (k % 7 === 0) f.played(which);
+      const hz = which === 'word' ? 1568 : 1760;
+      const pcm = Int16Array.from({ length: CHUNK }, (_, i) => {
+        const t = k * CHUNK + i;
+        seed = (seed * 16807) % 2147483647;
+        const speech = ((t * 9) % 1600) - 800 + (seed % 200);
+        return Math.round(speech + (k % 7 < 3 ? 6000 * Math.sin((2 * Math.PI * hz * t) / RATE) : 0));
+      });
+      on(f.feed(pcm));
+      most = Math.max(most, f.held());
+    }
+    on(f.flush());
+    expect(most).toBeLessThanOrEqual(2 * CHUNK);
+    expect(f.held()).toBe(0);
+    expect(went).toBe(minutes * 60 * RATE);
+    // From the version that kept everything: letting go changed nothing in what the checker hears.
+    expect(hash.digest('hex').slice(0, 16)).toBe('0e64c8ed530256db');
   });
 });

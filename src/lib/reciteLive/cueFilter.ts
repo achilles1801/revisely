@@ -95,6 +95,8 @@ export interface CueFilter {
   feed(pcm: Int16Array): Int16Array[];
   /** What is still held: the take stops or pauses here. */
   flush(): Int16Array[];
+  /** How many samples it keeps, for tests: bounded however long the sounds go on. */
+  held(): number;
 }
 
 export function createCueFilter(): CueFilter {
@@ -207,6 +209,21 @@ export function createCueFilter(): CueFilter {
     sum = more;
   };
 
+  /**
+   * What has gone on and no later window reads is let go. On a run of mistakes the sounds follow each other without a gap,
+   * so the filter can stay on for minutes: it must hold no more in the tenth than in the first. The last window's worth
+   * stays, since `flush` starts what comes next from it.
+   */
+  const drop = () => {
+    if (!input) return;
+    const from = Math.min(sent, next, input.length - N);
+    if (from <= 0) return;
+    input = input.slice(from);
+    sum = sum.slice(from);
+    next -= from;
+    sent -= from;
+  };
+
   /** Everything held goes on: the last windows run over silence, which is taken off again. */
   const flush = (): Int16Array[] => {
     if (!input) return [];
@@ -248,8 +265,10 @@ export function createCueFilter(): CueFilter {
       // A sample is done once no later window reaches it.
       const out: Int16Array[] = [];
       while (sent + CHUNK <= next) out.push(take(sent + CHUNK));
+      drop();
       return out;
     },
+    held: () => input?.length ?? 0,
     flush,
   };
 }
