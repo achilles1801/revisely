@@ -12,12 +12,15 @@ export type TapsPiece =
   /** A fuller mistake sound, about twice as loud (RECITE-15; lib/reciteLive/mistakeCue). */
   | 'loudMistake'
   /** Light vibrations on a few taps (TAB-10; design/tapFeel). */
-  | 'taps';
+  | 'taps'
+  /** Android's mistake sound kept out of what the checker hears (RECITE-15; lib/reciteLive/cueFilter). */
+  | 'soundKeptOut';
 
 export const TAPS_RELEASED: Readonly<Record<TapsPiece, boolean>> = {
   takeCues: false,
   loudMistake: false,
   taps: false,
+  soundKeptOut: false,
 };
 
 let forTests: Partial<Record<TapsPiece, boolean>> = {};

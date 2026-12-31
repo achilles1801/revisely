@@ -31,7 +31,7 @@
 import { hapticOf } from '../../design/haptics';
 import { isMistake, markGroup, type Mark } from './contract';
 import { tapsOn } from '../release/tapsAndSounds';
-import { FROM_SPEAKER, makeCue, type Cue } from './cuePlayer';
+import { fromSpeaker, makeCue, type Cue } from './cuePlayer';
 
 /** Two cues at least this far apart (ms). */
 export const CUE_GAP_MS = 700;
@@ -99,8 +99,11 @@ const FULL: Record<CueSound, Cue> = {
 
 /** A cue's sound (lib/reciteLive/cuePlayer). */
 export function playCueSound(which: CueSound): void {
-  (tapsOn('loudMistake') && !FROM_SPEAKER ? FULL : CUES)[which].play();
+  (tapsOn('loudMistake') && !fromSpeaker() ? FULL : CUES)[which].play();
 }
+
+/** Whether the microphone hears a mistake's sound over the voice, so the checker must not (lib/reciteLive/cueFilter). */
+export const soundToKeepOut = (): boolean => fromSpeaker() && tapsOn('soundKeptOut');
 
 /** The cue's tap. */
 export function playCueTap(): void {
