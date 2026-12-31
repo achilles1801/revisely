@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef } from 'react';
 import { useFocusEffect } from '@react-navigation/native';
 import { useApp } from '../context/AppContext';
+import { forgetNotMoved, reportNotMoved } from '../lib/juzSwitchReport';
 import { forgetWait, waitedLongEnough } from '../lib/juzSwitchWait';
 import { logger } from '../lib/logger';
 import { juzDaysSwitchEnabled } from '../lib/release/juzDaysSwitch';
@@ -39,11 +40,17 @@ export function useJuzSwitch({
       try {
         if (offered && !(await waitedLongEnough(uid, day))) return;
         const moved = await moveToMushafJuz();
-        if (moved === 'waits') notToday.current = key;
-        else if (moved === 'moved') await forgetWait(uid);
+        if (moved === 'waits') {
+          notToday.current = key;
+          await reportNotMoved(uid, day, 'today_added');
+        } else if (moved === 'moved') {
+          await Promise.all([forgetWait(uid), forgetNotMoved(uid)]);
+        }
       } catch (err) {
         notToday.current = key;
         logger.warn('Could not move the plan to the mushaf’s own juz', err);
+        // Refused by the rules (the fullest accounts, on some days), not a lost connection.
+        if ((err as { code?: string } | null)?.code === 'permission-denied') await reportNotMoved(uid, day, 'refused');
       } finally {
         busy.current = false;
       }
