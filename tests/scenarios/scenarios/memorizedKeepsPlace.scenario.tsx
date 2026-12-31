@@ -55,3 +55,55 @@ it('[SCHED-5] [AHEAD-1] a page memorized after today’s revision and one revise
   expect(tomorrow.pages()).toEqual(pagesRange(589, 593));
   await next.close();
 });
+
+// Found Dec 30 2026: juz a day counts its days from the first juz with memorized pages, so the first page memorized of
+// another juz turned today into a different juz, a finished day into an unfinished one.
+it('[SCHED-5] [SCHED-2] juz a day: a page of a new juz memorized after today’s juz is done leaves today done and tomorrow the next juz', async () => {
+  setZone(ZONES.chicago);
+  setNow('2026-11-02 20:00');
+  const phone = new Phone();
+  // Juz 28, 29 and 30, a juz a day from the 3rd: on the 4th Juz 29 (562–581), on the 5th Juz 30 (582–604).
+  const first = await newAccount(phone, {
+    memorized: pagesRange(542, 604),
+    user: { scheduleMode: 'juz', dailyJuzCount: 1, dailyPageCapacity: 20, scheduleAnchorDate: '2026-11-03T12:00:00' },
+  });
+  await first.close();
+
+  setNow('2026-11-04 20:00');
+  const app = await phone.open(homeStack);
+  const home = new Home(app);
+  await home.ready();
+  const session = await home.startSession();
+  expect(session.pages()).toEqual(pagesRange(562, 581));
+  await session.swipeThrough(20);
+  await session.back();
+  await app.untilSynced();
+  expect(home.title()).toMatch(/^Done/);
+  expect(plain(home.ahead())).toMatch(aheadAt('Tomorrow', 582));
+
+  // Two pages of two new juz, one after the other, as the Memorized sheet and Mark save them.
+  for (const n of [300, 200]) {
+    const page = app.app.pages.find((p) => p.pageNumber === n) as UserPage;
+    await app.act(async () => {
+      await app.app.updatePages([{ ...page, status: 'memorized', dateMemorized: new Date().toISOString() }], [n]);
+    });
+    await app.untilSynced();
+    await app.until(() => app.app.pages.some((p) => p.pageNumber === n && p.status === 'memorized'), `page ${n} memorized`);
+    await app.idle(1000);
+    expect(home.title()).toMatch(/^Done/);
+    expect(plain(home.ahead())).toMatch(aheadAt('Tomorrow', 582));
+  }
+  await app.close();
+
+  // Tomorrow is Juz 30, and the new juz come round after it.
+  for (const [at, pages] of [['2026-11-05 20:00', pagesRange(582, 604)], ['2026-11-06 20:00', [200]], ['2026-11-07 20:00', [300]]] as const) {
+    setNow(at);
+    const next = await phone.open(homeStack);
+    const nextHome = new Home(next);
+    await nextHome.ready();
+    const theirs = await nextHome.startSession();
+    expect(theirs.pages()).toEqual(pages);
+    await theirs.back();
+    await next.close();
+  }
+});

@@ -1,4 +1,8 @@
-import { sameHistory } from '../activityHistory';
+import { loadActivityHistory, sameHistory } from '../activityHistory';
+
+jest.mock('../../services/firestoreService', () => ({
+  getActivityItemsBetween: jest.fn(async () => ({ revisions: [], memorized: [], reads: [] })),
+}));
 import type { HistoryItem } from '../streakFromItems';
 
 const item = (over: Partial<HistoryItem> = {}): HistoryItem => ({
@@ -27,5 +31,16 @@ describe('sameHistory', () => {
     expect(sameHistory(a, [item({ countsFor: '2026-11-04' }), a[1]])).toBe(false);
     expect(sameHistory(a, [item({ occurredAt: null }), a[1]])).toBe(false);
     expect(sameHistory(a, [a[1], a[0]])).toBe(false);
+  });
+});
+
+describe('loadActivityHistory', () => {
+  it('reads only the Revised items, the streak’s, not the memorization items or reads (TAB-5: it runs each time Home is shown)', async () => {
+    const service = jest.requireMock('../../services/firestoreService') as { getActivityItemsBetween: jest.Mock };
+    await loadActivityHistory('2026-12-18');
+    expect(service.getActivityItemsBetween).toHaveBeenCalledTimes(1);
+    const [from, to, , , kinds] = service.getActivityItemsBetween.mock.calls[0];
+    expect([from, to]).toEqual(['2025-11-13', '2026-12-18']);
+    expect(kinds).toEqual(['revisions']);
   });
 });

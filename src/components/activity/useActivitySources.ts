@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { keepSame } from '../../lib/sameData';
 import * as firestoreService from '../../services/firestoreService';
 import { withPendingJournal, withPendingReadings } from '../../lib/offline/queue';
 import { listRecordings, RecordingMeta } from '../../lib/recordings';
@@ -54,14 +55,14 @@ export function useActivitySources() {
     // Old takes' audio out of the recordings first (RMEM-6): once a launch.
     sortTakeAudio()
       .then(() => listRecordings())
-      .then(setRecordings)
+      .then((list) => setRecordings((had) => keepSame(had, list)))
       .catch((err) => logger.warn('Could not list recordings', err));
     if (r.status === 'fulfilled') {
-      setReadings(r.value);
+      setReadings((had) => keepSame(had, r.value));
       if (ask) keepActivity(ask, 'readings', r.value);
     } else logger.error('Failed to load reading sessions', r.reason);
     if (j.status === 'fulfilled') {
-      setJournal(j.value);
+      setJournal((had) => keepSame(had, j.value));
       if (ask) keepActivity(ask, 'journal', j.value);
     } else logger.error('Failed to load journal', j.reason);
     setLoadError(r.status === 'rejected' || j.status === 'rejected');

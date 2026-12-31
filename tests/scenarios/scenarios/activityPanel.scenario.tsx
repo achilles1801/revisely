@@ -284,3 +284,29 @@ it('[ACT-46] [ACT-36] a week the page hasn’t read yet says nothing of its days
   expect([...said].filter((s) => s.trim() !== '' && s !== '1 of 7 days revised')).toEqual([]);
   await app.close();
 });
+
+it('[ACT-46] [ACT-36] opened again and then with no connection, every week the phone kept says its days, and the week before them nothing', async () => {
+  // As above: every Wednesday revised since May, and the page reads 90 days, to 27 August.
+  const days: string[] = [];
+  for (let d = Date.UTC(2026, 4, 6); d <= Date.UTC(2026, 10, 25); d += 7 * 86_400_000) days.push(new Date(d).toISOString().slice(0, 10));
+  const phone = await account('2026-05-04', days, '2026-11-25 19:00');
+  // The first visit: the phone keeps what it read.
+  const first = await openActivity(phone);
+  await first.until(() => text(first, 'calendar-week-line') === '1 of 4 days revised', 'this week');
+  await first.close();
+
+  const app = await openActivity(phone);
+  await app.until(() => text(app, 'calendar-week-line') === '1 of 4 days revised', 'this week again');
+  await phone.goOffline();
+  // To the week of 30 August. From that of 6 September on, the page asks for the weeks before 27 August, and gets no answer.
+  for (let back = 1; back <= 12; back++) {
+    await swipe(app, 600);
+    const day = new Date(Date.UTC(2026, 10, 25) - back * 7 * 86_400_000).toISOString().slice(0, 10);
+    expect(picked(app)).toEqual([day]);
+    expect([day, text(app, 'calendar-week-line')]).toEqual([day, '1 of 7 days revised']);
+    expect(text(app, 'preview-ring-figure')).toBe('5 of 5 revised');
+  }
+  await swipe(app, 600);
+  expect((text(app, 'calendar-week-line') ?? '').trim()).toBe('');
+  await app.close();
+});

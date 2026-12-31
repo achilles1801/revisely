@@ -457,15 +457,24 @@ essentially it SHOULD be beginner path, middle path (what we have now), and hafz
   2026: the button "looks so off compared to everything else and completely knocks off the "start revision"
   button"). From 1.0.5, in both apps, that line (grey, without "Revise", ending in "Add to today") is a row of Today,
   which the ring opens (HOME-15).
-- **CARRY-2.** Keep daily amount (`shift`, the default): today keeps its size. The leftovers come
+- **CARRY-2.** Keep daily amount (`shift`, the default): today keeps its size, always. The leftovers come
   first, and the rest of the plan slides back by as many pages. With as many leftovers as today holds or
-  more, today is the leftovers alone, all of them, and the whole of today's plan moves on a day: revising
-  them finishes today (SESS-7), and today's own pages, the next day's now, are revised ahead (AHEAD-1,
-  AHEAD-3) if the user wants them (Majd, Nov 7 2026: "let it be missed pages only").
+  more, today is the oldest leftovers alone, as many as today holds, and the whole of today's plan moves on
+  a day: revising them finishes today (SESS-7), and today's own pages, the next day's now, are revised ahead
+  (AHEAD-1, AHEAD-3) if the user wants them (Majd, Nov 7 2026: "let it be missed pages only"). The
+  leftovers today has no room for go on the next revision day the app is opened on, the same way: first,
+  as many as that day holds, its own pages after them, and the plan slides back by as many again; any still
+  left go on the day after, until none are left. Leftovers today didn't get to go with them, first. Nothing
+  is dropped, and every leftover still counts for the day it was missed (SESS-6, SESS-7, CARRY-4). While
+  leftovers are going on this way, a day's own leftovers are offered (CARRY-1) once the last of them has
+  gone on. (Majd, Dec 19 2026: "i missed a few days and clicked add to today and it says i have 30 to
+  revise today but i have keep daily amount checked": three missed days of 10 all went on today.) Add
+  (CARRY-3) is unchanged.
 - **CARRY-3.** Add (`add`): the leftovers go on top of today's pages, and nothing else moves.
 - **CARRY-4.** A missed day (no session) is offered like the rest, but not added: nothing moves until the
   user taps "Add to today". Adding makes them today's pages; if they are still unrevised the day after,
-  they are offered again. (Changed Nov 2026: a missed day used to vanish.)
+  they are offered again, or, while Keep daily amount still has leftovers waiting (CARRY-2), they go on that day
+  first, before the rest. (Changed Nov 2026: a missed day used to vanish.)
 - **CARRY-5.** Saving an edit to the plan (not a new plan) leaves today's pages as they are, unless
   the edit changes today itself.
 
@@ -685,7 +694,13 @@ current basic sounds". October 2026's version was removed for the voices it offe
   a cold start, and however close together (a page marked memorized and unmarked at once). A page this app has just
   written stays in the account as it was written until an answer from the server has it: Firestore's first answer comes
   without a page whose write it acknowledged before it (603 pages, then 604), and what was done to the page in between was
-  lost (Nov 29 2026, seen in CI; it took a change being sent in the first second or two after a cold start).
+  lost (Nov 29 2026, seen in CI; it took a change being sent in the first second or two after a cold start). The launch's
+  re-derive of the pages from the sessions works from the sessions as they are when it works the pages out: a session that
+  arrives while it reads the pages logged by hand is in it (Dec 18 2026: one that arrived then was left out, and its pages
+  went back to the day they were revised before, on the phone and on the server). Nor does it run on an answer that lacks a
+  session the phone last saw the server hold: it waits for one that has it (a launch's first answer can come without the
+  session just saved, and a re-derive from it wrote the days before to the server, which other phones, the widget and Revo
+  read). A session deleted on another phone is re-derived without at the launch after.
 - **SYNC-9.** A revision session finished shows in Activity at once, as on Home: the day's ring and the week, the sections,
   and the day's own page (its Revised block), offline too, and whatever waits ahead of it in the outbox (a take's record
   that can't get through, however long the take). Activity reads the items the server writes beside each session, so it
@@ -693,6 +708,15 @@ current basic sounds". October 2026's version was removed for the voices it offe
   server's (Majd, Dec 6 2026: "it was SUPER slow to update in activity and in today's journal like i literally had to
   close out and reopen revisely just to see it … it should never be this slow"; his last take's record waited 1 min 45 s
   in the outbox, and the session's writes behind it).
+- **SYNC-10.** News from the server for one listener never costs a walk of another's documents. Firestore checks, for
+  every listener, which of its documents are "in limbo" (shown here, no longer confirmed by the server), and it did so
+  on every piece of news for any listener, by walking all of that listener's documents: the account's 604 pages, for
+  each answer to each query and each write taken. The app's bundle wraps that check (`metro/firestoreLimbo.js`): it runs
+  when the listener's documents, the keys the server confirmed or its limbo keys have changed since it last ran, and
+  otherwise answers what it would have found, no change. A document that goes into or out of limbo is found exactly as
+  before. (Majd's Android phone, Dec 18 2026: "it's still rly slow navigating around the app especially when i click and
+  switch through the tabs". The walk was 116-296 ms of the JavaScript thread on every return to Home or Activity, on a
+  new account too, on CI's Android emulator.)
 - **AUTH-2.** When the app finds the phone signed out at launch, though a sign-in was saved on it (the
   account's sign-ins were ended on the server, or it was disabled or deleted), the sign-in screen says "You were
   signed out. Sign in again to carry on." until the next sign-in, and Sentry hears of it once, with no account
@@ -799,6 +823,12 @@ current basic sounds". October 2026's version was removed for the voices it offe
   tabs disappear after leaving settings"). A screen with unsaved changes (Edit schedule, a day of it) refuses a back swipe
   itself and asks, so it never goes from the screen while the app still has it in front: Edit schedule did, and every swipe
   out of Settings after it left Home without its tab bar.
+- **TAB-5.** Showing a tab again renders only what changed on it. Read coming back into view updates its recent pages and
+  never renders the surah list again; Home coming back reads its history again, and when it is the same nothing that reads
+  it (Revo, the account's journey) renders again (Dec 18 2026: Majd, on his Android phone, "it's still rly slow navigating around the
+  app especially when i click and switch through the tabs"; each tap on Read rendered every surah row again, about half a
+  second of the JavaScript thread on CI's Android emulator while the tabs slid, and each return to Home rebuilt Revo's context,
+  about 190 ms more; `screens/read/ReadIndexScreen.tsx`, `lib/activityHistory.ts`).
 - **HOME-1.** Home's top bar is the timer chip while a timer runs (on the left) and Settings (on the right), nothing else
   (Majd, Nov 23 2026: "i say we remove the qibla button/icon completely. that way opening the prayer sheet stays and the
   qibla is next to it on the sheet if users wanna use it and it also makes the home page way cleaner"). The Prayer sheet
@@ -950,6 +980,33 @@ current basic sounds". October 2026's version was removed for the voices it offe
   text size: it wraps, and is never cut, shrunk or held to a size. The Arabic is in the app's Arabic font with the room an ayah has
   (WORD-3), but it is no ayah: it has none of the mushaf's signs, and a tap does nothing. VoiceOver reads it and its reference as
   one, in its own language.
+- **TAB-6.** A read that comes back the same costs nothing. Home and Activity read their data again each time they come
+  into view (ACT-15, ACT-27), and when an answer holds what the screen already has, the screen keeps its copy: nothing is
+  drawn or built again (Activity's items, its year of memorizing, the timed readings, the daily log, the recordings;
+  Home's memorizing today and Al-Kahf's readings), and nothing is written to the phone's storage (Activity's kept copy,
+  ACT-36, and today's memorizing). An answer that differs in anything shows at once and is kept, as before. (Majd's
+  Android phone, Dec 18 2026: "it's still rly slow navigating around the app especially when i click and switch through
+  the tabs". Each return to Activity built and drew its rows again and wrote a year of items four times, with nothing
+  changed.)
+  The same holds for the first answer of a launch, when the Activity tab is on screen from the phone's kept copy
+  (ACT-36): a server answer with the same items leaves the tab as drawn, not one render (until Dec 19 2026 it built the
+  whole tab a second time).
+- **TAB-7.** Activity's first visit builds only what it shows. The calendar view's items and days, which came before
+  Activity's sections, are built only for an account without the sections (none signed in), and each page's surahs are found
+  once, each caller getting its own copy. Coverage's shelf works out each page's recency once, for its pages and both of its
+  views (it was three times). (Dec 18 2026, the same report as TAB-5: every first tap of Activity built all of
+  the old view's items and days and showed none, about half a second of the JavaScript thread on CI's Android emulator with
+  305 pages of history; `screens/activity/ActivityScreen.tsx`, `lib/quranData.ts`, `lib/shelf/books.ts`.)
+- **TAB-8.** A day's prayer times at a place are worked out once and kept: the same place, day, settings and phone
+  zone give the kept times (exactly the worked-out ones), and any of them changing gives its own. Every render that
+  shows a prayer or needs the day's Fajr (the revision day, the streak, Revo's context, the Prayer sheet) asked for
+  three days of the sun's sums again. A caller gets its own dates, so moving one changes nobody else's.
+- **TAB-9.** Opening a day or a juz builds only what it shows. Revo's context (the day's snapshot, the patterns, the
+  gaps) is built by Revo's own screens, and by a screen that only hands Revo something (Home's host, a juz's sheet)
+  when Revo is asked, never as that screen opens or the account changes. And the 60 days of the schedule behind a
+  day's "In your revision from Thursday" are worked out once for the account, its pages and the day, however often the
+  day renders. (On CI's Android emulator the Juz sheet's opening built the context for 150 ms, and a day with pages
+  memorized today spent 45 to 100 ms on the schedule at each of its renders.)
 
 ## Sheets and updates
 
@@ -1010,6 +1067,10 @@ current basic sounds". October 2026's version was removed for the voices it offe
   keyboard went away and only a second tap picked it (the iOS E2E app log, Dec 7 2026, in Answer first's sheet and the find sheet,
   whose lists shrink as you type). Your surahs' Edit rises above the keyboard: without it, the narrowed list shrank the sheet
   behind the keyboard. Revised elsewhere's, the translations' and Revo's lists already took the first tap.
+- **SHEET-5.** A sheet never opened costs nothing: `v2/Sheet` makes its insides (the modal's turn, the drag gesture, its
+  animated values and styles) the first time it is shown, and keeps them from then on, so it opens, closes, waits its
+  turn (SHEET-1) and opens again exactly as before. A screen holds a sheet for everything it can open (Settings about
+  twenty on every page), and until Dec 19 2026 made them all each time it was pushed.
 - **TEXT-1.** A name and its value are both read, at every text size: in Audio Options, Edit schedule (its days and its Daily
   amount sheet) and a day of it, Calculation, a day in Activity, All activity (and Home's Recent sessions, the same rows) and Last
   revised. The text there stops growing at
@@ -3802,6 +3863,21 @@ by hand, carried pages, the Fajr boundary, every zone, Arabic) and checks these 
   Arabic in any region opens in Arabic), else English. Settings → Appearance → Language picks English, Arabic or the
   phone's, kept on the phone, and restarts the app into it. Tests and E2E builds are always English and never show
   the choice. (Until 1.0.5 the store app offered English alone, and only Revisely Dev had Arabic.)
+- **LANG-7.** Writing a number, a date or a time never slows a screen: each is written by a formatter made once for
+  its language and options and kept, never one made for the call, and a whole number with no options is written from
+  its own digits. The text is exactly what it was, in English and in Arabic, in every time zone, and when the phone's
+  zone changes while the app is open. Dates and times in the phone's own style (a clock time's 12 or 24 hours) follow
+  the phone's settings as they are each time the app comes back to the front. (Majd's Android phone, Dec 18 2026: "it's
+  still rly slow navigating around the app especially when i click and switch through the tabs. i don't have this issue
+  at all on my iphone". On Android a formatter costs a millisecond or more to make, several times an iPhone's, and
+  every number and date made its own: the Read tab's 114 rows spent 300–390 ms of each visit there and Activity about
+  250 ms, on CI's Android emulator.)
+- **LANG-8.** Asking for a text again never slows a screen: `t()` keeps each answer under its key and its values (strings,
+  numbers, true or false) and gives the kept one, exactly the text a lookup gives, in English and Arabic. Another
+  language or a changed string drops every kept text; a value that isn't plain (an object) is looked up each time. On
+  Android a lookup cost about 0.3 ms, and a screen asks for hundreds every time it renders (Settings: 363), which was a
+  quarter of a tap inside Settings or Activity (Majd, Dec 20 2026: "clicking things other than the tabs for example
+  anything in the activity page or even settings is still slow and laggy").
 
 ## The Ramadan theme
 
@@ -4034,6 +4110,8 @@ Fixed (the tests that pinned them are ordinary tests now):
 
 | Rule | What happened | Fix |
 | --- | --- | --- |
+| SCHED-5 | Juz a day: the first page memorized of another juz, or a juz unmarked, turned today into a different juz (Juz 30's day became Juz 24's), and a finished day into an unfinished one, since its days are counted from the first juz with memorized pages (found Dec 30 2026). | Today keeps its juz and tomorrow the next one: the plan's start date moves with the change (`keepPlace`, `src/lib/jump.ts`). A page memorized in today's own juz is still one of its pages (SCHED-2). |
+| SCHED-5 | Surahs between today's pages marked memorized one after the other, the same day: from the second on, tomorrow lost its start and began on pages revised today, and Jump to… marked "Today" on a juz with none of today's pages (found Dec 30 2026). Pages from Insights put first tomorrow went too. | Every such change that day keeps today's pages, tomorrow's start and tomorrow's pages from Insights (`keepPlace`, `src/lib/jump.ts`); the sheet marks where today's pages start (`todayMark`). |
 | SCHED-5 | Today's first page unmarked after today was revised: the automatic plan moved on a page, today took tomorrow's first page and Home went back to Continue (Dec 13 2026). | Today keeps its pages by a carry-over for the day, and tomorrow its start (`keepPlace`, `src/lib/jump.ts`). |
 | SESS-4, SESS-9, USER-2 | Pages logged by hand for today (ACT-15) counted on Home but not in the session or review it opened: Continue opened on the first page with nothing checked, and Review session opened empty. | The session and the review count them (`src/lib/handLogged.ts`); they stay checked there while `HAND_LOGGED_UNCHECK` is 'locked'. |
 | DAY-2, DAY-8 | Near the date line (Kiritimati, Samoa, Tonga; Fiji around October and November) "today's Fajr" was another day's, so after Fajr it was still yesterday, or a day was skipped. | `dayTimes` (`src/lib/prayer/times.ts`) takes the prayers whose Dhuhr falls on the day, and builds a day adhan skips from the days either side. |
@@ -4041,9 +4119,11 @@ Fixed (the tests that pinned them are ordinary tests now):
 | DAY-2 | With Turkey's method (Diyanet) near the Arctic Circle, for about a week either side of the June solstice, the Prayer sheet showed Fajr a minute or two after Sunrise (Tromsø, north-west Iceland). The method shows sunrise 7 minutes early, and a seventh of a night that short is less than that. | A method's earlier sunrise stops a minute after Fajr, which stays as adhan gives it; every time is to the minute (adhan's rounding kept milliseconds) (`timesOf`, `src/lib/prayer/times.ts`). |
 | DAY-2 | Just south of the Arctic Circle (65.7° N, like Luleå) around the June solstice, the night is a few minutes long and a seventh of it rounded to nothing: Fajr came in the real sunrise's own minute with every method, and with Turkey's it showed 7 minutes after Sunrise. Turkey's and Dubai's later Maghrib also came after Isha, up to 6 minutes. | Fajr comes a minute before the real sunrise, and a method's earlier sunrise is never after the real one; Isha comes a minute after Maghrib, which keeps the method's margin (`timesOf`, `src/lib/prayer/times.ts`). |
 | SCHED-6 | A carry-over shift on a custom plan with a page on two neighbouring days could put that page twice on one day. | A shifted day takes such a page once and goes on to the next (`shiftedCycleDay`, `src/lib/algorithm.ts`). |
+| JUMP-1 | A custom plan that held a juz in two places: Jump to that juz started today at the first place from today, however little of it was there, so a few pages of it were followed by another juz (a user report, Dec 30 2026: Juz 19 gave its first 5 pages, then Juz 21). | Today starts where most of the juz or surah follows (`targetStart`, `src/lib/jump.ts`). |
 | CARRY-5 | With scattered leftovers, saving an edit to a later day brought a page revised yesterday back into today. | Saving keeps today's carry-over as it was (`settleCarryOverForNewPlan`, `src/lib/planChange.ts`). |
 | SESS-2, CARRY-2 | Today's session saved, then Add to today with Keep daily amount: the pages moved to tomorrow stayed in the session's assigned pages (the rules let them only grow), so Home said Done but the streak didn't count today. | A save from the session screen cuts the session's assignment to the day's own pages, in a change of its own (`session.assigned`, `src/lib/offline/ops.ts`); `firestore.rules` lets the list shrink to some of its pages. |
 | CARRY-2, SESS-7, SESS-2 | Keep daily amount with as many leftovers as today holds or more made today the leftovers alone, with no pages of its own: once they were all revised, Home still said "Continue at … 6 of 6", never Done, and today never counted for the streak. | A day the carried pages fill is finished by them (`duePagesOf`, `src/lib/carryOver.ts`): they are its session's assignment, and its session revising them finishes it while they stay credited to the days they were missed (`needDone`, `src/lib/aheadCredit.ts`). |
+| CARRY-2 | Keep daily amount with more leftovers than today holds put all of them on today: three missed days of 10 made today 30 (Majd's production app, Dec 19 2026). | Today takes the oldest, as many as it holds (`carriedOnItsDay`, `src/lib/algorithm.ts`); the rest wait in the carry and go on the next revision day the same way (`rollCarryOver`, `src/lib/carryOver.ts`, from AppContext on the server's data). |
 | SESS-6, CARRY-2 | A day missed entirely, added to today with Keep daily amount and revised, didn't come back: with no session of its own, the streak read it from the plan the carry had moved, which gave it other pages. | A day the last carry took pages from is read from the carry (`planDuePages`, `src/lib/carryOver.ts`). |
 | SESS-6 | A streak brought back in the grace window lasted a day: the next morning it fell back (6 to 1), because the run behind yesterday counted only days done on their own day. | A day restored in its grace window counts as on time from then on (`graceEndMs`, `src/lib/streakFromItems.ts`). |
 | ACCOUNT-3 | Delete account could stay on the spinner for good (Android E2E, Nov 7 2026): the server deleted the account in a second, its answer never reached the phone, and the call had no time limit, nor had the steps after it. | `deleteUserAccount` gets 30 s (`callFunction`'s `timeoutMs`), then Auth is asked whether the account still exists (`src/services/firestoreService.ts`); each later step has its own limit (`src/context/AuthContext.tsx`); Settings offers Try again. |

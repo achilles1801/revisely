@@ -161,7 +161,7 @@ export function JuzSheet({
     pending.current = null;
     next?.();
   };
-  const revo = useRevoContext();
+  const revo = useRevoContext({ context: false });
   const ask =
     model && revoOpen
       ? () => {

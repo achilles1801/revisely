@@ -26,6 +26,7 @@ import { stopTrace } from './src/lib/reciteLive/stopTrace';
 import { startStoreChecks } from './src/lib/updates/storeUpdates';
 import { UpdateRequiredGate } from './src/components/updates/UpdateRequired';
 import { loadLanguageChoice } from './src/i18n/choice';
+import { watchDeviceSettings } from './src/i18n/deviceSettings';
 import { TextScaleProbe } from './src/components/TextScaleProbe';
 import { useTextScaleKnown } from './src/lib/textScale';
 
@@ -69,6 +70,9 @@ Sentry.init({
   // spotlight: __DEV__,
 });
 Sentry.setTags(releaseTags(release));
+
+// Dates and times in the phone's own style are written again as it is set now, each time the app comes back (LANG-7).
+watchDeviceSettings();
 
 // Updates reach people sooner: the splash waits briefly for one at launch, and
 // one that has waited is applied at a safe moment (src/lib/updates/ota.ts).

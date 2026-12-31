@@ -131,26 +131,8 @@ export function shouldDismiss(translationY: number, velocityY: number, sheetHeig
  * VoiceOver the handle ("Close") or the escape gesture. Only the handle and
  * the header start a drag, so the content's scroll views and pickers keep theirs.
  */
-export function Sheet({
-  visible,
-  onClose,
-  title,
-  titleMark,
-  headerRule = 'inset',
-  message,
-  messageMaxScale,
-  left,
-  right,
-  children,
-  footer,
-  pinned,
-  scroll = false,
-  keyboard = false,
-  onShow,
-  onHidden,
-  contentStyle,
-  testID,
-}: {
+/** What a sheet takes. */
+export type SheetProps = {
   visible: boolean;
   onClose: () => void;
   title?: string;
@@ -179,7 +161,40 @@ export function Sheet({
   onHidden?: () => void;
   contentStyle?: StyleProp<ViewStyle>;
   testID?: string;
-}) {
+};
+
+/**
+ * A sheet never opened costs nothing (BEHAVIOUR.md SHEET-5): its insides (the modal's turn, the gesture, the shared
+ * values and animated styles, about 3 ms each on an Android phone) are made the first time it is shown, and stay from
+ * then on, so closing and opening again work exactly as before. A screen holds a sheet for everything it can open
+ * (Settings: about twenty on every page), and made them all each time it was pushed.
+ */
+export function Sheet(props: SheetProps) {
+  const wanted = useRef(props.visible);
+  if (props.visible) wanted.current = true;
+  return wanted.current ? <SheetInside {...props} /> : null;
+}
+
+function SheetInside({
+  visible,
+  onClose,
+  title,
+  titleMark,
+  headerRule = 'inset',
+  message,
+  messageMaxScale,
+  left,
+  right,
+  children,
+  footer,
+  pinned,
+  scroll = false,
+  keyboard = false,
+  onShow,
+  onHidden,
+  contentStyle,
+  testID,
+}: SheetProps) {
   const { palette } = useTheme();
   const insets = useSafeAreaInsets();
   const ramadanLights = useRamadanDecor();

@@ -17,7 +17,8 @@ export const HISTORY_DAYS = 400;
 export async function loadActivityHistory(day: string): Promise<HistoryItem[]> {
   const [y, m, d] = day.split('-').map(Number);
   const from = dateToLocalISODay(new Date(y, m - 1, d - HISTORY_DAYS));
-  const r = await firestoreService.getActivityItemsBetween(from, day);
+  // The Revised items only: the memorization items and reads aren't the streak's (TAB-5).
+  const r = await firestoreService.getActivityItemsBetween(from, day, undefined, false, ['revisions']);
   return historyOf(r.revisions);
 }
 
@@ -142,6 +143,9 @@ let shared: { uid: string; day: string; items: HistoryItem[] } | null = null;
 const listeners = new Set<() => void>();
 
 export function shareActivityHistory(uid: string, day: string, items: HistoryItem[]): void {
+  // Read again and the same (Home reads it each time it is shown): nothing to tell. Revo rebuilt its whole context from
+  // every new copy, about 190 ms of the JavaScript thread on each return to Home on CI's Android emulator (TAB-5).
+  if (shared && shared.uid === uid && shared.day === day && sameHistory(shared.items, items)) return;
   shared = { uid, day, items };
   for (const l of listeners) l();
 }

@@ -750,10 +750,24 @@ export function keepLaterCarry(user: Pick<User, 'carryOver'> | null | undefined,
 }
 
 /**
+ * The pages a carry puts on its own day. With Keep daily amount (a `skip`), the leftovers (pages with the
+ * day they were missed, `from`) go only into the `skip` slots they make room for: the rest wait for the
+ * days after (CARRY-2, lib/carryOver rollCarryOver). Pages from Insights, and the pages of a carry
+ * without `from` (Jump to, a saved plan), all go on it.
+ */
+export function carriedOnItsDay(carry: Pick<Carry, 'pages' | 'skip' | 'from'>): number[] {
+  const from = carry.from;
+  const room = carry.skip ?? 0;
+  if (!from || room <= 0) return carry.pages;
+  let placed = 0;
+  return carry.pages.filter((p) => from[String(p)] == null || ++placed <= room);
+}
+
+/**
  * The pages for a day: its scheduled pages, plus any carried into it from the
  * day before. Carried pages go first; with "Keep daily amount" they take the
  * place of the first `skip` scheduled pages, which the shift moved back from
- * the previous day (see lib/carryOver).
+ * the previous day (see lib/carryOver), and only as many as that.
  */
 export function getPagesForDay(
   user: User,
@@ -763,7 +777,7 @@ export function getPagesForDay(
   const carry = carryOverOn(user, dateToISODay(date));
   if (!carry) return getPagesScheduledForDate(user, date, memorizedPages);
   const memorized = new Set(memorizedPages.map((p) => p.pageNumber));
-  const carried = carry.pages.filter((p) => memorized.has(p));
+  const carried = carriedOnItsDay(carry).filter((p) => memorized.has(p));
   const rest = scheduledFrom(user, date, memorizedPages, carry.skip ?? 0).filter((p) => !carried.includes(p));
   return [...carried, ...rest];
 }

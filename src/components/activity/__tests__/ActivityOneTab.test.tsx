@@ -3,11 +3,11 @@
 // out; the range and Edit sections on the list; a row opens its section on a page of its own.
 import React from 'react';
 import { Modal } from 'react-native';
-import { act, fireEvent, render as rtlRender, screen, within } from '@testing-library/react-native';
+import { act, fireEvent, render as rtlRender, screen, waitFor, within } from '@testing-library/react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { ActivityBlocksViews } from '../ActivityBlocksViews';
 import { resetInsightsRangeForTests, useInsightsRange } from '../InsightsRangeChip';
-import { resetActivityKeptForTests } from '../../../lib/activityKept';
+import { askActivity, keepItems, resetActivityKeptForTests } from '../../../lib/activityKept';
 import { setActivityOneTabForTests } from '../../../lib/release/activityOneTab';
 import { setJournalDesignReleasedForTests } from '../../../lib/release/journalDesign';
 
@@ -52,7 +52,14 @@ jest.mock('../useActivityReload', () => {
       }, []),
   };
 });
-jest.mock('../DayParts', () => ({ ProgressRing: () => null }));
+// Counted: the day's ring is drawn again only when the tab under it is.
+let mockRingRenders = 0;
+jest.mock('../DayParts', () => ({
+  ProgressRing: () => {
+    mockRingRenders++;
+    return null;
+  },
+}));
 
 const METRICS = { frame: { x: 0, y: 0, width: 393, height: 852 }, insets: { top: 59, left: 0, right: 0, bottom: 34 } };
 const render = (ui: React.ReactElement) => rtlRender(<SafeAreaProvider initialMetrics={METRICS}>{ui}</SafeAreaProvider>);
@@ -299,5 +306,127 @@ describe('[ACT-36] until the items are in, nothing is said of them', () => {
     render(<ActivityBlocksViews {...props()} section="pace" />);
     expect(await screen.findByText('Check your connection and try again.')).toBeTruthy();
     mockOffline = false;
+  });
+});
+
+// The first visit after each launch: the tab is on screen from the phone's kept copy (ACT-36), then the server answers,
+// most days with the same items in new objects. Until Dec 19 2026 that built the whole tab again (the calendar, the
+// day, every section; one build is 750 ms in a single render on CI's Android emulator), for nothing.
+describe('[TAB-6] the server’s answer after the kept copy', () => {
+  const service = () => jest.requireMock('../../../services/firestoreService') as { getActivityItemsBetween: jest.Mock };
+  const items = (extra: { id: string; day: string }[] = []) => ({
+    revisions: [
+      { id: 'r1', day: '2026-11-03', countsFor: '2026-11-03', pages: [582, 583], skipped: [], assigned: [582, 583], minutes: null, occurredAt: null },
+      { id: 'r2', day: '2026-11-04', countsFor: '2026-11-04', pages: [584], skipped: [], assigned: [584, 585], minutes: null, occurredAt: null },
+      ...extra.map((e) => ({ ...e, countsFor: e.day, pages: [585], skipped: [], assigned: [585, 586], minutes: null, occurredAt: null })),
+    ],
+    memorized: [{ id: 'm1', day: '2026-11-02', pages: [590], verses: null }],
+    reads: [],
+  });
+  afterEach(() => {
+    service().getActivityItemsBetween.mockImplementation(() => Promise.resolve({ revisions: [], memorized: [], reads: [] }));
+    resetActivityKeptForTests();
+    jest.restoreAllMocks();
+  });
+
+  it('the same items draw nothing again: the tab’s own function at most, nothing under it', async () => {
+    // Kept by the last visit: its days reach the end of the week on show, as this visit's read does.
+    const copy = { from: '2025-01-01', to: '2026-11-07', data: items() };
+    resetActivityKeptForTests({ uid: 'u1', parts: { items: copy } } as never);
+    // As at a launch: what the phone holds is what was last written, so keeping the same answer writes nothing.
+    keepItems(askActivity('u1'), copy as never);
+    let answer!: (data: unknown) => void;
+    service().getActivityItemsBetween.mockImplementation(() => new Promise((resolve) => (answer = resolve)));
+    // What the tab builds from the items (here, the revisions with the pages they are credited) is built again only
+    // when they changed.
+    const built = jest.spyOn(jest.requireActual('../../../lib/time/timed') as { withCreditPages: (...args: never[]) => unknown }, 'withCreditPages');
+    render(<ActivityBlocksViews {...props()} />);
+    await act(async () => undefined);
+    expect(screen.getByTestId('calendar-week-line')).toHaveTextContent('2 of 5 days revised');
+    const rings = mockRingRenders;
+    const builds = built.mock.calls.length;
+    expect(builds).toBeGreaterThan(0);
+
+    // The server: the same items, every object new.
+    await act(async () => answer(JSON.parse(JSON.stringify(items()))));
+    await act(async () => undefined);
+    await act(async () => new Promise((r) => setTimeout(r, 20)));
+    expect(mockRingRenders).toBe(rings);
+    expect(built.mock.calls.length).toBe(builds);
+    expect(screen.getByTestId('calendar-week-line')).toHaveTextContent('2 of 5 days revised');
+  });
+
+  it('an answer with another item is built and shown', async () => {
+    // Kept by the last visit: its days reach the end of the week on show, as this visit's read does.
+    const copy = { from: '2025-01-01', to: '2026-11-07', data: items() };
+    resetActivityKeptForTests({ uid: 'u1', parts: { items: copy } } as never);
+    keepItems(askActivity('u1'), copy as never);
+    let answer!: (data: unknown) => void;
+    service().getActivityItemsBetween.mockImplementation(() => new Promise((resolve) => (answer = resolve)));
+    render(<ActivityBlocksViews {...props()} />);
+    await act(async () => undefined);
+    expect(screen.getByTestId('calendar-week-line')).toHaveTextContent('2 of 5 days revised');
+    const rings = mockRingRenders;
+    await act(async () => answer(items([{ id: 'r3', day: TODAY }])));
+    await waitFor(() => expect(screen.getByTestId('calendar-week-line')).toHaveTextContent('3 of 5 days revised'));
+    expect(mockRingRenders).toBeGreaterThan(rings);
+  });
+});
+
+describe('[ACT-46] [ACT-36] a week swiped back to, while the weeks before it are still being read', () => {
+  const service = () => jest.requireMock('../../../services/firestoreService') as { getActivityItemsBetween: jest.Mock };
+  /** Every Wednesday revised, from `from` to 4 November. */
+  const wednesdays = (from: string) => {
+    const revisions: object[] = [];
+    for (let d = Date.UTC(2026, 10, 4); d >= Date.parse(`${from}T00:00:00Z`); d -= 7 * 86_400_000) {
+      const day = new Date(d).toISOString().slice(0, 10);
+      revisions.push({ id: day, day, countsFor: day, pages: [582, 583], skipped: [], assigned: [582, 583], minutes: null, occurredAt: null });
+    }
+    return { revisions, memorized: [], reads: [] };
+  };
+  const never = () => new Promise(() => undefined);
+  const weekLine = () => screen.getByTestId('calendar-week-line');
+  const swipeBack = async (weeks: number) => {
+    for (let i = 0; i < weeks; i++) {
+      await act(async () => {
+        fireEvent(screen.getByTestId('calendar-strip-title'), 'accessibilityAction', { nativeEvent: { actionName: 'decrement' } });
+      });
+    }
+  };
+  afterEach(() => {
+    service().getActivityItemsBetween.mockImplementation(() => Promise.resolve({ revisions: [], memorized: [], reads: [] }));
+    resetActivityKeptForTests();
+  });
+
+  it('the server’s answer was what the phone had kept: every week of it says its days, never "0 of 7"', async () => {
+    // The phone kept 90 days, to 7 August, and this launch's answer is the same.
+    const copy = { from: '2026-08-07', to: '2026-11-07', data: wednesdays('2026-08-07') };
+    resetActivityKeptForTests({ uid: 'u1', parts: { items: copy } } as never);
+    service().getActivityItemsBetween.mockImplementationOnce(() => Promise.resolve(wednesdays('2026-08-07'))).mockImplementation(never);
+    render(<ActivityBlocksViews {...props()} />);
+    await waitFor(() => expect(weekLine()).toHaveTextContent('1 of 5 days revised'));
+    // Each week in turn, to that of 16 August, from where the weeks before 7 August are read.
+    for (let back = 1; back <= 11; back++) {
+      await swipeBack(1);
+      expect(weekLine()).toHaveTextContent('1 of 7 days revised');
+    }
+    // Two more: a week that was never read says nothing.
+    await swipeBack(3);
+    expect(weekLine()).toHaveTextContent('');
+  });
+
+  it('the phone kept more than this launch has read (no connection since): its weeks say their days too', async () => {
+    const copy = { from: '2026-05-01', to: '2026-11-07', data: wednesdays('2026-05-01') };
+    resetActivityKeptForTests({ uid: 'u1', parts: { items: copy } } as never);
+    // This launch's answer has something new, so it is what the tab draws from.
+    const answer = wednesdays('2026-08-07');
+    answer.revisions.push({ id: 'new', day: TODAY, countsFor: TODAY, pages: [584], skipped: [], assigned: [584], minutes: null, occurredAt: null });
+    service().getActivityItemsBetween.mockImplementationOnce(() => Promise.resolve(answer)).mockImplementation(never);
+    render(<ActivityBlocksViews {...props()} />);
+    await waitFor(() => expect(weekLine()).toHaveTextContent('2 of 5 days revised'));
+    for (let back = 1; back <= 18; back++) {
+      await swipeBack(1);
+      expect(weekLine()).toHaveTextContent('1 of 7 days revised');
+    }
   });
 });

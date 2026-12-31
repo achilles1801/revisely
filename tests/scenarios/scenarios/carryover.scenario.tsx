@@ -125,7 +125,7 @@ describe('missed days', () => {
     await app.close();
   });
 
-  it('[CARRY-1] [CARRY-4] three missed days are one line: Thursday holds them all, once added', async () => {
+  it('[CARRY-1] [CARRY-4] [CARRY-2] three missed days are one line: added, Thursday holds the oldest five, as many as it holds', async () => {
     const phone = await account({});
     // Monday, Tuesday and Wednesday all missed; Thursday’s own pages are 16–20.
     const { app, home } = await openHome(phone, '2026-11-05 09:00');
@@ -134,7 +134,8 @@ describe('missed days', () => {
     await home.tap('today-carry-over');
     await app.untilSynced();
     await app.until(() => home.carryOver() == null, 'the offer to go');
-    expect(await todaysSession(home)).toEqual(range(1, 15));
+    // Keep daily amount: today keeps its five; Tuesday's and Wednesday's go on the next days.
+    expect(await todaysSession(home)).toEqual(range(1, 5));
     await app.close();
   });
 

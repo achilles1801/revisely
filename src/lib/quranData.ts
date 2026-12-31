@@ -367,10 +367,20 @@ export interface SurahOnPage {
 // page 595). Callers that need to reason about every surah on a page —
 // shared-page protection, viewer chips — should use this instead of the
 // single-surah helper.
+// Each page's surahs, found once: a list of the account's pages asked for them page by page, a filter over all 114
+// surahs every time (Activity's first visit spent about 150 ms in it on CI's Android emulator, TAB-7).
+const surahsByPage = new Map<number, SurahOnPage[]>();
+
 export function getSurahsForPage(pageNumber: number): SurahOnPage[] {
-  return SURAHS
-    .filter((s) => pageNumber >= s.startPage && pageNumber <= s.endPage)
-    .map((s) => ({ number: s.number, name: s.name, nameArabic: s.nameArabic }));
+  let found = surahsByPage.get(pageNumber);
+  if (!found) {
+    found = SURAHS
+      .filter((s) => pageNumber >= s.startPage && pageNumber <= s.endPage)
+      .map((s) => ({ number: s.number, name: s.name, nameArabic: s.nameArabic }));
+    surahsByPage.set(pageNumber, found);
+  }
+  // Copies: what a caller does with its list never reaches the next one.
+  return found.map((s) => ({ ...s }));
 }
 
 export function getSurahNameForPage(pageNumber: number): string {

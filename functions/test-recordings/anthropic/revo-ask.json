@@ -1,5 +1,5 @@
 {
-  "recordedAt": "2026-12-16T04:35:17.926Z",
+  "recordedAt": "2026-12-20T01:37:53.169Z",
   "how": "functions/scripts/record-anthropic.js",
   "request": {
     "model": "claude-sonnet-5-5",
@@ -7,19 +7,19 @@
     "thinking": {
       "type": "between_tools"
     },
-    "systemSha256": "0dd361dc81d9e6fdd7e8625b01d77cdd0d6561001124cafe28d919b8d3757a96",
+    "systemSha256": "72eb3436dbb5329719c08ae47cb5d9a0718bc95c25ee912dffbb59cfb84aaa59",
     "outputSchemaSha256": "99217a031e7b0bf1b1c1b14e5cb5b4f7e65299f4b42c8d5a6b6837df88e07673"
   },
   "status": 200,
   "body": {
     "model": "claude-sonnet-5-5",
-    "id": "msg_011Ci4nM5YgrhgoLitZCUExL",
+    "id": "msg_011CiC83uKfN9wEKTkVaMrrp",
     "type": "message",
     "role": "assistant",
     "content": [
       {
         "type": "text",
-        "text": "{\"text\":\"Most of this week was solid: you finished the whole plan on four days, and the 22 minutes so far today are real effort. Saturday was missed, but the streak is back to 2 days.\",\"chart\":{\"kind\":\"weeks\",\"title\":\"Your last weeks, day by day\",\"weeks\":4},\"textAfter\":\"Today still has 6 pages to go, starting from Al-Infitar.\",\"action\":{\"kind\":\"startRevision\",\"title\":\"Continue today's revision\",\"detail\":\"6 pages left, from Al-Infitar to Al-Ghashiyah\"},\"remember\":[],\"title\":\"How my week went\",\"chips\":[\"Which pages are weak?\",\"Can I finish tonight?\",\"Why was Saturday missed?\"]}"
+        "text": "{\"text\":\"Your week was steady: 10 pages on four days, a missed Saturday, and a 2-day streak since Sunday. Today you've already revised 4 of 10 pages, with a few left to finish.\",\"chart\":{\"kind\":\"weeks\",\"title\":\"Your last weeks, day by day\",\"weeks\":4},\"textAfter\":\"Six pages are left tonight; Al-Inshiqaq is the weak one to look at.\",\"action\":{\"kind\":\"startRevision\",\"title\":\"Continue today's revision\",\"detail\":\"6 pages left, from Al-Infitar to Al-Ghashiyah\"},\"remember\":[],\"title\":\"How my week went\",\"chips\":[\"Which days do I miss?\",\"Why is Al-Inshiqaq weak?\",\"How is my pace?\"]}"
       }
     ],
     "container": null,
@@ -28,13 +28,13 @@
     "stop_details": null,
     "usage": {
       "input_tokens": 501,
-      "cache_creation_input_tokens": 34853,
+      "cache_creation_input_tokens": 34926,
       "cache_read_input_tokens": 0,
       "cache_creation": {
-        "ephemeral_5m_input_tokens": 34853,
+        "ephemeral_5m_input_tokens": 34926,
         "ephemeral_1h_input_tokens": 0
       },
-      "output_tokens": 234,
+      "output_tokens": 249,
       "output_tokens_details": {
         "thinking_tokens": 0
       },

@@ -7,6 +7,7 @@ import {
   hasCarriedOver,
   insightsPagesOn,
   leftoversFor,
+  rollCarryOver,
   settleCarryOverForNewPlan,
 } from '../carryOver';
 import { generateDailyAssignment, scheduledDaysFrom } from '../algorithm';
@@ -190,12 +191,20 @@ describe('applyCarryOver', () => {
     expect(pagesOn(next, 18)).toEqual([8, 9, 1]);
   });
 
-  it('with more leftovers than today holds, today is all leftovers and today’s plan moves whole', () => {
+  it('[CARRY-2] with more leftovers than today holds, today is the oldest, as many as it holds, and today’s plan moves whole', () => {
     const big = { days: [[1, 2, 3, 4, 5], [6, 7], [8, 9]], cycleStartDate: '2026-10-16', direction: 'forward' as const };
     const user = { ...baseUser, customPlan: big };
     const next = applyCarryOver(user, memorized, [2, 3, 4, 5], today);
-    expect(pagesOn(next, 17)).toEqual([2, 3, 4, 5]);
-    expect(pagesOn(next, 18)).toEqual([6, 7]);
+    expect(pagesOn(next, 17)).toEqual([2, 3]);
+    expect(next.scheduleShiftPages).toBe(2);
+    // The other two wait in the carry, each with its day, and go on tomorrow, before today's own pages.
+    expect(next.carryOver?.pages).toEqual([2, 3, 4, 5]);
+    // Today's two revised: tomorrow takes the other two.
+    const rolled = rollCarryOver(next, [log(TODAY, [2, 3], [2, 3])], day(18), memorized);
+    expect(pagesOn(rolled, 18)).toEqual([4, 5]);
+    // Oct 19 is the plan's five-page day again, from today's own pages on.
+    expect(pagesOn(rolled, 19)).toEqual([6, 7, 8, 9, 1]);
+    expect(rolled.scheduleShiftPages).toBe(4);
     // Carried once: the button's leftovers are gone and a second apply is a no-op.
     expect(hasCarriedOver(next, TODAY)).toBe(true);
     expect(applyCarryOver(next, memorized, [2, 3], today)).toBe(next);
@@ -343,8 +352,9 @@ describe('[SESS-7] [CARRY-2] the pages that finish a day (duePagesOf)', () => {
   it('Keep daily amount with as many leftovers as the day holds or more: the carried pages finish it', () => {
     for (const leftovers of [[2, 3], [1, 2, 3]]) {
       const user = applyCarryOver({ ...baseUser, customPlan: big }, memorized, leftovers, today);
-      expect(pagesOf(user)).toEqual(leftovers);
-      expect(duePagesOf(pagesOf(user), user, TODAY)).toEqual(leftovers);
+      // The day holds two: the two oldest (CARRY-2).
+      expect(pagesOf(user)).toEqual(leftovers.slice(0, 2));
+      expect(duePagesOf(pagesOf(user), user, TODAY)).toEqual(leftovers.slice(0, 2));
       // Its own pages (4, 5) are tomorrow's.
       expect(pagesOn(user, 18)).toEqual([4, 5]);
     }
@@ -367,8 +377,8 @@ describe('[SESS-7] [CARRY-2] the pages that finish a day (duePagesOf)', () => {
     expect(planDuePages(user, '2026-10-16', memorized)).toEqual([1, 2, 3]);
     // The moved plan would have given Oct 16 other pages.
     expect(pagesOn(user, 16)).not.toEqual([1, 2, 3]);
-    // Today and later days are read from the plan.
-    expect(planDuePages(user, TODAY, memorized)).toEqual([1, 2, 3]);
+    // Today and later days are read from the plan: today holds two (CARRY-2).
+    expect(planDuePages(user, TODAY, memorized)).toEqual([1, 2]);
     expect(planDuePages(user, '2026-10-18', memorized)).toEqual([4, 5]);
   });
 
@@ -376,5 +386,57 @@ describe('[SESS-7] [CARRY-2] the pages that finish a day (duePagesOf)', () => {
     // Oct 17 was filled with Oct 16's pages 4 and 5 (credited to Oct 16) and revised them.
     const filled: RevisionLog = { ...log(TODAY, [4, 5], []), ahead: { '2026-10-16': [4, 5] } };
     expect(findLeftoverPages([filled], '2026-10-18', [6, 7], memorizedSet)).toEqual([]);
+  });
+});
+
+// Majd, Dec 19 2026: three missed days of 10 with Keep daily amount made today 30. A day keeps its size; the leftovers
+// it has no room for wait in the carry and go on the next revision day (rollCarryOver).
+describe('[CARRY-2] leftovers waiting for the days after (rollCarryOver)', () => {
+  // Two a day from Oct 14: Oct 14 = [1, 2], Oct 15 = [3, 4], Oct 16 = [5, 6] (all three missed), today = [7, 8].
+  const user: User = { ...baseUser, dailyPageCapacity: 2, scheduleAnchorDate: new Date(2026, 9, 14, 12).toISOString() };
+  const from = { '1': '2026-10-14', '2': '2026-10-14', '3': '2026-10-15', '4': '2026-10-15', '5': '2026-10-16', '6': '2026-10-16' };
+  const added = applyCarryOver(user, memorized, [1, 2, 3, 4, 5, 6], today, from);
+
+  it('today is the oldest two; the rest go on the next days, two a day, and the plan slides back by all six', () => {
+    expect(pagesOn(user, 17)).toEqual([7, 8]);
+    expect(pagesOn(added, 17)).toEqual([1, 2]);
+    const oct18 = rollCarryOver(added, [log(TODAY, [1, 2], [1, 2])], day(18), memorized);
+    expect(pagesOn(oct18, 18)).toEqual([3, 4]);
+    const oct19 = rollCarryOver(oct18, [log('2026-10-18', [3, 4], [3, 4])], day(19), memorized);
+    expect(pagesOn(oct19, 19)).toEqual([5, 6]);
+    // Nothing waits any more: Oct 20 is today's own pages, moved on by the six.
+    const oct20 = rollCarryOver(oct19, [log('2026-10-19', [5, 6], [5, 6])], day(20), memorized);
+    expect(oct20).toBe(oct19);
+    expect(pagesOn(oct20, 20)).toEqual([7, 8]);
+    expect(oct20.scheduleShiftPages).toBe(6);
+  });
+
+  it('a leftover its day didn’t get to goes first the next day; pages revised ahead don’t go again', () => {
+    // Oct 17: only 1 revised, and 3 revised ahead for it.
+    const logs = [{ ...log(TODAY, [1, 2], [1]), ahead: { '2026-10-15': [3] } }];
+    const oct18 = rollCarryOver(added, logs, day(18), memorized);
+    expect(pagesOn(oct18, 18)).toEqual([2, 4]);
+    expect(oct18.carryOver?.pages).toEqual([2, 4, 5, 6]);
+  });
+
+  it('every page keeps the day it was missed, and a missed day still reads its pages once some went before', () => {
+    const oct18 = rollCarryOver(added, [log(TODAY, [1, 2], [1, 2])], day(18), memorized);
+    expect(oct18.carryOver?.from).toEqual(from);
+    expect(planDuePages(oct18, '2026-10-14', memorized)).toEqual([1, 2]);
+    expect(planDuePages(oct18, '2026-10-16', memorized)).toEqual([5, 6]);
+  });
+
+  it('nothing rolls on the carry’s own day, nor when every leftover went on it', () => {
+    expect(rollCarryOver(added, [], today, memorized)).toBe(added);
+    const fits = applyCarryOver(user, memorized, [5, 6], today, from);
+    expect(rollCarryOver(fits, [], day(18), memorized)).toBe(fits);
+  });
+
+  it('a carry written before the fix, with every leftover on its day, is read the same way: the day holds as many as it can', () => {
+    const old: User = { ...user, scheduleShiftPages: 2, carryOver: { day: TODAY, pages: [1, 2, 3, 4], skip: 2, from } };
+    expect(pagesOn(old, 17)).toEqual([1, 2]);
+    expect(pagesOn(rollCarryOver(old, [log(TODAY, [1, 2], [1, 2])], day(18), memorized), 18)).toEqual([3, 4]);
+    // Not revised: they go first.
+    expect(pagesOn(rollCarryOver(old, [], day(18), memorized), 18)).toEqual([1, 2]);
   });
 });

@@ -37,6 +37,7 @@ import {
   onSnapshot,
   Query,
   Unsubscribe,
+  type QueryDocumentSnapshot,
 } from 'firebase/firestore';
 import type { BackupListing, CloudRecording } from '../lib/recordings';
 import type { RevisionItem } from '../lib/revisionItems';
@@ -1336,15 +1337,22 @@ export async function deleteReadItem(id: string, userId: string): Promise<void> 
   await deleteDoc(doc(collection(db, 'users', userId, 'reads'), id));
 }
 
+/** The kinds of Activity item getActivityItemsBetween reads. */
+export type ActivityItemKind = 'revisions' | 'memorizations' | 'reads';
+const ALL_KINDS: readonly ActivityItemKind[] = ['revisions', 'memorizations', 'reads'];
+
 /**
  * The Activity items between two revision days, inclusive (C3: the calendar's month
  * and Insights' window). Revised and memorization items by their day; reads too.
+ * `kinds`: only these are read (the others come back empty). Home's history needs only the Revised items, and read all
+ * three, 400 days of each, every time Home was shown (TAB-5).
  */
 export async function getActivityItemsBetween(
   from: string,
   to: string,
   userId?: string,
   fromServer = false,
+  kinds: readonly ActivityItemKind[] = ALL_KINDS,
 ): Promise<{
   revisions: {
     id: string;
@@ -1373,10 +1381,12 @@ export async function getActivityItemsBetween(
   const uid = userId || getCurrentUserId();
   // fromServer (Activity, ACT-36): never Firestore's memory, which is empty on a cold start and answered offline reads
   // with nothing; offline or before Auth the read fails instead, and what the phone kept stays on screen.
-  const range = (c: string) =>
-    (fromServer ? getDocsFromServer : getDocs)(
-      query(collection(db, 'users', uid, c), where('day', '>=', from), where('day', '<=', to)),
-    );
+  const range = (c: ActivityItemKind) =>
+    kinds.includes(c)
+      ? (fromServer ? getDocsFromServer : getDocs)(
+          query(collection(db, 'users', uid, c), where('day', '>=', from), where('day', '<=', to)),
+        )
+      : Promise.resolve({ docs: [] as QueryDocumentSnapshot[] });
   const [rev, mem, read] = await Promise.all([range('revisions'), range('memorizations'), range('reads')]);
   return {
     revisions: rev.docs.map((d) => {

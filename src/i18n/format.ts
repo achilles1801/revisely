@@ -5,7 +5,7 @@
 // or 'device' (the phone's own, for clock times: 12 or 24 hours as the phone is set). The orders
 // the designs chose by hand ("Wednesday 28 October", no comma) stay hand-built in English.
 // Another language uses Intl with its own locale and order for all of them.
-import { localDigits, localNumber, localNumeral } from './digits';
+import { isPlainInteger, localDigits, localNumber, localNumeral, numberText } from './digits';
 import { currentLanguage, t } from './instance';
 
 export type EnglishLocale = 'en-US' | 'en-GB' | 'device';
@@ -34,7 +34,7 @@ export function numberLocale(): string {
 
 /** A date with Intl's options: "Sat, Oct 24", "October 2026". */
 export function formatDate(date: Date, options: Intl.DateTimeFormatOptions, english: EnglishLocale = 'en-US'): string {
-  return digits(date.toLocaleDateString(dateLocale(english), options));
+  return digits(localText(date, dateLocale(english), options, 'date'));
 }
 
 /**
@@ -44,20 +44,8 @@ export function formatDate(date: Date, options: Intl.DateTimeFormatOptions, engl
  */
 export function formatDay(day: string, options: Intl.DateTimeFormatOptions, english: EnglishLocale = 'en-US'): string {
   const [y, m, d] = day.split('-').map(Number);
-  const locale = dateLocale(english);
-  const date = new Date(Date.UTC(y, m - 1, d));
-  // The phone's own locale can change while the app runs: only named locales are kept.
-  if (locale === undefined) return digits(date.toLocaleDateString(locale, { ...options, timeZone: 'UTC' }));
-  const key = `${locale}|${JSON.stringify(options)}`;
-  let format = dayFormats.get(key);
-  if (!format) {
-    format = new Intl.DateTimeFormat(locale, { ...options, timeZone: 'UTC' });
-    dayFormats.set(key, format);
-  }
-  return digits(format.format(date));
+  return digits(utcFormat(dateLocale(english), options, 'date').format(new Date(Date.UTC(y, m - 1, d))));
 }
-
-const dayFormats = new Map<string, Intl.DateTimeFormat>();
 
 /** A clock time, "5:07 AM", in the phone's 12- or 24-hour style. */
 export function formatTime(
@@ -65,12 +53,85 @@ export function formatTime(
   options: Intl.DateTimeFormatOptions = { hour: 'numeric', minute: '2-digit' },
   english: EnglishLocale = 'device',
 ): string {
-  return digits(date.toLocaleTimeString(dateLocale(english), options));
+  return digits(localText(date, dateLocale(english), options, 'time'));
+}
+
+// Dates and times are written by formatters made once (LANG-7). `date.toLocaleDateString(locale, options)` makes a new
+// formatter on every call, and on Android making one costs a millisecond or more (Hermes asks Java's ICU for it; an
+// iPhone's is several times cheaper): a list with a date in every row paid it per row, each time it was drawn.
+//
+// A kept formatter must not hold on to what can change while the app runs:
+// - The phone's time zone. A formatter with no zone of its own keeps the zone it was made in. So the kept ones write
+//   in UTC, and are given the moment moved by the phone's offset at that moment: the same clock and calendar reading.
+// - The phone's own language and 12- or 24-hour clock ('device'). Those formatters are dropped whenever the app comes
+//   back to the front (deviceSettingsMayHaveChanged), which is the only time they can have changed.
+type Kind = 'date' | 'time';
+const DATE_FIELDS = ['weekday', 'year', 'month', 'day'] as const;
+const TIME_FIELDS = ['dayPeriod', 'hour', 'minute', 'second', 'fractionalSecondDigits'] as const;
+
+/** The options toLocaleDateString and toLocaleTimeString read: the fields they add when none of theirs is asked for. */
+function withDefaults(options: Intl.DateTimeFormatOptions, kind: Kind): Intl.DateTimeFormatOptions {
+  const o = options as Record<string, unknown>;
+  if (o.dateStyle !== undefined || o.timeStyle !== undefined) return options;
+  const hasDate = DATE_FIELDS.some((f) => o[f] !== undefined);
+  const hasTime = TIME_FIELDS.some((f) => o[f] !== undefined);
+  const out: Intl.DateTimeFormatOptions = { ...options };
+  if (kind === 'date' && !hasDate) Object.assign(out, { year: 'numeric', month: 'numeric', day: 'numeric' });
+  if (kind === 'time' && !hasTime) Object.assign(out, { hour: 'numeric', minute: 'numeric', second: 'numeric' });
+  return out;
+}
+
+const namedFormats = new Map<string, Intl.DateTimeFormat>();
+let deviceFormats = new Map<string, Intl.DateTimeFormat>();
+
+/** The formatter for these options in this locale (undefined: the phone's own), made once. */
+function keptFormat(locale: string | undefined, options: Intl.DateTimeFormatOptions, kind: Kind): Intl.DateTimeFormat {
+  const kept = locale === undefined ? deviceFormats : namedFormats;
+  const key = `${locale ?? ''}|${kind}|${JSON.stringify(options)}`;
+  let format = kept.get(key);
+  if (!format) {
+    format = new Intl.DateTimeFormat(locale, withDefaults(options, kind));
+    kept.set(key, format);
+  }
+  return format;
+}
+
+/** The kept formatter that writes in UTC (for a moment moved by the phone's offset, or a calendar day). */
+function utcFormat(locale: string | undefined, options: Intl.DateTimeFormatOptions, kind: Kind): Intl.DateTimeFormat {
+  return keptFormat(locale, { ...options, timeZone: 'UTC' }, kind);
+}
+
+/** `date.toLocaleDateString(locale, options)` ('date') or `date.toLocaleTimeString(locale, options)` ('time'). */
+function localText(date: Date, locale: string | undefined, options: Intl.DateTimeFormatOptions, kind: Kind): string {
+  // A zone of its own: the formatter keeps nothing of the phone's.
+  if (options.timeZone !== undefined) return keptFormat(locale, options, kind).format(date);
+  // The zone's name is the phone's zone itself: asked each time.
+  if (options.timeZoneName !== undefined || Number.isNaN(date.getTime())) {
+    return kind === 'date' ? date.toLocaleDateString(locale, options) : date.toLocaleTimeString(locale, options);
+  }
+  return utcFormat(locale, options, kind).format(new Date(date.getTime() - date.getTimezoneOffset() * 60_000));
+}
+
+/** The phone's language or clock style may have changed (the app is back at the front): its formatters are made again. */
+export function deviceSettingsMayHaveChanged(): void {
+  deviceFormats = new Map();
 }
 
 /** A number, "1,234" (in Arabic "١٢٣٤": digits.ts). */
 export function formatNumber(n: number, options?: Intl.NumberFormatOptions): string {
-  return isEnglish() ? n.toLocaleString(numberLocale(), options) : localNumber(n, currentLanguage(), options);
+  if (!isEnglish()) return localNumber(n, currentLanguage(), options);
+  // A count with no options, the usual case, is its digits in threes: no formatter is asked (LANG-7).
+  if (options === undefined && isPlainInteger(n)) return groupedInteger(n);
+  return numberText(n, numberLocale(), options);
+}
+
+/** A whole number as en-US writes it: "7", "604", "1,234", "-12,345". */
+function groupedInteger(n: number): string {
+  const text = String(Math.abs(n));
+  if (text.length <= 3) return n < 0 ? `-${text}` : text;
+  let out = '';
+  for (let end = text.length; end > 0; end -= 3) out = text.slice(Math.max(0, end - 3), end) + (out ? `,${out}` : '');
+  return n < 0 ? `-${out}` : out;
 }
 
 /** "87%", "17.9%" (to `decimals` places); in Arabic «٨٧٪», «١٧٫٩٪». */

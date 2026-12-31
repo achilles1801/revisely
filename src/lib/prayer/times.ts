@@ -321,6 +321,36 @@ function blend(a: Times | null, da: number, b: Times | null, db: number): Times 
  * Dhuhr on a day at all; the set nearest the day's noon is used.
  */
 export function dayTimes(place: Place, date: Date, settings: CalcSettings): DayTimes {
+  // A day's times at a place are worked out once (BEHAVIOUR.md TAB-8: three days of the sun's sums, a few ms on an
+  // Android phone, asked for on every render that shows a prayer or needs the day's Fajr). They depend on the place,
+  // the settings and the three local noons alone (which carry the phone's zone), so that is what they are kept under.
+  const at = (k: number) => new Date(date.getFullYear(), date.getMonth(), date.getDate() + k, 12);
+  const name = `${place.latitude}|${place.longitude}|${at(-1).getTime()}|${at(0).getTime()}|${at(1).getTime()}|${JSON.stringify(settings)}`;
+  let had = keptDays.get(name);
+  if (!had) {
+    const made = computeDayTimes(place, date, settings);
+    had = { day: made.day, at: TIME_NAMES.map((n) => made[n]?.getTime() ?? null) };
+    if (keptDays.size >= KEPT_DAYS_MAX) keptDays.clear();
+    keptDays.set(name, had);
+  }
+  // New dates each time: a caller that moves one can't change the kept day.
+  const out = { day: had.day } as DayTimes;
+  TIME_NAMES.forEach((n, i) => {
+    const t = had!.at[i];
+    out[n] = t === null ? null : new Date(t);
+  });
+  return out;
+}
+
+const KEPT_DAYS_MAX = 2000;
+const keptDays = new Map<string, { day: string; at: (number | null)[] }>();
+
+/** How many days' times are kept (tests). */
+export function keptDayTimes(): number {
+  return keptDays.size;
+}
+
+function computeDayTimes(place: Place, date: Date, settings: CalcSettings): DayTimes {
   const at = (k: number) => new Date(date.getFullYear(), date.getMonth(), date.getDate() + k, 12);
   const noon = at(0);
   const target = localDay(noon);

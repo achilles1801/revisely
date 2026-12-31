@@ -27,7 +27,8 @@ module.exports = {
   },
   modulePaths: ['<rootDir>/tests/scenarios/node_modules'],
   // @firebase/util loads a .mjs file, which the preset's transform skips.
-  transform: { ...preset.transform, '\\.mjs$': babel },
+  // Firestore's sync engine with the app's limbo wrapper (harness/firestoreTransform.js): first, so it wins over the preset's.
+  transform: { '[\\\\/]@firebase[\\\\/]firestore[\\\\/]dist[\\\\/]common-[^\\\\/]+\\.node\\.cjs\\.js$': '<rootDir>/tests/scenarios/harness/firestoreTransform.js', ...preset.transform, '\\.mjs$': babel },
   testEnvironment: '<rootDir>/tests/scenarios/harness/environment.js',
   // CI's shards split by each file's time, not by a hash of its path (harness/sequencer.js).
   testSequencer: '<rootDir>/tests/scenarios/harness/sequencer.js',

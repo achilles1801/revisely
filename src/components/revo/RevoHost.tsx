@@ -129,7 +129,7 @@ function RevoHostInner({ available, onOpenChange }: { available: boolean; onOpen
   const bottomGap = useBottomGap();
   // The mini player's room while a recitation goes on: it shows on every screen the button does (TAB-3).
   const { active: miniPlayer } = useMiniPlayer();
-  const { day, build, sources } = useRevoContext();
+  const { day, build, sources } = useRevoContext({ context: false });
 
   const [settings, setSettings] = useState<RevoSettings | null>(null);
   // Revo in the mushaf (REVO-45): Revisely Dev only, Revo on, the switch on (on unless turned off), and answers from the

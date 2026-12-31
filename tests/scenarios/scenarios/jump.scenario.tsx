@@ -3,8 +3,8 @@
 
 import { setNow, setZone, ZONES } from '../harness/clock';
 import { newAccount, pagesRange } from '../harness/account';
-import { Home, homeStack } from '../harness/screens';
-import { plain, startsAt } from '../harness/words';
+import { flatText, Home, homeStack } from '../harness/screens';
+import { aheadAt, plain, startsAt } from '../harness/words';
 import { Phone, OpenApp } from '../harness/phone';
 import type { User } from '../../../src/types';
 
@@ -167,6 +167,45 @@ describe('Jump to… with pages revised ahead for today', () => {
     const session = await home.startSession();
     expect(session.pages()).toEqual(range(542, 561));
     await session.back();
+    await app.close();
+  });
+});
+
+// A user report, Dec 30 2026: Jump to Juz 19 gave Al-Furqan's last 5 pages, then Juz 21, and Jump to Juz 21 gave 3 pages, then
+// Juz 18. The plan held those juz in two places, and the jump took the first one from today, however little of the juz it was.
+describe('Jump to… on a custom plan that holds a juz in two places', () => {
+  it('[JUMP-1] [JUMP-2] today starts where most of the juz is and stays in it, after the pages already revised, and the next day goes on from there', async () => {
+    setZone(ZONES.chicago);
+    setNow('2026-11-02 20:00');
+    // Juz 28 (542–561) from its 6th page, then the end of Juz 27 with its first five, then Juz 29.
+    const days = [range(547, 554), range(555, 561), range(537, 546), range(562, 571), range(572, 581)];
+    const phone = new Phone();
+    const first = await newAccount(phone, {
+      memorized: pagesRange(537, 581),
+      user: { dailyPageCapacity: 10, customPlan: { days, cycleStartDate: '2026-11-03', direction: 'forward' } },
+    });
+    await first.close();
+    // Wed 4 Nov: 555–561. Two revised, then Jump to Juz 28.
+    const { app, home } = await openHome(phone, '2026-11-04 12:00');
+    const before = await home.startSession();
+    expect(before.pages()).toEqual(range(555, 561));
+    await before.swipeThrough(2);
+    await before.back();
+    await app.untilSynced();
+    await home.jumpTo('jump-juz-28');
+    // The toast names the page it starts on, not the juz's first (542, which is on another day).
+    expect(plain(flatText(app.screen.getByTestId('undo-toast-bar')))).toContain('Today now starts at Al-Hashr, 3rd page');
+    const session = await home.startSession();
+    expect(session.pages()).toEqual([555, 556, ...range(547, 553)]);
+    await session.swipeThrough(7);
+    await session.back();
+    await app.untilSynced();
+    expect(home.title()).toMatch(/^Done/);
+    expect(plain(home.ahead())).toMatch(aheadAt('Tomorrow', 554));
+    // The sheet marks the same place as today's start, and no other.
+    await home.openJump();
+    const marked = app.screen.getAllByLabelText(/Today starts here/).map((row) => row.props.testID);
+    expect(marked).toEqual(['jump-juz-28']);
     await app.close();
   });
 });
