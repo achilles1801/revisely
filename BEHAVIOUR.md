@@ -720,6 +720,14 @@ current basic sounds". October 2026's version was removed for the voices it offe
   before. (Majd's Android phone, Dec 18 2026: "it's still rly slow navigating around the app especially when i click and
   switch through the tabs". The walk was 116-296 ms of the JavaScript thread on every return to Home or Activity, on a
   new account too, on CI's Android emulator.)
+- **SYNC-12.** A read a save is built from asks the server itself, and has what another device wrote a moment ago: a
+  day's revision items before they are rewritten (the outbox, after each session), a day's log before it is deleted,
+  the day's items the + sheet adds to, the memorized entries behind deleting or editing one, Home's history (the
+  session's pages, the carry-over), today's memorizing and its year, the launch's self-heal (SYNC-8). Firestore answers
+  every read of a query from any listener open on an equal query, with no request to the server, so nothing the app
+  keeps listened to may be on the query of such a read. (SYNC-11, Dec 20 to 30 2026, in Revisely Dev and for testers
+  only: a day's screen kept its queries listened to for speed, and they were the very queries these saves read. It
+  was taken out; its id is not used again.)
 - **AUTH-2.** When the app finds the phone signed out at launch, though a sign-in was saved on it (the
   account's sign-ins were ended on the server, or it was disabled or deleted), the sign-in screen says "You were
   signed out. Sign in again to carry on." until the next sign-in, and Sentry hears of it once, with no account
