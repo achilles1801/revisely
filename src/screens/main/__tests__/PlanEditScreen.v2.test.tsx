@@ -738,7 +738,8 @@ describe('memorized pages a custom plan doesn’t hold (MEM-6)', () => {
   };
 
   // The day `n` from today as the sheet says it ("Thursday 14 January").
-  const inDays = (n: number) => new Date(today.getFullYear(), today.getMonth(), today.getDate() + n).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
+  const inDays = (n: number, length: 'long' | 'short' = 'long') =>
+    new Date(today.getFullYear(), today.getMonth(), today.getDate() + n).toLocaleDateString('en-GB', { weekday: length, day: 'numeric', month: length });
   // An action runs once the menu has gone (iOS: the modal's dismissal).
   const choose = async (key: string) => {
     fireEvent.press(screen.getByTestId(`sheet-action-${key}`));
@@ -785,6 +786,11 @@ describe('memorized pages a custom plan doesn’t hold (MEM-6)', () => {
     expect(screen.getByTestId('plan-dirty')).toBeTruthy();
     expect(within(screen.getByTestId('plan-added')).getByText(`3 pages · In your revision from ${inDays(2)}`)).toBeTruthy();
     expect(screen.getByText('Once, before tomorrow’s own pages. Tomorrow is 13 pages.')).toBeTruthy();
+    // Your days agree: tomorrow's own 10, and these once.
+    expect(screen.getByTestId('day-note-1')).toHaveTextContent('· +3 once');
+    expect(screen.getByTestId('day-item-1').props.accessibilityLabel).toMatch(/10 pages, \+3 once$/);
+    expect(screen.queryByTestId('day-note-0')).toBeNull();
+    expect(screen.queryByTestId('day-note-2')).toBeNull();
     const saved = await save();
     expect(saved.customPlan?.days).toEqual([range(1, 10), range(11, 20), [...range(21, 30), 604]]);
     expect(saved.carryOver).toMatchObject({ day: tomorrow, pages: [29, 30, 604], source: 'insights' });
@@ -798,6 +804,7 @@ describe('memorized pages a custom plan doesn’t hold (MEM-6)', () => {
     expect(within(screen.getByTestId('plan-hero')).getByText('Every page comes round every 4 days')).toBeTruthy();
     fireEvent(screen.getByTestId('plan-tomorrow-too'), 'valueChange', false);
     expect(screen.getByText('Tomorrow stays at 10 pages.')).toBeTruthy();
+    expect(screen.queryByTestId('day-note-1')).toBeNull();
     const saved = await save();
     expect(saved.customPlan?.days).toEqual([range(1, 10), range(11, 20), range(21, 28), [29, 30, 604]]);
     expect(saved.carryOver ?? null).toBeNull();
@@ -811,6 +818,7 @@ describe('memorized pages a custom plan doesn’t hold (MEM-6)', () => {
     expect(screen.getAllByText(/Also tomorrow, once, though it’s a rest day: 3 pages$/)).toHaveLength(2);
     await choose('join');
     expect(screen.getByText('Once. Tomorrow is a rest day; with this it has 3 pages.')).toBeTruthy();
+    expect(screen.getByTestId('day-item-1')).toHaveTextContent(/Rest Day.*Nothing scheduled · \+3 once$/);
     fireEvent(screen.getByTestId('plan-tomorrow-too'), 'valueChange', false);
     expect(screen.getByText('Tomorrow stays a rest day.')).toBeTruthy();
   });
@@ -834,6 +842,9 @@ describe('memorized pages a custom plan doesn’t hold (MEM-6)', () => {
     expect(screen.getAllByTestId(/^sheet-action-/).map((a) => a.props.testID)).toEqual(['sheet-action-join']);
     expect(screen.getByText(`8 pages, then 10 pages\nIn your revision from ${inDays(3)}\nAlso tomorrow, once: 22 pages that day`)).toBeTruthy();
     await choose('join');
+    // Today's row holds the plan's ten: two of them wait for its next turn.
+    expect(screen.getByTestId('day-note-0')).toHaveTextContent(`· 2 of them from ${inDays(3, 'short')}`);
+    expect(screen.getByTestId('day-note-1')).toHaveTextContent('· +2 once');
     const saved = await save();
     expect(saved.customPlan?.days[0]).toEqual(range(1, 10));
     expect(saved.carryOver).toMatchObject({ day, pages: [...range(1, 5), ...range(8, 10)], skip: 10, next: { day: tomorrow, pages: [6, 7] } });
@@ -853,7 +864,8 @@ describe('memorized pages a custom plan doesn’t hold (MEM-6)', () => {
     withPlan();
     mockRoute.params = { add: [29, 30] };
     await mount(<PlanEditScreen />);
-    expect(screen.getByText(/^Add Al.Baqarah/)).toBeTruthy();
+    expect(screen.getByText('Add to your plan')).toBeTruthy();
+    expect(screen.getByText(/^Al.Baqarah.* · 2 pages$/)).toBeTruthy();
     expect(mockNavigation.setParams).toHaveBeenCalledWith({ add: undefined });
     await choose('join');
     // The others still wait under "Not in your plan".

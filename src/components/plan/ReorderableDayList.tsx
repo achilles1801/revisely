@@ -40,7 +40,7 @@ import {
 } from '../../lib/reorder';
 import { layoutV2, radiusV2, typeV2 } from '../../theme/v2';
 import { DateBadge, DAY_ROW_INSET, dayTitle } from './DayRow';
-import { t } from '../../i18n';
+import { between, t } from '../../i18n';
 import { forwardIcon } from '../../i18n/direction';
 
 /** The scroll view the list sits in, for scrolling while a row is dragged near an edge. */
@@ -87,6 +87,7 @@ const makeKey = () => `day-${++keySeq}`;
  */
 export function ReorderableDayList({
   days,
+  notes,
   limit,
   today,
   scroll,
@@ -96,6 +97,8 @@ export function ReorderableDayList({
   onDragChange,
 }: {
   days: number[][];
+  /** A few words after a day's own line, by its place: what it holds that its pages don't say (MEM-6). */
+  notes?: Record<number, string>;
   limit?: number;
   today: Date;
   scroll: ScrollLink;
@@ -365,6 +368,7 @@ export function ReorderableDayList({
           index={i}
           count={visible}
           pages={days[i]}
+          note={notes?.[i]}
           today={today}
           height={rowHeight}
           raised={raised === key}
@@ -440,6 +444,7 @@ function DayItem({
   index,
   count,
   pages,
+  note,
   today,
   height,
   raised,
@@ -454,6 +459,7 @@ function DayItem({
   index: number;
   count: number;
   pages: number[];
+  note?: string;
   today: Date;
   height: number;
   raised: boolean;
@@ -607,7 +613,8 @@ function DayItem({
   const dimStyle = useAnimatedStyle(() => ({ opacity: 1 - pressed.value * PRESS_DIM }));
   const actionStyle = useAnimatedStyle(() => ({ width: Math.max(0, -x.value) }));
 
-  const name = t('plan.days.label', { day: dayTitle(index, today), title: summary.title, subtitle: summary.subtitle });
+  const label = t('plan.days.label', { day: dayTitle(index, today), title: summary.title, subtitle: summary.subtitle });
+  const name = note ? `${label}, ${note}` : label;
   const actions = [
     { name: 'activate', label: t('common.edit') },
     ...(index > 0 ? [{ name: 'moveUp', label: t('plan.days.moveUp') }] : []),
@@ -671,8 +678,13 @@ function DayItem({
                   {summary.title}
                 </Text>
                 {summary.subtitle ? (
-                  <Text style={[typeV2.meta, { color: palette.secondary }]} numberOfLines={large ? 4 : 2} maxFontSizeMultiplier={CHROME_SCALE}>
+                  <Text style={[typeV2.meta, { color: palette.secondary }]} numberOfLines={(large ? 4 : 2) + (note ? 1 : 0)} maxFontSizeMultiplier={CHROME_SCALE}>
                     {summary.subtitle}
+                    {note ? (
+                      <Text style={{ color: palette.accentText }} testID={`day-note-${index}`}>
+                        {`${between()}${note}`}
+                      </Text>
+                    ) : null}
                   </Text>
                 ) : null}
               </View>
