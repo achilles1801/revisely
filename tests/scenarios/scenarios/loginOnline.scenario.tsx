@@ -7,7 +7,9 @@
 
 import { newAccount, pagesRange } from '../harness/account';
 import { setNow, setZone, ZONES } from '../harness/clock';
+import { failInternetChecks } from '../harness/netinfo';
 import { Phone } from '../harness/phone';
+import { Home, homeStack } from '../harness/screens';
 
 it('[SYNC-7] online: signing in on a new phone, signing out and in again, and a cold start never show "Connect to the internet to set up" or "Offline"', async () => {
   setZone(ZONES.chicago);
@@ -37,4 +39,38 @@ it('[SYNC-7] online: signing in on a new phone, signing out and in again, and a 
   await again.idle(500);
   expect(again.seen).toEqual({ connectionNeeded: false, offline: false });
   await again.close();
+});
+
+// A nightly E2E run (Dec 31 2026) caught Home saying "Offline" for a few seconds with the server answering all along: one
+// of the internet checks NetInfo sends every minute on iOS had gone unanswered. A dropped request is not being offline.
+it('[SYNC-7] online: an internet check that fails, then passes, never puts "Offline" on Home; no answer for 6 s does, until there is one', async () => {
+  setZone(ZONES.chicago);
+  setNow('2026-12-31 10:30');
+  const phone = new Phone('one failed check');
+  const first = await newAccount(phone, { memorized: pagesRange(582, 604), user: { dailyPageCapacity: 5 } });
+  await first.close();
+  const app = await phone.open(homeStack);
+  await app.untilLoaded();
+  await new Home(app).ready();
+  const note = () => app.screen.queryByTestId('offline-note') != null;
+
+  // One is dropped, then two in a row: asked again at once, and the server is there.
+  for (const times of [1, 2]) {
+    await app.act(() => failInternetChecks(times));
+    await app.idle(1_000);
+    if (times === 2) await app.act(() => failInternetChecks(0));
+    expect(note()).toBe(false);
+  }
+  await app.idle(6_500);
+  expect(app.seen).toEqual({ connectionNeeded: false, offline: false });
+
+  // Wi-Fi without internet: no check passes. "Offline" after 6 s, and gone with the first that does.
+  await app.act(() => failInternetChecks(Infinity));
+  await app.idle(3_000);
+  expect(note()).toBe(false);
+  await app.until(note, 'Home to say "Offline"', 10_000);
+  expect(app.app.connectionNeeded).toBe(false);
+  await app.act(() => failInternetChecks(0));
+  await app.until(() => !note(), '"Offline" to go', 5_000);
+  await app.close();
 });

@@ -39,7 +39,7 @@ import { noteResetAdopted, resetMark, staleEntries, wasReset } from '../lib/offl
 import { configureSync, onApplied, requestFlush } from '../lib/offline/sync';
 import { applyEntry } from '../lib/offline/apply';
 import { overlayAccount, overlaySessions, OutboxEntry, OutboxOp, PageFields, WeaknessChange } from '../lib/offline/ops';
-import { restartFirestore, watchConnectivity } from '../lib/offline/connectivity';
+import { restartFirestore, SERVER_WAIT_MS, watchConnectivity } from '../lib/offline/connectivity';
 import { setCurrentAccount } from '../lib/offline/queue';
 import { removeAheadPages } from '../lib/aheadCredit';
 import { CURRENT_RELEASE } from '../lib/help/whatsNew';
@@ -253,8 +253,6 @@ const AppContext = createContext<AppContextType | undefined>(undefined);
 // overwrote real progress (REACT-NATIVE-6). Missing data is created only when
 // the server confirms it is missing (lib/userDoc).
 
-/** Without a copy on the phone, how long to wait for the server before saying a connection is needed. */
-export const SERVER_WAIT_MS = 6_000;
 /** Server snapshots are saved to the phone at most this often per part. */
 const CACHE_WRITE_DELAY_MS = 400;
 
@@ -435,7 +433,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
   // That memory answering is not being offline (SYNC-7): every sign-in reads the user document once (AuthContext), so
   // the listener's first answer is from Firestore's memory while it is still connecting, and the app showed "Connect to
   // the internet to set up" (with no copy on the phone yet) or "Offline" until the server's answer came. The server
-  // counts as unreachable once it has stayed silent this long after such an answer; NetInfo's "offline" counts at once.
+  // counts as unreachable once it has stayed silent this long after such an answer, as the internet does (watchConnectivity);
+  // only "no connection" counts at once.
   const [serverLate, setServerLate] = useState(false);
   useEffect(() => {
     if (serverReachable !== false) {

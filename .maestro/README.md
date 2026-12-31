@@ -347,9 +347,15 @@ The app's `Date` runs at an offset from the device's own clock (`src/lib/e2e/clo
   moment later; `subflows/open-link-prompt.yaml` waits for it and confirms.
 - On iOS a fresh install takes its clock at launch instead: `subflows/launch.yaml` passes
   `arguments: {e2eClock: …}`, which reach the app as `-e2eClock …` in its defaults, and
-  `subflows/clock.yaml` sends no link once the status line shows the time. On a busy CI Simulator
-  `simctl openurl` can give up after 10 s (SpringBoard was slow to open the app), and Maestro ends
-  the flow on that error even with `optional: true`. Links later in a flow still go through it.
+  `subflows/clock.yaml` sends no link once the status line shows the time.
+- **A late link on iOS** (Dec 31 2026). `simctl openurl` gives up when SpringBoard hasn't answered in 10 s, a limit
+  fixed inside iOS, and Maestro ends the flow on that error even with `optional: true`. On a runner whose simulator
+  stops for a while the link is only late: 4 of 861 flows met it in two weeks (one turned the nightly red), SpringBoard
+  answered after 11 to 42 s, and the app had taken the link each time. So `run.sh` puts `scripts/ios-bin/xcrun` first on
+  Maestro's PATH: everything goes to the real `xcrun`, and on that one error it waits up to a minute for the app's own
+  log to say `[e2e] link <url>` (`src/lib/e2e/install.ts`). It does: the flow goes on, and the run prints how late the
+  link was, with a notice. It doesn't: the error, as before. The link is never sent twice.
+  Tests: `scripts/e2e/__tests__/links.test.js`.
 
 ## Time zones
 
@@ -496,7 +502,9 @@ Things that bit:
 
 A failed attempt keeps Maestro's log and screenshots, a screenshot of the device and the app's logs
 in `.maestro/build/results/<platform>/<flow>/`:
-- `app.log` (iOS): the E2E build's own log (`src/lib/e2e/log.ts`). It has every console line the
+- `app.log`: the E2E build's own log (`src/lib/e2e/log.ts`; on Android, its lines of logcat). Kept for every attempt,
+  passed ones too, and uploaded on its own as `e2e-<platform>-visual-logs-…` when every flow passed and a screenshot
+  still differed: why the screen was different that once. It has every console line the
   JavaScript wrote, including the app logger's, connectivity, the outbox and the root view's layout.
   An iOS release build passes only `console.error` to the unified log. Each press of a `v2/Tap`
   with a testID is there in stages (`[e2e] tap <id> in`, `out`, `press`; `src/lib/e2e/taps.ts`):

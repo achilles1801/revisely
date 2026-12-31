@@ -74,11 +74,13 @@ export function installE2E(): void {
   installNetwork();
   installDemoRecordings();
   installDemoTranslations();
-  Linking.addEventListener('url', ({ url }) => {
+  // `[e2e] link <url>` is what tells the runner a link got here (.maestro/scripts/ios-bin/xcrun): keep its words.
+  const take = (url: string | null) => {
     // eslint-disable-next-line no-console
-    console.log(`[e2e] link ${url}`);
+    if (url) console.log(`[e2e] link ${url}`);
     handle(url);
-  });
+  };
+  Linking.addEventListener('url', ({ url }) => take(url));
   AppState.addEventListener('change', (state) => {
     // eslint-disable-next-line no-console
     console.log(`[e2e] app ${state}`);
@@ -87,7 +89,7 @@ export function installE2E(): void {
   // A cold start from a link (openLink with the app closed): the app waits for
   // it (E2ERoot), so the first screen already runs at the flow's time.
   const link = Linking.getInitialURL()
-    .then(handle)
+    .then(take)
     .catch(() => undefined);
   // The language a flow asked for (subflows/language.yaml), before the first screen: English otherwise.
   ready = Promise.all([link, pinFreshTheme(), applyE2ELanguage()]).then(() => undefined);

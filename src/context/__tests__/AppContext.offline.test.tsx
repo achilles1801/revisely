@@ -117,7 +117,8 @@ jest.mock('../../lib/recordings', () => ({
 jest.mock('@sentry/react-native', () => ({ setTag: jest.fn() }));
 jest.mock('../../lib/logger', () => ({ logger: { log: jest.fn(), warn: jest.fn(), error: jest.fn() } }));
 
-import { AppProvider, useApp, SERVER_WAIT_MS } from '../AppContext';
+import { AppProvider, useApp } from '../AppContext';
+import { SERVER_WAIT_MS } from '../../lib/offline/connectivity';
 import { writeAccountPart, readAccount } from '../../lib/offline/accountCache';
 import { enqueue, loadOutbox, resetOutboxForTests } from '../../lib/offline/outbox';
 import { resetSyncForTests, settleSync } from '../../lib/offline/sync';
