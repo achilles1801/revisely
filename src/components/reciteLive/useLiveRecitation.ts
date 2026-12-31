@@ -31,6 +31,7 @@ import { stopTrace } from '../../lib/reciteLive/stopTrace';
 import { createTakeClock } from '../../lib/reciteLive/takeClock';
 import { createTakeStats } from '../../lib/reciteLive/takeStats';
 import { createMistakeCue, playCueSound, playCueTap } from '../../lib/reciteLive/mistakeCue';
+import { takeCue } from '../../lib/reciteLive/takeCue';
 import { reportLongTake, reportUnfinishedTake } from '../../lib/reciteLive/takeReport';
 import { SavedTake, startTakeRecording, TakeRecording } from '../../lib/reciteLive/takeRecording';
 import { joinWhere, type WhereAnswer } from '../../lib/reciteLive/where';
@@ -656,7 +657,13 @@ export function useLiveRecitation({
         socket: conn.current?.status?.(),
       });
       stopHearing();
-      void stopMic();
+      // Stop, or a spot test's end: felt, and heard once the microphone is off (RECITE-53).
+      const asked = why === 'tap' || why === 'reached';
+      const heard = source.current != null;
+      if (asked) takeCue.stopping();
+      void stopMic().then(() => {
+        if (asked) takeCue.stopped(soundRef.current, heard);
+      });
       conn.current?.send(endFrame());
       applyQueued();
       update((s) => liveStopping(s));
@@ -941,7 +948,10 @@ export function useLiveRecitation({
         const thisTake = takeNo.current;
         const handlers = {
           // The current link's connection, whichever it is: a long recitation's next take gets the samples from its start.
-          onAudio: (pcm: Int16Array) => feedAudio(thisTake, pcm),
+          onAudio: (pcm: Int16Array) => {
+            takeCue.audio(pcm);
+            feedAudio(thisTake, pcm);
+          },
           // iOS took the microphone (a call, headphones out): the take ends there.
           onStop: () => stopFor('mic-lost'),
         };
@@ -963,6 +973,7 @@ export function useLiveRecitation({
           return;
         }
         setMic('on');
+        takeCue.listening(soundRef.current);
       } catch (err) {
         logger.warn('Could not start a live recitation check', err);
         // (openLink set it: the narrowing above can't see that.)
@@ -991,8 +1002,11 @@ export function useLiveRecitation({
     setMic('paused');
     // However long the pause, the take stays open on the checker (it lets a take go after 30 s without a frame).
     conn.current.hold?.(true);
+    takeCue.stopping();
     await src.stop().catch(() => undefined);
     await setAudioMode(false).catch(() => undefined);
+    // Resumed or closed meanwhile: that says its own.
+    if (pausedRef.current) takeCue.stopped(soundRef.current);
   }, []);
 
   /** Resume the same take: its microphone again, its audio on to the same connection, from where it was. */
@@ -1000,6 +1014,7 @@ export function useLiveRecitation({
     const open = reopen.current;
     if (!pausedRef.current || !conn.current || !open) return;
     stopHearing();
+    takeCue.tapped(soundRef.current);
     setMic('starting');
     try {
       claimAudio('recorder', owner);
@@ -1013,6 +1028,7 @@ export function useLiveRecitation({
       pausedRef.current = false;
       setPaused(false);
       setMic('on');
+      takeCue.listening(soundRef.current);
     } catch (err) {
       logger.warn('Could not resume the live recitation', err);
       setMic('paused');

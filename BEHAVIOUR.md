@@ -1015,6 +1015,12 @@ current basic sounds". October 2026's version was removed for the voices it offe
   day's "In your revision from Thursday" are worked out once for the account, its pages and the day, however often the
   day renders. (On CI's Android emulator the Juz sheet's opening built the context for 150 ms, and a day with pages
   memorized today spent 45 to 100 ms on the schedule at each of its renders.)
+- **TAB-10.** (Revisely Dev) A few taps are felt, lightly, and only these (a user report, Dec 30 2026: "make the ui more
+  satisfying to use ... even clicking certain things throughout the menu"): a tab in the tab bar other than the one shown
+  (as a swipe to it), Home's main button, the eye that hides and shows the page, and play and pause in the reader's
+  player. Rows, links and fields never are. A tap whose outcome is felt already (a value picked, something saved, a day
+  completed) is felt once, by its outcome. Recite's mic has its own (RECITE-53). iOS's System Haptics turns them all off;
+  while Recite listens an iPhone feels none of them.
 
 ## Sheets and updates
 
@@ -1444,16 +1450,20 @@ Nov 11–16 2026). A revision session has the same mic (Nov 17 2026). The checki
   a mistake: one the checker's final answer leaves out stays as it was shown and counts as it did, unless the final
   answer judged that word itself (its mark there replaces it). (Majd, Nov 20 2026: "As soon as a mistake is made, the
   color should be highlighted immediately and should stay that way".)
-- **RECITE-15.** Each new mistake that counts (a word wrong, skipped or added, a wrong haraka or letter)
-  plays a short sound and a tap as it is marked during a take: never for Not clear or a tajweed note, never twice for
-  one mark (a resume sends marks again), and at most one every 0.7 s (a burst sounds once, as its first mark). A red
-  mark (a word wrong, skipped or added) and an amber one (a wrong haraka or letter) sound different: two bell notes
-  falling for red, one lighter, higher note for amber, each under half a second. It is loud enough to hear over one's
-  own recitation from the iPhone's earpiece at full volume: made at 1.2–1.8 kHz, near full scale, and played at full
-  volume. It plays in silent mode, at the volume the buttons set, and Settings → Mushaf and Recite → Sound on a mistake
-  turns it off. (Majd, Nov 20 2026: "there should be some like error sound ... so I know I just made a mistake"; Nov 27:
-  "the error sounds when making mistakes are SUPER quiet i can barely hear it even with my max volume on. also different
-  mistakes should have different sounds like red vs yellow".)
+- **RECITE-15.** Each new mistake that counts (a word wrong, skipped or added, a wrong haraka or letter) plays a short
+  sound and a tap as it is marked during a take: never for Not clear or a tajweed note, never twice for one mark (a
+  resume sends marks again), and at most one every 0.7 s (a burst sounds once, as its first mark). A red mark (a word
+  wrong, skipped or added) and an amber one (a wrong haraka or letter) sound different: two bell notes falling for
+  red, one lighter, higher note for amber, each under half a second. It is loud enough to hear over one's own
+  recitation from the iPhone's earpiece at full volume: made at 1.2–1.8 kHz, near full scale, and played at full
+  volume. It plays in silent mode, at the volume the buttons set, and Settings → Mushaf and Recite → Sound on a
+  mistake turns it off. In Revisely Dev each is about twice as loud on an iPhone (a user report, Dec 30 2026: "the
+  error detection sound doesn't seem loud enough"): the same notes, fuller and a little longer, still under half a
+  second. It stays in the earpiece: from a loudspeaker the microphone hears it louder than the voice, and marks change
+  more often. Android and an iPad, which play from the loudspeaker, don't get the fuller one. (Majd, Nov 20 2026:
+  "there should be some like error sound ... so I know I just made a mistake"; Nov 27: "the error sounds when making
+  mistakes are SUPER quiet i can barely hear it even with my max volume on. also different mistakes should have
+  different sounds like red vs yellow".)
 - **RECITE-16.** Pause keeps the take open however long the pause lasts: nothing ends it or opens its
   summary until Stop, ✕ or leaving the app, and Resume carries on the same take. A checker that let a paused take go
   anyway is reconnected to, never taken as the take's end. (Majd, Nov 21 2026: a session's take, paused with nothing
@@ -1607,6 +1617,20 @@ Nov 11–16 2026). A revision session has the same mic (Nov 17 2026). The checki
   - The words are plain, never an internal name or a code. The pack's list is its own: what the pack turns on, each in
     its words and with the day it reached a Dev pack, as the phone keeps it with the pack (a pack downloaded before it
     came shows its id alone, until its next check).
+- **RECITE-53.** (Revisely Dev) A take's start and stop are felt and heard (a user report, Dec 30 2026: "when you click
+  the recite button for mistake detection your phone should have a lil tactile press", "add sounds for starting and
+  stopping").
+  - The mic vibrates once as it's tapped, before the microphone opens; Stop, Pause and Resume do too. On an iPhone, Stop's
+    and Pause's comes once the microphone is off (iOS mutes vibration while an app listens).
+  - On an iPhone a short rising sound plays once the microphone is on, never before, unless they are reciting already: the
+    microphone's first tenth of a second is listened to first, so it never sits on a word under way. On every phone a short
+    falling one plays once the microphone is off, so a take never hears it. Pause and Resume sound the same way. Neither makes
+    listening wait. A take that ends by itself (a call, the app left) plays nothing, and neither does Stop on a paused take.
+  - On Android (and an iPad) the start is felt, not heard: from a loudspeaker, louder in the microphone than the voice, the
+    start sound cost some takes their first word. The stop is felt and heard.
+  - One switch for all of a take's sounds: with these, "Sound on a mistake" is called "Sounds while you recite", and its
+    line names the start, the stop and the mistakes. Off, a take makes no sound at all. The vibration stays (iOS's System
+    Haptics turns it off). In silent mode the sounds play, as a mistake's does.
 - **RECITE-28.** The live words in the take's bar name a word only once it has been said: when the cursor has moved on
   from it, when `said` reaches it at a pause, or, so the line never looks stuck, once it has been under the cursor as long
   as RECITE-6's wait (0.7–2.5 s, or 1.5–4 s with a checker whose `said` follows the voice). On the server and on the phone

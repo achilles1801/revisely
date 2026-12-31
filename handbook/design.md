@@ -190,9 +190,11 @@ classic default), and a fresh install starts in light.
   grey ink and the Ramadan theme, apart from the paper, and the ink at 4.5:1 on it. Before, an ayah was the accent's
   text colour at a quarter (Crimson's read as a mistake's red). A new highlight on a page uses these two, never a
   new colour.
-- Taps don't buzz (`PressableScale` shrinks, `v2/Tap` dims); outcomes use `design/haptics`
+- Taps don't buzz (`PressableScale` shrinks, `v2/Tap` dims), but for the short list in `design/tapFeel` (TAB-10,
+  Revisely Dev, Dec 30 2026: a tab, Home's main button, the eye, the player's play and pause) and Recite's mic
+  (RECITE-53); a new one goes on that list and in TAB-10, never in a component on its own. Outcomes use `design/haptics`
   (`useHaptics()`). There is no Haptics setting (removed Oct 28 2026 to keep Settings short; the
-  old stored value is cleared): they are only on outcomes, and iOS's System Haptics silences them.
+  old stored value is cleared): they are only on outcomes and that list, and iOS's System Haptics silences them.
 - Fonts: SF Pro for Latin, Amiri for all Arabic. In a line that mixes them, put the Latin first
   and the Arabic last in a first-strong isolate (`⁨…⁩`): a line that starts with Arabic
   is laid out right to left (Insights' juz rows did).

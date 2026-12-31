@@ -1,7 +1,8 @@
 #!/usr/bin/env node
-// Makes Recite's two mistake sounds (RECITE-15; lib/reciteLive/mistakeCue), and measures them.
+// Makes Recite's sounds, and measures them: the two mistake sounds (RECITE-15; lib/reciteLive/mistakeCue), and the ones a
+// take starts and stops with (RECITE-53; lib/reciteLive/takeCue).
 //
-//   node scripts/make-mistake-cues.js            writes assets/audio/mistake-word.wav and mistake-slip.wav
+//   node scripts/make-mistake-cues.js            writes every sound to assets/audio (mistake-…, take-….wav)
 //   node scripts/make-mistake-cues.js --measure <file.wav> [volume] …   prints a file's levels (volume: what the app plays it at)
 //
 // Made here from sine waves, nothing recorded or downloaded, so they are ours to use. Majd, Nov 27 2026: "the error sounds
@@ -10,6 +11,15 @@
 //
 // - Red (a word wrong, skipped or added): two bell notes falling a fourth, G6 then D6 (1568 Hz, 1175 Hz), 0.34 s.
 // - Amber (a wrong haraka or letter): one lighter bell note, A6 (1760 Hz), 0.22 s, 3 dB under the red.
+// - The fuller two (mistake-word-full, mistake-slip-full; Revisely Dev, Dec 30 2026, a user report: "the error detection
+//   sound doesn't seem loud enough"): the same notes, about twice as loud from an earpiece at the same peak (a simplified
+//   Zwicker loudness: 3.9 to 7.8 sones red, 2.1 to 4.9 amber). An ear adds up what it hears over about 0.2 s and across
+//   pitches, so they ring longer (0.40 s and 0.28 s), carry their octave and twelfth (2.4–5.3 kHz, where the ear is
+//   sharpest) and are gently limited. lib/reciteLive/mistakeCue has what they do to the marks.
+// - Start (listening): two soft notes rising a fifth, D6 then A6 (1175 Hz, 1760 Hz), 0.17 s: rising, where red falls.
+//   As loud as a mistake's, since it plays from the earpiece too.
+// - Stop (not listening any more): two soft notes falling a fifth, A5 then D5 (880 Hz, 587 Hz), 0.24 s. It plays once the
+//   microphone is off, from the speaker, so it can sit an octave lower than red's fall and never be taken for a mistake.
 // Why these pitches: while iOS records, a sound plays from the earpiece, which gives little below about 1 kHz, and a
 // reciter's own voice covers the same low range. The old sound (780 Hz, then 520 Hz, at -16 dBFS, played at 0.7) sat in
 // both, so even at full volume it was barely heard. 1.1–1.8 kHz is where the earpiece and the ear are strongest. Each note
@@ -76,6 +86,55 @@ function slip() {
   const x = new Float64Array(Math.round(0.22 * SR));
   bell(x, 1760, 0, { tau: 0.07, length: 0.22, octave: 0.15 });
   return normalise(x, -4);
+}
+
+/** A fuller bell note: held 30 ms, then a longer ring, with its octave and twelfth. */
+function fullBell(out, f, t0, { tau, length }) {
+  const start = Math.round(t0 * SR);
+  const n = Math.min(Math.round(length * SR), out.length - start);
+  const rise = Math.round(0.005 * SR);
+  const fade = Math.round(0.03 * SR);
+  const w = 2 * Math.PI * f;
+  for (let i = 0; i < n; i++) {
+    const t = i / SR;
+    let env = Math.exp(-Math.max(0, t - 0.03) / tau);
+    if (i < rise) env *= 0.5 - 0.5 * Math.cos((Math.PI * i) / rise);
+    if (i > n - fade) env *= 0.5 - 0.5 * Math.cos((Math.PI * (n - i)) / fade);
+    out[start + i] += env * (Math.sin(w * t) + 0.7 * Math.exp(-t / 0.25) * Math.sin(2 * w * t) + 0.45 * Math.exp(-t / 0.18) * Math.sin(3 * w * t));
+  }
+}
+
+/** Rounds the peaks off, so the rest can be louder at the same peak. */
+function limit(x, drive) {
+  for (let i = 0; i < x.length; i++) x[i] = Math.tanh(drive * x[i]);
+  return x;
+}
+
+function wordFull() {
+  const x = new Float64Array(Math.round(0.4 * SR));
+  fullBell(x, 1568, 0, { tau: 0.12, length: 0.2 });
+  fullBell(x, 1175, 0.13, { tau: 0.16, length: 0.27 });
+  return normalise(limit(normalise(x, 0), 1.6), -1);
+}
+
+function slipFull() {
+  const x = new Float64Array(Math.round(0.28 * SR));
+  fullBell(x, 1760, 0, { tau: 0.12, length: 0.28 });
+  return normalise(limit(normalise(x, 0), 1.6), -1);
+}
+
+function start() {
+  const x = new Float64Array(Math.round(0.17 * SR));
+  bell(x, 1175, 0, { tau: 0.04, length: 0.1, octave: 0.08 });
+  bell(x, 1760, 0.06, { tau: 0.045, length: 0.11, octave: 0.08 });
+  return normalise(x, -2);
+}
+
+function stop() {
+  const x = new Float64Array(Math.round(0.24 * SR));
+  bell(x, 880, 0, { tau: 0.05, length: 0.12, octave: 0.1 });
+  bell(x, 587, 0.075, { tau: 0.07, length: 0.165, octave: 0.1 });
+  return normalise(x, -9);
 }
 
 // ——— Measuring ———
@@ -201,8 +260,9 @@ if (process.argv[2] === '--measure') {
   }
 } else {
   const dir = path.join(__dirname, '..', 'assets', 'audio');
-  fs.writeFileSync(path.join(dir, 'mistake-word.wav'), wav(word()));
-  fs.writeFileSync(path.join(dir, 'mistake-slip.wav'), wav(slip()));
-  measure(path.join(dir, 'mistake-word.wav'), 1);
-  measure(path.join(dir, 'mistake-slip.wav'), 1);
+  const files = { 'mistake-word': word, 'mistake-slip': slip, 'mistake-word-full': wordFull, 'mistake-slip-full': slipFull, 'take-start': start, 'take-stop': stop };
+  for (const [name, make] of Object.entries(files)) {
+    fs.writeFileSync(path.join(dir, `${name}.wav`), wav(make()));
+    measure(path.join(dir, `${name}.wav`), 1);
+  }
 }

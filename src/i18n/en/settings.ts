@@ -296,6 +296,11 @@ export const settings = {
     showPastSub: 'Lightly, until each is said right on 2 different days',
     mistakeSound: 'Sound on a mistake',
     mistakeSoundSub: 'A tap and a sound: two notes for a wrong word, one for a wrong haraka or letter',
+    /** The same switch where a take's start and stop are heard too (RECITE-53, lib/release/tapsAndSounds). */
+    takeSounds: 'Sounds while you recite',
+    takeSoundsSub: 'When listening starts and stops, and on a mistake: two notes for a wrong word, one for a wrong haraka or letter',
+    /** On Android, where the start is only felt. */
+    stopSoundsSub: 'When listening stops, and on a mistake: two notes for a wrong word, one for a wrong haraka or letter',
     /** For every account that recites: Revisely Dev's, and the store app's once released (RECITE-26, lib/release/trainingTakes). */
     keep: 'Help improve mistake detection',
     /** Who hears them is the page's footer, two lines below (SET-8). */

@@ -694,3 +694,33 @@ describe('[SET-1] Settings: a short first level, a page per group', () => {
     expect(screen.getByText('Back up recordings')).toBeTruthy();
   });
 });
+
+describe('the switch for what a take sounds like (RECITE-53)', () => {
+  afterEach(() => {
+    jest.restoreAllMocks();
+    mockDev = false;
+  });
+
+  it('Revisely Dev: its name and line cover the start, the stop and the mistakes', async () => {
+    mockDev = true;
+    await renderV2('mushaf');
+    expect(screen.getByText('Sounds while you recite')).toBeTruthy();
+    expect(screen.getByText(/^When listening starts and stops, and on a mistake/)).toBeTruthy();
+    expect(screen.getByTestId('settings-recite-sound').props.accessibilityLabel).toBe('Sounds while you recite');
+  });
+
+  it('Revisely Dev on Android: the start is only felt there, so its line leaves it out', async () => {
+    jest.replaceProperty(jest.requireActual('react-native').Platform, 'OS', 'android');
+    mockDev = true;
+    await renderV2('mushaf');
+    expect(screen.getByText('Sounds while you recite')).toBeTruthy();
+    expect(screen.getByText(/^When listening stops, and on a mistake/)).toBeTruthy();
+  });
+
+  it('the store app: as it was, since only a mistake sounds there', async () => {
+    await renderV2('mushaf');
+    expect(screen.getByText('Sound on a mistake')).toBeTruthy();
+    expect(screen.queryByText('Sounds while you recite')).toBeNull();
+    expect(screen.getByTestId('settings-recite-sound').props.accessibilityLabel).toBe('Sound on a mistake');
+  });
+});

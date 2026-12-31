@@ -24,6 +24,8 @@ import { spacing } from '../../theme/spacing';
 import { CAPSULE_HEIGHT } from '../reader/PlayerCapsule';
 import { READER_HEADER_HEIGHT } from '../reader/ReaderFrame';
 import { UndoToast } from '../revision/UndoToast';
+import { feelTap } from '../../design/tapFeel';
+import { takeCue } from '../../lib/reciteLive/takeCue';
 import { isATake } from '../../lib/reciteLive/takeEnough';
 import { toAyahRef } from '../../lib/verses';
 import type { AyahRef } from '../../lib/ayahBounds';
@@ -541,6 +543,8 @@ export function useReciteLayer({
   const [unmarked, setUnmarked] = useState(false);
   const startMode = useCallback(
     (mode: ReciteMicMode, span: TakeSpan | null = null, reveal: Revealed = NOTHING_SHOWN) => {
+      // Felt at the tap, whatever it leads to (RECITE-53): the take's own start is a moment later.
+      takeCue.tapped(mode !== 'record' && reciteSettings.mistakeSound);
       setUnmarked(false);
       const asksPremium = mode === 'check' || (mode === 'recite' && reciteSettings.markMistakes);
       if (mode !== 'record' && asksPremium && !premium.known && premiumFirstEnabled()) {
@@ -549,7 +553,7 @@ export function useReciteLayer({
       }
       begin(mode, span, reveal);
     },
-    [begin, premium.known, reciteSettings.markMistakes],
+    [begin, premium.known, reciteSettings.markMistakes, reciteSettings.mistakeSound],
   );
   const beginRef = useRef(begin);
   beginRef.current = begin;
@@ -629,6 +633,7 @@ export function useReciteLayer({
   // Switched to hidden during a take, everything behind the reciter stays and only what is ahead hides; after a take,
   // everything hides (RECITE-21).
   const toggleHidden = useCallback(() => {
+    feelTap('light');
     const hide = !hidden;
     setRevealed(hide && qw ? revealedOnHide(qw, currentPage, { running: takeRunning, startWord: liveInfo.startWord }) : NOTHING_SHOWN);
     setHiddenAfterTake(hide && !takeRunning);
@@ -2105,6 +2110,7 @@ export function useReciteLayer({
             if (asked) {
               setRevealed(asked.reveal);
               setPeeked(NOTHING_PEEKED);
+              takeCue.tapped(reciteSettings.mistakeSound);
               void live.start(asked.mode, asked.span);
             }
           }}

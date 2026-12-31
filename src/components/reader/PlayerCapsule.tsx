@@ -10,6 +10,7 @@ import { speedLabel } from '../../lib/playbackPlan';
 import type { RecitationState } from '../../lib/recitation';
 import type { Anchor } from './SpeedMenu';
 import { t } from '../../i18n';
+import { feelTap } from '../../design/tapFeel';
 
 /** The room the reader keeps free under the page, and the height of a take's bar (its Arabic words need it). */
 export const CAPSULE_HEIGHT = 52;
@@ -208,7 +209,10 @@ export function PlayerCapsule({ player, page, record, timer, trailing, compact, 
 
   const playPause = (
     <Pressable
-      onPress={playing ? player.onPause : player.onResume}
+      onPress={() => {
+        feelTap('light');
+        (playing ? player.onPause : player.onResume)();
+      }}
       hitSlop={6}
       style={[styles.playBtn, { backgroundColor: fill }]}
       accessibilityRole="button"
