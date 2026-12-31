@@ -76,6 +76,7 @@ it('[MEM-5] [MEM-6] memorized today and added from Activity: a new day where the
   await press(app, 'sheet-action-own');
   await app.until(() => has(app, 'plan-tomorrow-too'), 'the switch');
   expect(app.screen.getByTestId('plan-tomorrow-too').props.value).toBe(true);
+  expect(words(app, 'day-item-1')).toMatch(/10 pages, \+5 once$/);
   expect(has(app, 'plan-not-in-plan')).toBe(false);
   const saved = await save(app, [pagesRange(75, 84), pagesRange(85, 94), pagesRange(50, 59), pagesRange(60, 69), pagesRange(70, 74)]);
   // The plan was made today, so today has an entry of its own and tomorrow's pages wait beside it.
@@ -125,6 +126,7 @@ it('[MEM-6] pages that belong inside today’s day, with today half done: today 
   expect(words(app, 'sheet-action-join')).toBe('With the pages around them, 10 pages, then 13 pages\nIn your revision from Wednesday 4 November\nAlso tomorrow, once: 11 pages that day');
   await press(app, 'sheet-action-join');
   await app.until(() => has(app, 'plan-tomorrow-too'), 'the switch');
+  expect(words(app, 'day-item-0')).toMatch(/13 pages, 3 of them from Wed,? 4 Nov$/);
   await app.act(async () => {
     app.mods.rtl.fireEvent(app.screen.getByTestId('plan-tomorrow-too'), 'valueChange', false);
   });

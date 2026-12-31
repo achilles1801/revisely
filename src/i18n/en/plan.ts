@@ -125,8 +125,8 @@ export const plan = {
     days_other: '{{count}} days',
     dailyAmount: 'Daily amount',
     useAutomaticSchedule: 'Use automatic schedule',
-    /** Pages not in a custom plan: "Add Al-Mulk". */
-    addOutside: 'Add {{name}}',
+    /** The Add sheet; the pages are named under it. */
+    addToPlan: 'Add to your plan',
     /** Where they belong in the mushaf (MEM-6): on the day of the pages before and after them, or a new day there. */
     withAround_one: 'With the pages around it',
     withAround_other: 'With the pages around them',
@@ -153,6 +153,9 @@ export const plan = {
     tomorrowTooRest: 'Once. Tomorrow is a rest day; with this it has {{pages}}.',
     tomorrowTooOff: 'Tomorrow stays at {{pages}}.',
     tomorrowTooOffRest: 'Tomorrow stays a rest day.',
+    /** After a day's own line in "Your days": "8 pages · +6 once", "9 pages · 1 of them from Fri, 6 Nov". */
+    onceToo: '+{{n}} once',
+    fromLater: '{{n}} of them from {{day}}',
     pages: 'Pages',
     pagesFooter: 'How many pages you revise on a typical day.',
     juzFooter: 'How many whole ajzaʼ you revise on a typical day.',

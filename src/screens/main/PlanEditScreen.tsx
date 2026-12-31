@@ -274,18 +274,19 @@ export default function PlanEditScreen() {
     setAdding(pagesToAdd);
     setNotInPlanOpen(true);
   }, [route.params?.add, user, navigation, outsidePlan]);
-  const dayWords = (n: number) =>
+  // Short where two dates, or a date in a day's row, would run over the line ("Fri, 6 Nov").
+  const dayWords = (n: number, length: 'long' | 'short' = 'long') =>
     n === 0
       ? t('plan.edit.today')
       : n === 1
         ? t('plan.edit.tomorrow')
-        : formatDate(new Date(revisionDate.getFullYear(), revisionDate.getMonth(), revisionDate.getDate() + n), { weekday: 'long', day: 'numeric', month: 'long' }, 'en-GB');
+        : formatDate(new Date(revisionDate.getFullYear(), revisionDate.getMonth(), revisionDate.getDate() + n), { weekday: length, day: 'numeric', month: length }, 'en-GB');
   const whenWords = (when: { first: number; last: number } | null | undefined) =>
     !when
       ? null
       : when.first === when.last
         ? t('plan.edit.comesUp', { day: dayWords(when.first) })
-        : t('plan.edit.comesUpBetween', { first: dayWords(when.first), last: dayWords(when.last) });
+        : t('plan.edit.comesUpBetween', { first: dayWords(when.first, 'short'), last: dayWords(when.last, 'short') });
   // Under each way: the size, the day, and "Also tomorrow, once: 27 pages that day".
   const choiceWords = ({ how, plan, when, waits, own = 0, withThem = 0 }: (typeof choices)[number]) => {
     const size =
@@ -297,6 +298,13 @@ export default function PlanEditScreen() {
     const also = waits ? t(own === 0 ? 'plan.edit.alsoTomorrowRest' : 'plan.edit.alsoTomorrow', { pages: pageCountLabel(withThem) }) : null;
     return [size, whenWords(when), also].filter(Boolean).join('\n');
   };
+  // In "Your days", what those days hold that the plan's own pages don't say: the added ones tomorrow has once, and those in
+  // today's day that wait for its next turn.
+  const dayNotes: Record<number, string> = {};
+  const later = addedNow ? fromNextTurn.filter((p) => days[0]?.includes(p)) : [];
+  const laterFrom = later.length > 0 ? comingUp(savedWith(days, fromNextTurn), later)?.when?.first : null;
+  if (laterFrom) dayNotes[0] = t('plan.edit.fromLater', { n: later.length, day: dayWords(laterFrom, 'short') });
+  if (addedNow?.waits && tomorrowToo) dayNotes[1] = t('plan.edit.onceToo', { n: addedNow.withThem - addedNow.own });
 
   // ---- Leaving with unsaved edits ------------------------------------------
   // The swipe back is off while there are edits, and any way out goes through the confirm below. usePreventRemove, not a
@@ -708,6 +716,7 @@ export default function PlanEditScreen() {
           >
             <GroupedRow
               title={outsideName}
+              titleLines={3}
               subtitle={pageCountLabel(outsidePlan.length)}
               icon="leaf-outline"
               value={t('plan.edit.add')}
@@ -725,7 +734,7 @@ export default function PlanEditScreen() {
           <GroupedSection header={t('plan.edit.added')}>
             <GroupedRow
               title={nameOf(addedNow.pages)}
-              titleLines={2}
+              titleLines={3}
               subtitle={[pageCountLabel(addedNow.pages.length), whenWords(addedNow.when)].filter(Boolean).join(between())}
               icon="leaf-outline"
               testID="plan-added"
@@ -760,6 +769,7 @@ export default function PlanEditScreen() {
           >
             <ReorderableDayList
               days={days}
+              notes={dayNotes}
               limit={showAll ? undefined : COLLAPSED_DAYS}
               today={today}
               scroll={scrollLink}
@@ -861,7 +871,10 @@ export default function PlanEditScreen() {
       <ActionSheet
         visible={notInPlanOpen}
         onClose={() => setNotInPlanOpen(false)}
-        title={t('plan.edit.addOutside', { name: nameOf(toAdd) })}
+        title={t('plan.edit.addToPlan')}
+        // Under the title, where the longest names have the room they need (a title is cut after two lines).
+        message={[nameOf(toAdd), pageCountLabel(toAdd.length)].filter(Boolean).join(between())}
+        messageMaxScale={CHROME_SCALE}
         actions={choices.map((choice) => ({
           key: choice.how,
           label: choice.how === 'join' ? t('plan.edit.withAround', { count: toAdd.length }) : t('plan.edit.newDay'),
