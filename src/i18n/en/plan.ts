@@ -154,7 +154,7 @@ export const plan = {
     tomorrowTooRest: 'Once. Tomorrow is a rest day; with this it has {{pages}}.',
     tomorrowTooOff: 'Tomorrow stays at {{pages}}.',
     tomorrowTooOffRest: 'Tomorrow stays a rest day.',
-    /** After a day's own line in "Your days": "8 pages · +6 once", "9 pages · 1 of them from Fri, 6 Nov". */
+    /** After a day's own line in "Your days": "8 pages · +6 once", "9 pages · 1 of them from Fri 6 Nov". */
     onceToo: '+{{n}} once',
     fromLater_one: '{{count}} of them from {{day}}',
     fromLater_other: '{{count}} of them from {{day}}',

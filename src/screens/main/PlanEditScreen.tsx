@@ -69,7 +69,7 @@ import { getRevisionDateForUser } from '../../lib/fajrBoundary';
 import { partlyMemorizedAyahs, revisablePages } from '../../lib/memorizedAyahs';
 import { describePagesToRevise } from '../../lib/passages';
 import { sittingsEnabled } from '../../lib/sitting';
-import { between, formatDate, t } from '../../i18n';
+import { between, dayMonth, t } from '../../i18n';
 
 type NavigationProp = NativeStackNavigationProp<HomeStackParamList, 'PlanEdit'>;
 type RouteProps = RouteProp<HomeStackParamList, 'PlanEdit'>;
@@ -274,13 +274,13 @@ export default function PlanEditScreen() {
     setAdding(pagesToAdd);
     setNotInPlanOpen(true);
   }, [route.params?.add, user, navigation, outsidePlan]);
-  // Short where two dates, or a date in a day's row, would run over the line ("Fri, 6 Nov").
+  // Short where two dates, or a date in a day's row, would run over the line ("Fri 6 Nov").
   const dayWords = (n: number, length: 'long' | 'short' = 'long') =>
     n === 0
       ? t('plan.edit.today')
       : n === 1
         ? t('plan.edit.tomorrow')
-        : unbroken(formatDate(new Date(revisionDate.getFullYear(), revisionDate.getMonth(), revisionDate.getDate() + n), { weekday: length, day: 'numeric', month: length }, 'en-GB'));
+        : unbroken(dayMonth(new Date(revisionDate.getFullYear(), revisionDate.getMonth(), revisionDate.getDate() + n), { weekday: length, month: length }));
   const whenWords = (when: { first: number; last: number } | null | undefined) =>
     !when
       ? null

@@ -710,9 +710,9 @@ describe('memorized pages a custom plan doesn’t hold (MEM-6)', () => {
     });
   };
 
-  // The day `n` from today as the sheet says it ("Thursday 14 January").
+  // The day `n` from today as the sheet says it ("Thursday 14 January", "Thu 14 Jan": no comma, as dates are everywhere else).
   const inDays = (n: number, length: 'long' | 'short' = 'long') =>
-    new Date(today.getFullYear(), today.getMonth(), today.getDate() + n).toLocaleDateString('en-GB', { weekday: length, day: 'numeric', month: length });
+    new Date(today.getFullYear(), today.getMonth(), today.getDate() + n).toLocaleDateString('en-GB', { weekday: length, day: 'numeric', month: length }).replace(',', '');
   // An action runs once the menu has gone (iOS: the modal's dismissal).
   const choose = async (key: string) => {
     fireEvent.press(screen.getByTestId(`sheet-action-${key}`));
