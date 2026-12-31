@@ -17,10 +17,16 @@
 // - The microphone is on while it plays, so the sound must never be heard as recitation: short bell notes with no
 //   speech-like run of harmonics, from the earpiece at the top of the phone, played without taking the audio
 //   (claimAudio would stop the take). With headphones, in them.
+// - Android: the tap alone, no sound (Dec 30 2026). Its loudspeaker plays the sound 15 to 29 dB louder in the microphone than
+//   the voice (four sounds in kept takes; the 24 in all six kept takes that have one changed no mark). Mixed at 24 dB over
+//   the voice into 34 other kept takes, 661 sounds: through the server, 12 false marks in the results and 5 during the take
+//   (words said, marked as skipped), and 2 hidden; checked on the phone, 15, 8 and 5. 14 dB lower still changed 10 either
+//   way; 38 dB lower, too quiet to hear, 1. Android vibrates while the microphone is on.
 // - Settings → Mushaf and Recite → "Sound on a mistake" turns it off (sound and tap). It plays in silent mode, as the take's audio
 //   session does; the volume buttons set how loud.
 
 import { createAudioPlayer, type AudioPlayer } from 'expo-audio';
+import { Platform } from 'react-native';
 import { hapticOf } from '../../design/haptics';
 import { isMistake, markGroup, type Mark } from './contract';
 import { logger } from '../logger';
@@ -86,8 +92,12 @@ const FILES: Record<CueSound, () => number> = {
 };
 const players: Partial<Record<CueSound, AudioPlayer>> = {};
 
+/** Whether a mistake is heard as well as felt: not on Android (see above). */
+export const mistakeIsHeard = (): boolean => Platform.OS !== 'android';
+
 /** A cue's sound, from a player made once for each sound and kept (playing it again is a seek and a play). */
 export function playCueSound(which: CueSound): void {
+  if (!mistakeIsHeard()) return;
   try {
     let p = players[which];
     if (!p) {

@@ -296,6 +296,9 @@ export const settings = {
     showPastSub: 'Lightly, until each is said right on 2 different days',
     mistakeSound: 'Sound on a mistake',
     mistakeSoundSub: 'A tap and a sound: two notes for a wrong word, one for a wrong haraka or letter',
+    /** The same switch on Android, where a mistake is felt and not heard (lib/reciteLive/mistakeCue). */
+    mistakeTap: 'Vibrate on a mistake',
+    mistakeTapSub: 'A short vibration as each one is marked',
     /** For every account that recites: Revisely Dev's, and the store app's once released (RECITE-26, lib/release/trainingTakes). */
     keep: 'Help improve mistake detection',
     /** Who hears them is the page's footer, two lines below (SET-8). */

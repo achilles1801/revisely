@@ -115,6 +115,7 @@ import { BadgeMark } from '../../components/account/BadgeMark';
 import { GoogleGIcon } from '../../components/GoogleGIcon';
 import { accountPhotoLink, canPickPhoto, googlePhotoOf, pickPhoto, removePhoto, restoreGooglePhoto, setPhoto, useAccountPhoto } from '../../lib/accountPicture';
 import { checkLevel, maddChecked, setReciteCheckSettings, strictOffered, trainingSwitchOn, useReciteCheckSettings } from '../../lib/reciteCheck/settings';
+import { mistakeIsHeard } from '../../lib/reciteLive/mistakeCue';
 import { trainingTakesOffered } from '../../lib/release/trainingTakes';
 import { TEST_LENGTHS, type TestLength } from '../../lib/reciteLive/testLength';
 import { getJuzForPage } from '../../lib/quranData';
@@ -1190,14 +1191,14 @@ export default function SettingsScreen() {
                 />
                 {devAreaOn('reciteExtras') ? (
                   <Row
-                    icon="volume-medium-outline"
-                    label={t('settings.recite.mistakeSound')}
-                    subtitle={t('settings.recite.mistakeSoundSub')}
+                    icon={mistakeIsHeard() ? 'volume-medium-outline' : 'phone-portrait-outline'}
+                    label={t(mistakeIsHeard() ? 'settings.recite.mistakeSound' : 'settings.recite.mistakeTap')}
+                    subtitle={t(mistakeIsHeard() ? 'settings.recite.mistakeSoundSub' : 'settings.recite.mistakeTapSub')}
                     rightSlot={
                       <SettingSwitch
                         value={reciteCheckSettings.mistakeSound}
                         onValueChange={(mistakeSound) => setReciteCheckSettings(user?.id, { mistakeSound })}
-                        accessibilityLabel={t('settings.recite.mistakeSound')}
+                        accessibilityLabel={t(mistakeIsHeard() ? 'settings.recite.mistakeSound' : 'settings.recite.mistakeTap')}
                         testID="settings-recite-sound"
                       />
                     }

@@ -261,6 +261,8 @@ export const settings: NonNullable<ArStrings['settings']> = {
     showPastSub: 'بلون خفيف، حتى تقرأ كل واحد منها صحيحًا في يومين مختلفين',
     mistakeSound: 'صوت عند الخطأ',
     mistakeSoundSub: 'اهتزاز خفيف وصوت: نغمتان للكلمة الخاطئة، ونغمة واحدة للخطأ في الحركة أو الحرف',
+    mistakeTap: 'اهتزاز عند الخطأ',
+    mistakeTapSub: 'اهتزاز قصير عند تحديد كل خطأ',
     keep: 'ساعد في تحسين تحديد الأخطاء',
     keepSub: 'تساعد تلاواتك ونتائجها في تدريبه',
   },

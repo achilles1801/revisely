@@ -694,3 +694,22 @@ describe('[SET-1] Settings: a short first level, a page per group', () => {
     expect(screen.getByText('Back up recordings')).toBeTruthy();
   });
 });
+
+describe('the switch for a mistake as it is marked (RECITE-15)', () => {
+  const { Platform } = jest.requireActual('react-native');
+  afterEach(() => jest.restoreAllMocks());
+
+  it('an iPhone: a sound and a tap', async () => {
+    await renderV2('mushaf');
+    expect(screen.getByText('Sound on a mistake')).toBeTruthy();
+    expect(screen.queryByText('Vibrate on a mistake')).toBeNull();
+  });
+
+  it('Android: a vibration, since no sound plays there', async () => {
+    jest.replaceProperty(Platform, 'OS', 'android');
+    await renderV2('mushaf');
+    expect(screen.getByText('Vibrate on a mistake')).toBeTruthy();
+    expect(screen.queryByText('Sound on a mistake')).toBeNull();
+    expect(screen.getByTestId('settings-recite-sound').props.accessibilityLabel).toBe('Vibrate on a mistake');
+  });
+});

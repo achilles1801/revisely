@@ -552,7 +552,7 @@ export const NEW_GUIDE_SECTIONS: readonly GuideSection[] = [
       '- “Not clear” words stay amber on the page after the take too (and on a hidden page’s covers), remembered like a wrong haraka until the word is said clearly in 2 takes on 2 days; heard as Not clear again, it isn’t.',
       '- Mark mistakes checks Hafs ʿan ʿĀṣim only, no other riwayah yet.',
       '- When checking falls a few seconds behind, the bar says “Slow connection” until it catches up.',
-      '- Each new mistake plays a sound and a tap (two notes for red, one for amber; none for Not clear or tajweed), in silent mode too; Mushaf and Recite → “Sound on a mistake” turns it off. While recording, it plays from the earpiece.',
+      '- Each new mistake plays a sound and a tap (two notes for red, one for amber; none for Not clear or tajweed), in silent mode too; Mushaf and Recite → “Sound on a mistake” turns it off. While recording, it plays from the earpiece. On Android a mistake only vibrates (“Vibrate on a mistake”): the microphone would hear the sound.',
       '- A new mistake’s highlight grows out from its word and fades once as it lands, so the eye finds it (not with Reduce Motion).',
       '- Gone on into a similar ayah, the bar says where at once, the place first (“…, a similar ayah”, or “… others like it” when other ayat read the same so far); a tap opens the mark. The summary names it too. On a small phone the score steps aside for a moment so the line fits.',
       '- When it loses their place for a few seconds (they went far off the page’s words), the bar says “Finding your place…” until it finds them again; after 10 seconds, “Finding your place: turn to your page” (turning to the page they’re on finds them at once).',
