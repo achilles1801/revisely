@@ -697,6 +697,7 @@ describe('[SET-1] Settings: a short first level, a page per group', () => {
 
 describe('the switch for what a take sounds like (RECITE-53)', () => {
   afterEach(() => {
+    jest.restoreAllMocks();
     mockDev = false;
   });
 
@@ -706,6 +707,14 @@ describe('the switch for what a take sounds like (RECITE-53)', () => {
     expect(screen.getByText('Sounds while you recite')).toBeTruthy();
     expect(screen.getByText(/^When listening starts and stops, and on a mistake/)).toBeTruthy();
     expect(screen.getByTestId('settings-recite-sound').props.accessibilityLabel).toBe('Sounds while you recite');
+  });
+
+  it('Revisely Dev on Android: the start is only felt there, so its line leaves it out', async () => {
+    jest.replaceProperty(jest.requireActual('react-native').Platform, 'OS', 'android');
+    mockDev = true;
+    await renderV2('mushaf');
+    expect(screen.getByText('Sounds while you recite')).toBeTruthy();
+    expect(screen.getByText(/^When listening stops, and on a mistake/)).toBeTruthy();
   });
 
   it('the store app: as it was, since only a mistake sounds there', async () => {

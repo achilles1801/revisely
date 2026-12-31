@@ -1,9 +1,9 @@
 // A take's start and stop, felt and heard (BEHAVIOUR.md RECITE-53, Revisely Dev; a user report, Dec 30 2026: "when you
 // click the recite button for mistake detection your phone should have a lil tactile press", "add sounds for starting and
 // stopping"). The order is the rule: the vibration before the microphone opens (iOS mutes it after), the start sound only
-// once it is on, the stop sound only once it is off. The real session screen, opened from Home, against the emulators; the
-// microphone, the player and the vibrator are stand-ins that write down when each was asked, and the checker is a stand-in
-// at its socket.
+// once it is on and nobody is reciting yet, the stop sound only once it is off. The real session screen, opened from Home,
+// against the emulators; the microphone, the player and the vibrator are stand-ins that write down when each was asked, and
+// the checker is a stand-in at its socket.
 
 import { setNow, setZone, ZONES } from '../harness/clock';
 import { newAccount, pagesRange } from '../harness/account';
@@ -14,11 +14,13 @@ import { OpenApp, Phone } from '../harness/phone';
 import type { LiveEvent } from '../../../src/lib/reciteLive/contract';
 
 const mockLog: string[] = [];
+const mockMic: { hear?: (pcm: Int16Array) => void } = {};
 jest.mock('../../../src/lib/recite/micSource', () => ({
   ...jest.requireActual('../../../src/lib/recite/micSource'),
   isMicStreamAvailable: () => true,
-  startMicStream: jest.fn(async () => {
+  startMicStream: jest.fn(async (handlers: { onAudio: (pcm: Int16Array) => void }) => {
     mockLog.push('mic on');
+    mockMic.hear = handlers.onAudio;
     return { stop: jest.fn(async () => void mockLog.push('mic off')) };
   }),
 }));
@@ -39,10 +41,13 @@ jest.mock('../../../assets/audio/take-start.wav', () => 'start');
 jest.mock('../../../assets/audio/take-stop.wav', () => 'stop');
 
 const say = (app: OpenApp, e: LiveEvent) => app.act(async () => mockChecker.onEvent?.(e));
+/** A tenth of a second from the microphone: a quiet room, or a voice. */
+const hear = (app: OpenApp, voice = false) =>
+  app.act(async () => mockMic.hear?.(Int16Array.from({ length: 1600 }, (_, i) => (voice ? 4000 : 60) * Math.sin(i * 0.3))));
 /** What happened since the last look, in order. */
 const since = () => mockLog.splice(0);
 
-it('[RECITE-53] the mic is felt before it listens and heard once it does; Pause, Resume and Stop too; no sound with “Sound on a mistake” off', async () => {
+it('[RECITE-53] the mic is felt before it listens and heard once it does; Pause, Resume and Stop too; no start sound over a voice; no sound at all with “Sounds while you recite” off', async () => {
   setZone(ZONES.kolkata);
   setNow('2026-12-29 20:00');
   const phone = new Phone();
@@ -90,6 +95,10 @@ it('[RECITE-53] the mic is felt before it listens and heard once it does; Pause,
   await app.until(() => app.screen.queryByTestId('recite-mic-badge-check') != null, 'the mic to mark mistakes');
   since();
   await begin();
+  // Nothing until the microphone has given something: a quiet room, so the start sound has something to say.
+  expect(mockLog).toEqual(['felt', 'mic on']);
+  await hear(app);
+  await hear(app);
   await app.until(() => mockLog.includes('start sound'), 'the start sound');
   expect(since()).toEqual(['felt', 'mic on', 'start sound']);
 
@@ -98,15 +107,29 @@ it('[RECITE-53] the mic is felt before it listens and heard once it does; Pause,
   await app.until(() => mockLog.includes('stop sound'), 'the pause to be heard');
   expect(since()).toEqual(['mic off', 'felt', 'stop sound']);
   await press('recite-resume');
+  await app.until(() => mockLog.includes('mic on'), 'the microphone on again');
+  await hear(app);
   await app.until(() => mockLog.includes('start sound'), 'the resume to be heard');
   expect(since()).toEqual(['felt', 'mic on', 'start sound']);
 
-  // "Sound on a mistake" off: still felt, and no sound at all.
+  // Reciting already as the microphone comes on: no start sound over their first word, then or later.
+  await press('recite-pause');
+  await app.until(() => mockLog.includes('stop sound'), 'the pause to be heard');
+  since();
+  await press('recite-resume');
+  await app.until(() => mockLog.includes('mic on'), 'the microphone on again');
+  await hear(app, true);
+  await hear(app);
+  await app.idle(100);
+  expect(since()).toEqual(['felt', 'mic on']);
+
+  // "Sounds while you recite" off: still felt, and no sound at all.
   await app.act(async () => settings.setReciteCheckSettings(setup.uid, { mistakeSound: false }));
   await press('recite-pause');
   await app.until(() => mockLog.includes('felt'), 'the pause to be felt');
   await press('recite-resume');
   await app.until(() => mockLog.includes('mic on'), 'the microphone on again');
+  await hear(app);
   await app.idle(100);
   expect(since()).toEqual(['mic off', 'felt', 'felt', 'mic on']);
   await app.act(async () => settings.setReciteCheckSettings(setup.uid, { mistakeSound: true }));

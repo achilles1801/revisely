@@ -948,7 +948,10 @@ export function useLiveRecitation({
         const thisTake = takeNo.current;
         const handlers = {
           // The current link's connection, whichever it is: a long recitation's next take gets the samples from its start.
-          onAudio: (pcm: Int16Array) => feedAudio(thisTake, pcm),
+          onAudio: (pcm: Int16Array) => {
+            takeCue.audio(pcm);
+            feedAudio(thisTake, pcm);
+          },
           // iOS took the microphone (a call, headphones out): the take ends there.
           onStop: () => stopFor('mic-lost'),
         };

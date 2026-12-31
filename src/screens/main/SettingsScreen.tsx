@@ -154,6 +154,7 @@ import { ScheduledRemindersRow } from '../../components/settings/ScheduledRemind
 import { useNotificationPermission } from '../../hooks/useNotificationPermission';
 import { ensureNotificationsPermission } from '../../lib/notifications';
 import { remindersWhileAwayEnabled } from '../../lib/release/remindersWhileAway';
+import { startIsHeard } from '../../lib/reciteLive/takeCue';
 import { tapsOn } from '../../lib/release/tapsAndSounds';
 import { forwardIcon, startInput } from '../../i18n/direction';
 import { useBeginnerHome } from '../../hooks/useBeginnerHome';
@@ -1193,7 +1194,7 @@ export default function SettingsScreen() {
                   <Row
                     icon="volume-medium-outline"
                     label={t(tapsOn('takeCues') ? 'settings.recite.takeSounds' : 'settings.recite.mistakeSound')}
-                    subtitle={t(tapsOn('takeCues') ? 'settings.recite.takeSoundsSub' : 'settings.recite.mistakeSoundSub')}
+                    subtitle={t(startIsHeard() ? 'settings.recite.takeSoundsSub' : tapsOn('takeCues') ? 'settings.recite.stopSoundsSub' : 'settings.recite.mistakeSoundSub')}
                     rightSlot={
                       <SettingSwitch
                         value={reciteCheckSettings.mistakeSound}

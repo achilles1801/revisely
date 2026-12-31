@@ -13,13 +13,15 @@ jest.mock('expo-audio', () => ({
     return {
       volume: 1,
       seekTo: async () => undefined,
-      play(this: { volume: number }) {
-        mockLog.push(`heard:${name}${this.volume < 1 ? ' softly' : ''}`);
+      play() {
+        mockLog.push(`heard:${name}`);
       },
     };
   }),
 }));
 
+// Read here, once: inside load() the name means that copy's own.
+const main = Platform;
 const real = Platform.OS;
 let os = 'ios';
 const on = (next: string) => ((Platform as { OS: string }).OS = os = next);
@@ -27,9 +29,11 @@ const on = (next: string) => ((Platform as { OS: string }).OS = os = next);
 const load = (): typeof import('../takeCue').takeCue => {
   let cue!: typeof import('../takeCue').takeCue;
   jest.isolateModules(() => {
-    const P = require('react-native').Platform;
-    P.OS = os;
-    Object.defineProperty(P, 'isPad', { configurable: true, get: () => pad });
+    // The module asks for the platform when a moment comes, from either copy: both say the same.
+    for (const P of [require('react-native').Platform, main]) {
+      P.OS = os;
+      Object.defineProperty(P, 'isPad', { configurable: true, get: () => pad });
+    }
     require('../../release/tapsAndSounds').setTapsForTests('takeCues', switched);
     cue = require('../takeCue').takeCue;
   });
@@ -37,6 +41,10 @@ const load = (): typeof import('../takeCue').takeCue => {
 };
 let switched = true;
 let pad = false;
+/** A tenth of a second of the microphone at about `db` dBFS, the voice in its second half only when `late`. */
+const heardAt = (db: number, late = false) =>
+  Int16Array.from({ length: 1600 }, (_, i) => (late && i < 800 ? 0 : Math.SQRT2 * 32767 * 10 ** (db / 20) * Math.sin(i * 0.3)));
+const QUIET = heardAt(-50);
 const since = async () => {
   await new Promise((r) => setTimeout(r, 0));
   return mockLog.splice(0);
@@ -59,6 +67,10 @@ describe('[RECITE-53] a take’s start and stop', () => {
     cue.tapped(true);
     expect(await since()).toEqual(['felt:impact', 'loaded:start']);
     cue.listening(true);
+    // The microphone is on, and nothing has come from it yet.
+    expect(await since()).toEqual([]);
+    cue.audio(QUIET);
+    cue.audio(QUIET);
     expect(await since()).toEqual(['heard:start']);
     // iOS mutes vibration while the microphone is on: nothing yet.
     cue.stopping();
@@ -67,30 +79,54 @@ describe('[RECITE-53] a take’s start and stop', () => {
     expect(await since()).toEqual(['felt:impact', 'loaded:stop', 'heard:stop']);
   });
 
-  it('Android: Stop is felt at the tap, once', async () => {
+  it('someone reciting already hears no start sound: it would sit on their first word', async () => {
+    on('ios');
+    const cue = load();
+    for (const voice of [heardAt(-20), heardAt(-34), heardAt(-30, true)]) {
+      cue.listening(true);
+      cue.audio(voice);
+      // Nor later in the take.
+      cue.audio(QUIET);
+      expect(await since()).toEqual([]);
+    }
+  });
+
+  it('stopped before the microphone gave anything: the start sound never plays, not in the next take’s place either', async () => {
+    on('ios');
+    const cue = load();
+    cue.listening(true);
+    cue.stopping();
+    cue.audio(QUIET);
+    expect(await since()).toEqual([]);
+  });
+
+  it('from a loudspeaker (Android, an iPad), beside the microphone: the start is felt and not heard, the stop both', async () => {
     on('android');
     const cue = load();
+    cue.tapped(true);
+    cue.listening(true);
+    cue.audio(QUIET);
     cue.stopping();
-    expect(await since()).toEqual(['felt:impact']);
+    // At the tap, once: Android vibrates while the microphone is on.
+    expect(await since()).toEqual(['felt:impact', 'felt:impact']);
     cue.stopped(true);
     expect(await since()).toEqual(['loaded:stop', 'heard:stop']);
-  });
-
-  it('from a loudspeaker (Android, an iPad) the start sound is soft: the microphone is beside it, already listening', async () => {
-    on('android');
-    load().listening(true);
-    expect(await since()).toEqual(['loaded:start', 'heard:start softly']);
     on('ios');
     pad = true;
-    load().listening(true);
-    expect(await since()).toEqual(['loaded:start', 'heard:start softly']);
+    const pads = load();
+    pads.listening(true);
+    pads.audio(QUIET);
+    expect(await since()).toEqual([]);
+    pads.stopped(true);
+    expect(await since()).toEqual(['felt:impact', 'loaded:stop', 'heard:stop']);
   });
 
-  it('“Sound on a mistake” off: felt, never heard', async () => {
+  it('“Sounds while you recite” off: felt, never heard', async () => {
     on('ios');
     const cue = load();
     cue.tapped(false);
     cue.listening(false);
+    cue.audio(QUIET);
     cue.stopping();
     cue.stopped(false);
     expect(await since()).toEqual(['felt:impact', 'felt:impact']);
@@ -110,6 +146,7 @@ describe('[RECITE-53] a take’s start and stop', () => {
       const cue = load();
       cue.tapped(true);
       cue.listening(true);
+      cue.audio(QUIET);
       cue.stopping();
       cue.stopped(true);
       expect(await since()).toEqual([]);

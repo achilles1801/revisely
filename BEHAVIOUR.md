@@ -1612,10 +1612,12 @@ Nov 11–16 2026). A revision session has the same mic (Nov 17 2026). The checki
   stopping").
   - The mic vibrates once as it's tapped, before the microphone opens; Stop, Pause and Resume do too. On an iPhone, Stop's
     and Pause's comes once the microphone is off (iOS mutes vibration while an app listens).
-  - A short rising sound plays once the microphone is on, never before, so nothing said after it is missed; a short
-    falling one plays once the microphone is off, so a take never hears it. Pause and Resume sound the same way. Neither
-    makes listening wait. A take that ends by itself (a call, the app left) plays nothing, and neither does Stop on a
-    paused take.
+  - On an iPhone a short rising sound plays once the microphone is on, never before, unless they are reciting already: the
+    microphone's first tenth of a second is listened to first, so it never sits on a word under way. On every phone a short
+    falling one plays once the microphone is off, so a take never hears it. Pause and Resume sound the same way. Neither makes
+    listening wait. A take that ends by itself (a call, the app left) plays nothing, and neither does Stop on a paused take.
+  - On Android (and an iPad) the start is felt, not heard: from a loudspeaker, louder in the microphone than the voice, the
+    start sound cost some takes their first word. The stop is felt and heard.
   - One switch for all of a take's sounds: with these, "Sound on a mistake" is called "Sounds while you recite", and its
     line names the start, the stop and the mistakes. Off, a take makes no sound at all. The vibration stays (iOS's System
     Haptics turns it off). In silent mode the sounds play, as a mistake's does.
