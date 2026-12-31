@@ -737,38 +737,128 @@ describe('memorized pages a custom plan doesn’t hold (MEM-6)', () => {
     });
   };
 
-  it('[MEM-6] an account that isn’t a tester sees them, named by their surahs and pages, and adds them to tomorrow’s pages', async () => {
+  // The day `n` from today as the sheet says it ("Thursday 14 January").
+  const inDays = (n: number) => new Date(today.getFullYear(), today.getMonth(), today.getDate() + n).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
+  // An action runs once the menu has gone (iOS: the modal's dismissal).
+  const choose = async (key: string) => {
+    fireEvent.press(screen.getByTestId(`sheet-action-${key}`));
+    await act(async () => {
+      screen.UNSAFE_getAllByType(Modal).find((m) => m.props.visible)?.props.onDismiss?.();
+    });
+  };
+  const openAdd = async () => {
+    fireEvent.press(screen.getByTestId('plan-not-in-plan'));
+    await act(async () => {});
+  };
+  const save = async () => {
+    fireEvent.press(screen.getByText('Save'));
+    await act(async () => {});
+    return (mockApp.saveUser as jest.Mock).mock.calls[0][0] as User;
+  };
+  const tomorrow = (() => {
+    const d = new Date(today.getFullYear(), today.getMonth(), today.getDate() + 1);
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  })();
+
+  it('[MEM-6] an account that isn’t a tester sees them, named by their surahs and pages; each way says the day, the size and tomorrow', async () => {
     withPlan();
     await mount(<PlanEditScreen />);
     expect(screen.getByText('Not in your plan')).toBeTruthy();
     expect(screen.getByText(/Al.Baqarah.* and An.Nas/)).toBeTruthy();
     expect(within(screen.getByTestId('plan-not-in-plan')).getByText('3 pages')).toBeTruthy();
-    fireEvent.press(screen.getByTestId('plan-not-in-plan'));
-    await act(async () => {});
-    expect(screen.getByText('With tomorrow’s pages')).toBeTruthy();
-    expect(screen.getByText('10 pages, then 13 pages')).toBeTruthy();
-    fireEvent.press(screen.getByTestId('sheet-action-tomorrow'));
-    // The action runs once the menu has gone (iOS: the modal's dismissal).
-    await act(async () => {
-      screen.UNSAFE_getAllByType(Modal).find((m) => m.props.visible)?.props.onDismiss?.();
-    });
-    // In the plan now (not saved yet): the section goes, and Save comes on.
-    expect(screen.queryByText('Not in your plan')).toBeNull();
-    expect(screen.getByTestId('plan-dirty')).toBeTruthy();
+    await openAdd();
+    // 29, 30 and 604 belong after 28, the plan's last page, in two days: 11 of its 13 pages with tomorrow's own 10 is 13.
+    expect(screen.getByText('With the pages around them')).toBeTruthy();
+    expect(screen.getByText(`8 pages, then 11 pages\nIn your revision from ${inDays(2)}\nAlso tomorrow, once: 13 pages that day`)).toBeTruthy();
+    expect(screen.getByText(`The cycle becomes 4 days\nIn your revision from ${inDays(3)}\nAlso tomorrow, once: 13 pages that day`)).toBeTruthy();
+    // Joining would make the biggest day of the plan (11 of 10): the new day is first.
+    expect(screen.getAllByTestId(/^sheet-action-/).map((a) => a.props.testID)).toEqual(['sheet-action-own', 'sheet-action-join']);
   });
 
-  it('[MEM-6] as a day of its own, tomorrow: the cycle grows by a day', async () => {
+  it('[MEM-6] with the pages around them: they join that day, and tomorrow has them too, once', async () => {
     withPlan();
     await mount(<PlanEditScreen />);
-    fireEvent.press(screen.getByTestId('plan-not-in-plan'));
-    await act(async () => {});
-    expect(screen.getByText('The cycle becomes 4 days')).toBeTruthy();
-    fireEvent.press(screen.getByTestId('sheet-action-own'));
-    // The action runs once the menu has gone (iOS: the modal's dismissal).
-    await act(async () => {
-      screen.UNSAFE_getAllByType(Modal).find((m) => m.props.visible)?.props.onDismiss?.();
-    });
+    await openAdd();
+    await choose('join');
+    // In the plan now (not saved yet): the section goes, Save comes on, and the switch is there, on.
+    expect(screen.queryByText('Not in your plan')).toBeNull();
+    expect(screen.getByTestId('plan-dirty')).toBeTruthy();
+    expect(within(screen.getByTestId('plan-added')).getByText(`3 pages · In your revision from ${inDays(2)}`)).toBeTruthy();
+    expect(screen.getByText('Once, before tomorrow’s own pages. Tomorrow is 13 pages.')).toBeTruthy();
+    const saved = await save();
+    expect(saved.customPlan?.days).toEqual([range(1, 10), range(11, 20), [...range(21, 30), 604]]);
+    expect(saved.carryOver).toMatchObject({ day: tomorrow, pages: [29, 30, 604], source: 'insights' });
+  });
+
+  it('[MEM-6] the switch off: tomorrow stays as it was, and only the plan is saved', async () => {
+    withPlan();
+    await mount(<PlanEditScreen />);
+    await openAdd();
+    await choose('own');
     expect(within(screen.getByTestId('plan-hero')).getByText('Every page comes round every 4 days')).toBeTruthy();
+    fireEvent(screen.getByTestId('plan-tomorrow-too'), 'valueChange', false);
+    expect(screen.getByText('Tomorrow stays at 10 pages.')).toBeTruthy();
+    const saved = await save();
+    expect(saved.customPlan?.days).toEqual([range(1, 10), range(11, 20), range(21, 28), [29, 30, 604]]);
+    expect(saved.carryOver ?? null).toBeNull();
+  });
+
+  it('[MEM-6] a rest day tomorrow says so, on and off', async () => {
+    withPlan();
+    (mockApp.user as User).customPlan!.days = [range(1, 10), [], range(11, 28)];
+    await mount(<PlanEditScreen />);
+    await openAdd();
+    expect(screen.getAllByText(/Also tomorrow, once, though it’s a rest day: 3 pages$/)).toHaveLength(2);
+    await choose('join');
+    expect(screen.getByText('Once. Tomorrow is a rest day; with this it has 3 pages.')).toBeTruthy();
+    fireEvent(screen.getByTestId('plan-tomorrow-too'), 'valueChange', false);
+    expect(screen.getByText('Tomorrow stays a rest day.')).toBeTruthy();
+  });
+
+  it('[MEM-6] pages that come up tomorrow anyway have no switch', async () => {
+    withPlan();
+    (mockApp.user as User).customPlan!.days = [range(1, 10), range(11, 28)];
+    await mount(<PlanEditScreen />);
+    await openAdd();
+    expect(screen.getByText('18 pages, then 21 pages\nIn your revision from tomorrow')).toBeTruthy();
+    await choose('join');
+    expect(screen.queryByTestId('plan-tomorrow-too')).toBeNull();
+    expect((await save()).carryOver ?? null).toBeNull();
+  });
+
+  it('[MEM-6] pages that belong inside today’s day: one choice, from its next turn, and today is saved as it was', async () => {
+    withPlan();
+    (mockApp.user as User).customPlan!.days = [[...range(1, 5), ...range(8, 10)], range(11, 30), [604]];
+    await mount(<PlanEditScreen />);
+    await openAdd();
+    expect(screen.getAllByTestId(/^sheet-action-/).map((a) => a.props.testID)).toEqual(['sheet-action-join']);
+    expect(screen.getByText(`8 pages, then 10 pages\nIn your revision from ${inDays(3)}\nAlso tomorrow, once: 22 pages that day`)).toBeTruthy();
+    await choose('join');
+    const saved = await save();
+    expect(saved.customPlan?.days[0]).toEqual(range(1, 10));
+    expect(saved.carryOver).toMatchObject({ day, pages: [...range(1, 5), ...range(8, 10)], skip: 10, next: { day: tomorrow, pages: [6, 7] } });
+  });
+
+  it('[MEM-6] one page: “it”, not “them”', async () => {
+    withPlan();
+    (mockApp.user as User).customPlan!.days = [range(1, 10), range(11, 20), range(21, 30)];
+    await mount(<PlanEditScreen />);
+    await openAdd();
+    expect(screen.getByText('With the pages around it')).toBeTruthy();
+    await choose('own');
+    expect(screen.getByText('Also revise it tomorrow')).toBeTruthy();
+  });
+
+  it('[MEM-5] [MEM-6] opened from Activity, Add is open for that day’s pages alone', async () => {
+    withPlan();
+    mockRoute.params = { add: [29, 30] };
+    await mount(<PlanEditScreen />);
+    expect(screen.getByText(/^Add Al.Baqarah/)).toBeTruthy();
+    expect(mockNavigation.setParams).toHaveBeenCalledWith({ add: undefined });
+    await choose('join');
+    // The others still wait under "Not in your plan".
+    expect(within(screen.getByTestId('plan-not-in-plan')).getByText('1 page')).toBeTruthy();
+    expect((await save()).customPlan?.days[2]).toEqual(range(21, 30));
   });
 
   it('[MEM-6] not on the automatic schedule, which holds every memorized page', async () => {

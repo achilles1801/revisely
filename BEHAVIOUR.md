@@ -3229,14 +3229,26 @@ Revo is the in-app assistant (it supersedes the Ask coach, whose rules above sti
   - Undo puts every page back as it was and takes the ayahs out of the day (MEM-3).
   - Memorized today, the block says where the pages stand in the plan. On an automatic plan it says when
     they first come up, with Revise them tomorrow and Edit schedule. On a custom plan, which doesn't
-    add new pages by itself, it offers Add to your plan: tomorrow's day of it with the pages added after
-    its own (it opened with them alone, and saving replaced the day).
+    add new pages by itself, it offers Add to your plan: the schedule editor with Add open for those pages
+    alone (MEM-6), so there is one way to add pages. (Until Dec 30 2026 it opened tomorrow's day with them
+    after its own, wherever they belonged.)
 
 - **MEM-6.** The schedule editor lists, under "Not in your plan", the memorized and partly
   memorized pages a custom plan doesn't hold, named by their ayahs. A custom plan never adds new pages by
-  itself. Add offers "With tomorrow's pages" (they join tomorrow's day) or "As a day of its own,
-  tomorrow" (the cycle grows by a day). Either is an edit to Save, and the list leaves at once. The
-  automatic schedule holds every memorized page, so it has no such list. An edit on the automatic schedule (a day
+  itself. Add puts them where they belong in the mushaf, so a plan in order stays in order (Majd, Dec 30 2026:
+  "yes"; they went on tomorrow, and a user's revision jumped from page 366 to 405):
+  - It offers "With the pages around them" (they join the day that holds the page before them; between two days, the
+    smaller) or "As a new day" (the cycle grows; no new day is bigger than the plan's biggest was). Pages that belong in
+    several places each go to their own. The one that makes a day bigger than any in the plan comes second.
+  - Today never changes, started or not. Pages that belong inside today's day join it from its next turn, and go right
+    after it when today also holds pages from earlier days or from Insights, which keep the day they are credited to.
+  - Each choice says when the pages come up, and what their day or the cycle becomes.
+  - Unless they come up today or tomorrow anyway, "Also revise them tomorrow" is on: once, in front of tomorrow's own
+    pages and on top of them, the plan as it is (as ACT-24's pages: a rest day too, beside leftovers, and kept by a
+    jump or a new plan made before then). Each choice says what tomorrow becomes with it, and after Add it is a switch.
+  - Add and the switch are edits to Save, and the list leaves at once.
+
+  The automatic schedule holds every memorized page, so it has no such list. An edit on the automatic schedule (a day
   changed, a new plan) says before Save that saving makes it a custom plan, which pages memorized later won't join by
   themselves.
 

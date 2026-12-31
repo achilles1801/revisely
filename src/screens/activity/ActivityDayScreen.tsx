@@ -71,8 +71,8 @@ import { previousIsoDay } from '../../lib/streak';
 import { describePageRuns, describeRevised, pageRuns } from '../../lib/pageRanges';
 import { ownRevised } from '../../lib/activityItems';
 import { layoutV2, typeV2 } from '../../theme/v2';
-import { addToPlanParams, putFirstTomorrow } from '../../lib/weakSpotActions';
-import { pagesAfterDeletingItem, partlyMemorizedAyahs, revisablePages } from '../../lib/memorizedAyahs';
+import { putFirstTomorrow } from '../../lib/weakSpotActions';
+import { pagesAfterDeletingItem, partlyMemorizedAyahs } from '../../lib/memorizedAyahs';
 import { customPlanAfterUnmemorizing } from '../../lib/memorizationChanges';
 import { MemorizationItem, memorizationItemsWithWaiting } from '../../lib/offline/memorizationItems';
 import { describePassage } from '../../lib/passages';
@@ -164,7 +164,7 @@ export default function ActivityDayScreen() {
   const memorizing = useMemorizing();
   // An add the day's blocks offer to undo (MEM-3), shown on the screen, above the tab bar and Revo.
   const [undoOffer, setUndoOffer] = useState<UndoOffer | null>(null);
-  const { day: today, date: revisionDate } = useRevisionDay(user);
+  const { day: today } = useRevisionDay(user);
   // A session of whole juz on the juz plan reads "Juz 1" (lib/pageRanges describeRevised).
   const juzPlan = useMemo(() => revisesByJuz(user), [user]);
   // The Revised and Memorized blocks from items replace the session rows and the log's copies (C2).
@@ -616,8 +616,8 @@ export default function ActivityDayScreen() {
                   .catch((err) => logger.warn('Could not put the pages first tomorrow', err));
               }}
               onEditSchedule={() => navigation.navigate('PlanEdit')}
-              // Added to tomorrow's day of the plan, beside its own pages (it opened with these alone).
-              onAddToPlan={(memorizedToday) => user && navigation.navigate('PlanDayEdit', addToPlanParams(user, revisablePages(pages), revisionDate, memorizedToday))}
+              // The schedule editor's Add, for these pages alone (MEM-5, MEM-6).
+              onAddToPlan={(memorizedToday) => navigation.navigate('PlanEdit', { add: memorizedToday })}
               onUndoOffer={setUndoOffer}
             />
           )}

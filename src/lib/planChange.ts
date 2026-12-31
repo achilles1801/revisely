@@ -45,23 +45,27 @@ function sameSet(a: number[], b: number[]): boolean {
  * null for the automatic schedule) on the revision day `revisionDate`.
  * `newPlan`: a plan built or loaded (not an edit of the one shown), or the
  * automatic schedule; it always takes over today.
+ * `fromNextTurn`: pages Add put inside today's own day (MEM-6). They join it from its next turn, so today stays exactly
+ * as it is, started or not, unless the day was also changed by hand.
  */
 export function userWithNewSchedule(
   before: User,
   schedule: Pick<User, 'customPlan'>,
-  ctx: { revisionDate: Date; memorized: UserPage[]; logs: RevisionLog[]; newPlan: boolean },
+  ctx: { revisionDate: Date; memorized: UserPage[]; logs: RevisionLog[]; newPlan: boolean; fromNextTurn?: readonly number[] },
 ): User {
-  const { revisionDate, memorized, logs, newPlan } = ctx;
+  const { revisionDate, memorized, logs, newPlan, fromNextTurn = [] } = ctx;
   const today = dateToLocalISODay(revisionDate);
   // The editor showed the schedule with any carry-over shift in it, so the
   // shift is now part of what was saved.
   const settled: User = { ...settleCarryOverForNewPlan(before), customPlan: schedule.customPlan };
 
-  const changesToday = !sameSet(
-    getPagesScheduledForDate(before, revisionDate, memorized),
-    getPagesScheduledForDate(settled, revisionDate, memorized),
-  );
-  if (!newPlan && !changesToday) return keepingToday(before, settled, revisionDate, memorized);
+  const was = getPagesScheduledForDate(before, revisionDate, memorized);
+  const now = getPagesScheduledForDate(settled, revisionDate, memorized);
+  if (!newPlan && sameSet(was, now)) return keepingToday(before, settled, revisionDate, memorized);
+  if (!newPlan && fromNextTurn.length > 0 && sameSet(was, now.filter((p) => !fromNextTurn.includes(p)))) {
+    const pages = getPagesForDay(before, revisionDate, memorized);
+    return { ...settled, carryOver: { day: today, pages, skip: now.length, ...keepLaterCarry(before, today) } };
+  }
 
   const memorizedSet = new Set(memorized.map((p) => p.pageNumber));
   const revised = revisedOn(logs, today).filter((p) => memorizedSet.has(p));

@@ -611,6 +611,16 @@ export const DEV_GUIDE_SECTIONS: readonly GuideSection[] = [
     ),
   },
   {
+    // For the store app too: these move to the 1.0.5 guide (NEW_GUIDE_SECTIONS), with one recording, before its next release.
+    title: 'Pages not in a custom plan',
+    covers: [],
+    routes: ['PlanEdit', 'ActivityDay'],
+    text: lines(
+      '- “Add to your plan” (the note after memorizing, or the day in Activity) opens “Edit schedule” with Add open; “Not in your plan” there lists every such page. “Add” puts them where they belong in the mushaf: “With the pages around them” (that day gets bigger) or “As a new day” (the cycle grows). Each says when they come up, which can be weeks away. Today never changes.',
+      '- “Also revise them tomorrow” (on after Add when they would wait longer; it can be turned off) puts them once before tomorrow’s own pages. Then Save. "With tomorrow’s pages" and "As a day of its own, tomorrow" are gone.',
+    ),
+  },
+  {
     // Nov 23 2026: the first step to Recite checking on the phone instead of the server (Majd: "get the model on phone").
     title: 'On-device model (Settings → Testing)',
     covers: ['ONDEV-1'],
@@ -782,7 +792,7 @@ export const FULL_GUIDE_SYSTEM = [
  */
 export const DEV_GUIDE_SYSTEM = [
   'Revisely Dev:',
-  '- They use Revisely Dev, the test app that installs beside Revisely and gets new features first. Everything in the guides holds there too; the Dev guide below adds what only Revisely Dev has. Answer the same way: the answer, then the path once, about 35 words.',
+  '- They use Revisely Dev, the test app that installs beside Revisely and gets new features first. Everything in the guides holds there too; the Dev guide below adds what only Revisely Dev has and, where they differ, replaces them. Answer the same way: the answer, then the path once, about 35 words.',
   '- What the Dev guide says needs a tester account is in their app only when the question says "Tester: yes". For anyone else, say it isn’t in their app yet.',
   '- Never invent a Dev feature, a button or a path either: what isn’t in the guides or the Dev guide, you aren’t sure exists.',
   '',

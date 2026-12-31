@@ -128,11 +128,32 @@ export const plan = {
     useAutomaticSchedule: 'Use automatic schedule',
     /** Pages not in a custom plan: "Add Al-Mulk". */
     addOutside: 'Add {{name}}',
-    withTomorrow: 'With tomorrow’s pages',
-    /** "20 pages, then 24 pages". */
+    /** Where they belong in the mushaf (MEM-6): on the day of the pages before and after them, or a new day there. */
+    withAround_one: 'With the pages around it',
+    withAround_other: 'With the pages around them',
+    newDay: 'As a new day',
+    /** The day they join: "20 pages, then 24 pages". */
     thenTotal: '{{now}}, then {{after}}',
-    ownDay: 'As a day of its own, tomorrow',
+    /** They join several days, each its own. */
+    daysGetBigger_one: '{{count}} day gets bigger',
+    daysGetBigger_other: '{{count}} days get bigger',
     cycleBecomes: 'The cycle becomes {{n}} days',
+    /** When they come up, `day` being "today", "tomorrow" or "Thursday 14 January". */
+    comesUp: 'In your revision from {{day}}',
+    comesUpBetween: 'In your revision from {{first}} to {{last}}',
+    today: 'today',
+    tomorrow: 'tomorrow',
+    /** Under each way to add, with "Also revise them tomorrow" on; `pages` is all of tomorrow, "27 pages". */
+    alsoTomorrow: 'Also tomorrow, once: {{pages}} that day',
+    alsoTomorrowRest: 'Also tomorrow, once, though it’s a rest day: {{pages}}',
+    /** After Add, until Save: the pages, and the switch. */
+    added: 'Added to your plan',
+    tomorrowToo_one: 'Also revise it tomorrow',
+    tomorrowToo_other: 'Also revise them tomorrow',
+    tomorrowTooOn: 'Once, before tomorrow’s own pages. Tomorrow is {{pages}}.',
+    tomorrowTooRest: 'Once. Tomorrow is a rest day; with this it has {{pages}}.',
+    tomorrowTooOff: 'Tomorrow stays at {{pages}}.',
+    tomorrowTooOffRest: 'Tomorrow stays a rest day.',
     pages: 'Pages',
     pagesFooter: 'How many pages you revise on a typical day.',
     juzFooter: 'How many whole ajzaʼ you revise on a typical day.',

@@ -145,7 +145,11 @@ describe('Revo’s guide names what the app has', () => {
     const untilReRecord = 'Recite the mistakes again';
     expect(NEW_GUIDE).toContain(`“${untilReRecord}”`);
     expect(NEW_GUIDE).toContain(`“${untilReRecord}” and "Recite your N mistakes here" are gone`);
-    const absent = labels.filter((l) => l !== untilReRecord).filter((l) =>
+    // MEM-6 (Dec 30 2026): the ways to add before pages went where they belong. Apps before 1.0.5 still show them, and
+    // the guide they are sent stays as it was (REVO-50); the newer guide says they are gone.
+    const beforeInOrder = ['With tomorrow’s pages', 'As a day of its own, tomorrow'];
+    for (const l of beforeInOrder) expect([REVO_GUIDE.includes(`“${l}”`), DEV_GUIDE.includes(`"${l}"`)]).toEqual([true, true]);
+    const absent = labels.filter((l) => l !== untilReRecord && !beforeInOrder.includes(l)).filter((l) =>
       l
         .split('…')
         .map((part) => part.trim().replace(/’/g, "'"))
