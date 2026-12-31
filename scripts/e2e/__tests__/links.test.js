@@ -25,7 +25,10 @@ afterEach(() => fs.rmSync(dir, { recursive: true, force: true }));
 const at = (agoS) => new Date(Date.now() - agoS * 1000).toISOString().slice(11, 23);
 /** A line of the app's log (src/lib/e2e/log.ts), written `agoS` seconds ago. */
 const appLog = (text, agoS = 0) =>
-  fs.appendFileSync(path.join(dir, 'app', 'Documents', 'e2e-log.txt'), `${at(agoS)} [app 2026-11-03T12:00Z] log ${text}\n`);
+  fs.appendFileSync(
+    path.join(dir, 'app', 'Documents', 'e2e-log.txt'),
+    `${at(agoS)} [app 2026-11-03T12:00Z] log ${text}\n`,
+  );
 
 /** The real xcrun's stand-in: `openurl` ends as told, everything is recorded. */
 function real({ says = '', status = 0 } = {}) {
@@ -59,10 +62,16 @@ const open = (env) => spawnSync(SHIM, ['simctl', 'openurl', 'UDID', LINK], { env
 
 test('everything but a link goes to the real xcrun as it is: arguments, environment, output and status', () => {
   const env = real();
-  const launch = spawnSync(SHIM, ['simctl', 'launch', 'UDID', 'com.revisionbuddy.app', '-e2eClock', 'a b'], { env, encoding: 'utf8' });
+  const launch = spawnSync(SHIM, ['simctl', 'launch', 'UDID', 'com.revisionbuddy.app', '-e2eClock', 'a b'], {
+    env,
+    encoding: 'utf8',
+  });
   expect(launch.stdout).toBe('out of launch\n');
   expect(spawnSync(SHIM, ['simctl', 'fails'], { env }).status).toBe(7);
-  expect(calls()).toEqual(['simctl|launch|UDID|com.revisionbuddy.app|-e2eClock|a b|TZ=Asia/Kathmandu', 'simctl|fails|TZ=Asia/Kathmandu']);
+  expect(calls()).toEqual([
+    'simctl|launch|UDID|com.revisionbuddy.app|-e2eClock|a b|TZ=Asia/Kathmandu',
+    'simctl|fails|TZ=Asia/Kathmandu',
+  ]);
 });
 
 test('a link that opens is done at once, without asking the app', () => {
@@ -109,16 +118,32 @@ describe('run.sh', () => {
     const tools = path.join(dir, 'tools');
     fs.mkdirSync(tools);
     fs.writeFileSync(path.join(dir, 'app', 'Documents', 'e2e-log.txt'), 'what the app said\n');
-    const tool = (name, body) => fs.writeFileSync(path.join(tools, name), `#!/usr/bin/env bash\n${body}\n`, { mode: 0o755 });
+    const tool = (name, body) =>
+      fs.writeFileSync(path.join(tools, name), `#!/usr/bin/env bash\n${body}\n`, { mode: 0o755 });
     // Maestro: which xcrun it would run, and a link that came late.
-    tool('maestro', `echo "$(command -v xcrun) \${E2E_XCRUN:-none}" >> "${dir}/found"\n[ -n "\${E2E_LATE_LINKS:-}" ] && echo "a link was late" >> "$E2E_LATE_LINKS"\nexit 0`);
+    tool(
+      'maestro',
+      `echo "$(command -v xcrun) \${E2E_XCRUN:-none}" >> "${dir}/found"\n[ -n "\${E2E_LATE_LINKS:-}" ] && echo "a link was late" >> "$E2E_LATE_LINKS"\nexit 0`,
+    );
     tool('xcrun', `[ "$2" = get_app_container ] && echo "${dir}/app"\nexit 0`);
-    tool('adb', 'case "$*" in *getprop*) echo America/Chicago ;; *ReactNativeJS*) echo "what the app said" ;; esac\nexit 0');
+    tool(
+      'adb',
+      'case "$*" in *getprop*) echo America/Chicago ;; *ReactNativeJS*) echo "what the app said" ;; esac\nexit 0',
+    );
     tool('curl', 'exit 0');
     const flow = path.join(dir, 'a.yaml');
     fs.writeFileSync(flow, 'appId: com.revisionbuddy.app\n---\n- launchApp\n');
-    const env = { ...process.env, PATH: `${tools}:${process.env.PATH}`, MAESTRO: path.join(tools, 'maestro'), E2E_DEVICE: 'test-device' };
-    Object.assign(env, { E2E_OUTPUT: path.join(dir, 'out'), E2E_CRASH_REPORTS: path.join(dir, 'none'), E2E_CRASH_WAIT: '0' });
+    const env = {
+      ...process.env,
+      PATH: `${tools}:${process.env.PATH}`,
+      MAESTRO: path.join(tools, 'maestro'),
+      E2E_DEVICE: 'test-device',
+    };
+    Object.assign(env, {
+      E2E_OUTPUT: path.join(dir, 'out'),
+      E2E_CRASH_REPORTS: path.join(dir, 'none'),
+      E2E_CRASH_WAIT: '0',
+    });
     for (const k of ['CI', 'GITHUB_ACTIONS', 'GITHUB_STEP_SUMMARY', 'E2E_REPEAT', 'E2E_RETRIES']) delete env[k];
     const r = spawnSync('bash', [path.join(root, '.maestro', 'run.sh'), platform, flow], { env, encoding: 'utf8' });
     return {
