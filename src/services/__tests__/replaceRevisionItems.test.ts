@@ -124,6 +124,7 @@ it('every place that makes documents together is known: none makes 10 new ones u
       'applyJournalNote', // a day's block, its first note, the note
       'applyPageUpdates', // updates
       'batchUpdatePages', // updates
+      'changeUserOnServer', // an update of the user's own document
       'createMissingPages', // pages: no look (firestore.rules)
       'deleteJournalEntry', // deletes
       'deleteLiveRecordingDoc', // a delete
