@@ -1460,7 +1460,10 @@ Nov 11–16 2026). A revision session has the same mic (Nov 17 2026). The checki
   mistake turns it off. In Revisely Dev each is about twice as loud on an iPhone (a user report, Dec 30 2026: "the
   error detection sound doesn't seem loud enough"): the same notes, fuller and a little longer, still under half a
   second. It stays in the earpiece: from a loudspeaker the microphone hears it louder than the voice, and marks change
-  more often. Android and an iPad, which play from the loudspeaker, don't get the fuller one. (Majd, Nov 20 2026:
+  more often. Android and an iPad, which play from the loudspeaker, don't get the fuller one; in Revisely Dev the
+  checker doesn't hear theirs over the voice (words said under it were marked as skipped): the app takes the sound's
+  notes down to the voice's level in the microphone's audio, for the second or so it lasts, and changes nothing else
+  (Majd, Dec 31 2026: "why would we turn off the sound?"). (Majd, Nov 20 2026:
   "there should be some like error sound ... so I know I just made a mistake"; Nov 27: "the error sounds when making
   mistakes are SUPER quiet i can barely hear it even with my max volume on. also different mistakes should have
   different sounds like red vs yellow".)

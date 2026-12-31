@@ -30,7 +30,8 @@ import { spanEndWord, TakeSpan } from '../../lib/reciteLive/span';
 import { stopTrace } from '../../lib/reciteLive/stopTrace';
 import { createTakeClock } from '../../lib/reciteLive/takeClock';
 import { createTakeStats } from '../../lib/reciteLive/takeStats';
-import { createMistakeCue, playCueSound, playCueTap } from '../../lib/reciteLive/mistakeCue';
+import { createCueFilter } from '../../lib/reciteLive/cueFilter';
+import { createMistakeCue, playCueSound, playCueTap, soundToKeepOut, type CueSound } from '../../lib/reciteLive/mistakeCue';
 import { takeCue } from '../../lib/reciteLive/takeCue';
 import { reportLongTake, reportUnfinishedTake } from '../../lib/reciteLive/takeReport';
 import { SavedTake, startTakeRecording, TakeRecording } from '../../lib/reciteLive/takeRecording';
@@ -354,7 +355,15 @@ export function useLiveRecitation({
   /** This take's long-take numbers have gone (once a take, whatever its answer). */
   const reportedLong = useRef(false);
   // A sound and a tap as a mistake is marked (Settings → Mushaf and Recite → Sound on a mistake; lib/reciteLive/mistakeCue).
-  const [cue] = useState(() => createMistakeCue({ now: () => Date.now(), sound: playCueSound, tap: playCueTap }));
+  /** Android's mistake sound, taken out of the microphone's audio before anything else has it. */
+  const [cueFilter] = useState(createCueFilter);
+  const [cue] = useState(() => {
+    const sound = (which: CueSound) => {
+      if (soundToKeepOut()) cueFilter.played(which);
+      playCueSound(which);
+    };
+    return createMistakeCue({ now: () => Date.now(), sound, tap: playCueTap });
+  });
   const soundRef = useRef(settings.mistakeSound);
   soundRef.current = settings.mistakeSound;
   const [words, setWords] = useState<QuranWords | null>(getQuranWords());
@@ -616,6 +625,9 @@ export function useLiveRecitation({
       });
   }, []);
 
+  /** Stop and Pause: the tenth of a second the filter may still hold goes on first. */
+  const letGo = useRef<() => void>(() => undefined);
+
   const stopMic = useCallback(async () => {
     const src = source.current;
     source.current = null;
@@ -648,6 +660,7 @@ export function useLiveRecitation({
   /** Stop: the audio ends, the checker sends its final answer, the live marks stay meanwhile. */
   const stopFor = useCallback(
     (why: StopWhy) => {
+      letGo.current();
       const t = traceRef.current;
       stopTrace.stop({
         mode: `${t.mode ?? '?'}${why === 'tap' ? '' : ` (${why})`}`,
@@ -808,6 +821,9 @@ export function useLiveRecitation({
     },
     [clock, linkSecs, rollOver],
   );
+  letGo.current = () => {
+    for (const part of cueFilter.flush()) feedAudio(takeNo.current, part);
+  };
 
   const start = useCallback(
     async (take: LiveMode, span: TakeSpan | null = null) => {
@@ -837,6 +853,7 @@ export function useLiveRecitation({
       shownT.current = 0;
       replayUntil.current = null;
       cue.reset();
+      cueFilter.flush();
       setMic('starting');
       clock.set(0);
       samples.current = 0;
@@ -950,7 +967,7 @@ export function useLiveRecitation({
           // The current link's connection, whichever it is: a long recitation's next take gets the samples from its start.
           onAudio: (pcm: Int16Array) => {
             takeCue.audio(pcm);
-            feedAudio(thisTake, pcm);
+            for (const part of cueFilter.feed(pcm)) feedAudio(thisTake, part);
           },
           // iOS took the microphone (a call, headphones out): the take ends there.
           onStop: () => stopFor('mic-lost'),
@@ -997,6 +1014,7 @@ export function useLiveRecitation({
     const src = source.current;
     if (!src || !conn.current || pausedRef.current) return;
     pausedRef.current = true;
+    letGo.current();
     source.current = null;
     setPaused(true);
     setMic('paused');
