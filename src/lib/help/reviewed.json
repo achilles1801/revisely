@@ -1,7 +1,7 @@
 {
   "home.today": {
     "SCHED-1": "e34c5d66002488e4",
-    "SCHED-2": "a1bf8ee8c1d7b7f1",
+    "SCHED-2": "c0531038ebb09739",
     "SCHED-3": "29523ed2e8b9d054",
     "JUMP-1": "a5e08653e04315a6",
     "HOME-3": "4de6662b2683af4e"
@@ -139,12 +139,12 @@
   },
   "schedule.new": {
     "SCHED-1": "e34c5d66002488e4",
-    "SCHED-2": "a1bf8ee8c1d7b7f1",
+    "SCHED-2": "c0531038ebb09739",
     "SCHED-4": "cd9b1e2c930dc819"
   },
   "schedule.new.off": {
     "SCHED-1": "e34c5d66002488e4",
-    "SCHED-2": "a1bf8ee8c1d7b7f1",
+    "SCHED-2": "c0531038ebb09739",
     "SCHED-4": "cd9b1e2c930dc819"
   },
   "activity.calendar": {

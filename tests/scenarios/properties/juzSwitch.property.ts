@@ -4,7 +4,8 @@
 import fc from 'fast-check';
 import { getPagesForDay, getPagesScheduledForDate, juzModeCycle, juzOfPageFor } from '../../../src/lib/algorithm';
 import { applyCarryOver, catchUpDayOf, duePagesOf, insightsPagesOn } from '../../../src/lib/carryOver';
-import { backFromMushafJuz, toMushafJuz } from '../../../src/lib/juzSwitch';
+import { jumpTo } from '../../../src/lib/jump';
+import { backFromMushafJuz, juzDaysMovedOn, toMushafJuz } from '../../../src/lib/juzSwitch';
 import { getPagesForSurah } from '../../../src/lib/quranData';
 import type { User, UserPage } from '../../../src/types';
 import { dayOf } from '../harness/clock';
@@ -128,16 +129,28 @@ it('[SCHED-2] a day with missed pages, or pages from Insights, added to it: toda
   expect(went).toBeGreaterThan(20);
 });
 
-it('[SCHED-2] put back: the same day exactly as it was; later, today as it is and no page missed', () => {
+it('[SCHED-2] put back: the same day, every day is what it was to be; later, today as it is and no page missed', () => {
+  let again = 0;
   fc.assert(
-    fc.property(planArb, fc.integer({ min: 1, max: 60 }), (p, later) => {
+    fc.property(planArb, fc.integer({ min: 1, max: 60 }), fc.option(fc.nat({ max: 603 })), (p, later, jump) => {
       const mem = memorizedPages(pagesOf(p.surahs));
-      const user = accountOf(p);
       const date = dayAt(START, p.n);
-      const after = { ...user, ...toMushafJuz(user, date, mem)! } as User;
+      const ctx = { revisionDate: date, memorized: mem, logs: [] };
+      const jumpIn = (u: User) => (jump == null ? u : jumpTo(u, { kind: 'juz', juz: juzOfPageFor(u)(mem[jump % mem.length].pageNumber) }, ctx)?.user ?? u);
+      // Jump to earlier the same day (its carry holds today) is kept by both.
+      const user = jumpIn(accountOf(p));
+      const move = toMushafJuz(user, date, mem);
+      if (!move) return;
+      const after = { ...user, ...move } as User;
       const sameDay = { ...after, ...backFromMushafJuz(after, date, mem)! } as User;
       expect(sameDay.juzDays).toBeNull();
       for (let i = 0; i < 40; i++) expect(getPagesForDay(sameDay, dayAt(date, i), mem)).toEqual(getPagesForDay(user, dayAt(date, i), mem));
+
+      // Started somewhere else after the move, the same day: what it started from before no longer counts.
+      const elsewhere = jumpIn(after);
+      const kept = backFromMushafJuz(elsewhere, date, mem);
+      if (jump != null && elsewhere.scheduleAnchorDate !== after.scheduleAnchorDate) again++;
+      if (kept) expect(today({ ...elsewhere, ...kept } as User, date, mem)).toEqual(today(elsewhere, date, mem));
 
       const then = dayAt(date, later);
       const back = { ...after, ...backFromMushafJuz(after, then, mem)! } as User;
@@ -147,6 +160,72 @@ it('[SCHED-2] put back: the same day exactly as it was; later, today as it is an
     }),
     { numRuns: runs(400) },
   );
+  expect(again).toBeGreaterThan(20);
+});
+
+it('[SCHED-2] Home says so on the day the days changed, and only then', () => {
+  fc.assert(
+    fc.property(planArb, (p) => {
+      const mem = memorizedPages(pagesOf(p.surahs));
+      const user = accountOf(p);
+      const date = dayAt(START, p.n);
+      const move = toMushafJuz(user, date, mem)!;
+      const after = { ...user, ...move } as User;
+      expect(juzDaysMovedOn(user, dayOf(date), mem)).toBe(false);
+      expect(juzDaysMovedOn(after, dayOf(date), mem)).toBe(move.scheduleAnchorDate != null);
+      expect(juzDaysMovedOn(after, dayOf(dayAt(date, 1)), mem)).toBe(false);
+      // An account made with them never moved; one on pages a day or a plan of its own sees no change.
+      expect(juzDaysMovedOn({ ...user, juzDays: { by: 'mushaf' } }, dayOf(date), mem)).toBe(false);
+      expect(juzDaysMovedOn({ ...after, scheduleMode: 'pages' }, dayOf(date), mem)).toBe(false);
+    }),
+    { numRuns: runs(300) },
+  );
+});
+
+it('[SCHED-2] pages a day, a plan of its own, or nothing memorized: only the mark, and no day changes', () => {
+  const mem = memorizedPages(pagesOf([28, 29, 30, 31]));
+  const juz = accountOf({ surahs: [], perDay: 1, n: 0, shift: 0 });
+  const mark = { juzDays: { by: 'mushaf', since: '2026-10-01', before: { anchor: juz.scheduleAnchorDate, shift: 0 } } };
+  expect(toMushafJuz({ ...juz, scheduleMode: 'pages' }, START, mem)).toEqual(mark);
+  expect(toMushafJuz({ ...juz, customPlan: { days: [[402]], cycleStartDate: '2026-10-01', direction: 'forward' } }, START, mem)).toEqual(mark);
+  expect(toMushafJuz(juz, START, [])).toEqual(mark);
+});
+
+it('[SCHED-2] a second phone on an older app, which doesn’t read the mark: none of today’s pages gone, then other days until it updates', () => {
+  const asOlder = (u: User): User => ({ ...u, juzDays: undefined });
+  const whole = memorizedPages(Array.from({ length: 604 }, (_, i) => i + 1));
+  const all = accountOf({ surahs: [], perDay: 1, n: 0, shift: 0 });
+  for (let n = 0; n < 30; n++) {
+    const date = dayAt(START, n);
+    const after = { ...all, ...toMushafJuz(all, date, whole)! } as User;
+    expect(getPagesForDay(asOlder(after), date, whole)).toEqual(getPagesForDay(after, date, whole));
+    // The whole Qur'an: the same juz each day, as it was grouped before.
+    for (let i = 1; i <= 30; i++) {
+      const here = new Set(getPagesForDay(after, dayAt(date, i), whole));
+      expect(getPagesForDay(asOlder(after), dayAt(date, i), whole).some((p) => here.has(p))).toBe(true);
+    }
+  }
+  let days = 0;
+  let another = 0;
+  fc.assert(
+    fc.property(planArb, (p) => {
+      const mem = memorizedPages(pagesOf(p.surahs));
+      const date = dayAt(START, p.n);
+      const user = accountOf(p);
+      const after = { ...user, ...toMushafJuz(user, date, mem)! } as User;
+      expect(getPagesForDay(asOlder(after), date, mem)).toEqual(expect.arrayContaining(getPagesForDay(after, date, mem)));
+      if (after.scheduleAnchorDate === user.scheduleAnchorDate || mem.length === 604) return;
+      for (let i = 1; i <= 10; i++) {
+        const here = new Set(getPagesForDay(after, dayAt(date, i), mem));
+        days++;
+        if (!getPagesForDay(asOlder(after), dayAt(date, i), mem).some((x) => here.has(x))) another++;
+      }
+    }),
+    { numRuns: runs(200) },
+  );
+  // Why the app that reads the mark goes out first: with part of the Qur'an, many of its days are another juz.
+  expect(another / days).toBeGreaterThan(0.3);
+  if (process.env.JUZ_SWITCH_FIGURES) console.log({ days, another });
 });
 
 it('[SCHED-2] the whole Qur’an, on every day of it: 15 pages at most come twice (Juz 3’s day, Al-Baqarah and Ali ʿImran)', () => {

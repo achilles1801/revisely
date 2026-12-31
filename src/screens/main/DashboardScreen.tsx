@@ -28,6 +28,7 @@ import { UpdateReadySheet } from '../../components/updates/UpdateReadySheet';
 import { StoreUpdateSheet } from '../../components/updates/StoreUpdateSheet';
 import { autoId } from '../../lib/offline/apply';
 import { logger } from '../../lib/logger';
+import { useJuzSwitch } from '../../hooks/useJuzSwitch';
 import { usePullToRefresh } from '../../hooks/usePullToRefresh';
 import { typography } from '../../theme/typography';
 import { spacing } from '../../theme/spacing';
@@ -106,6 +107,7 @@ import { HelpToast } from '../../components/help/HelpToast';
 import { describeStart, jumpTo, undoJump, type JumpTarget } from '../../lib/jump';
 import { revisesByJuz } from '../../lib/planBuilder';
 import type { User } from '../../types';
+import { juzDaysMovedOn } from '../../lib/juzSwitch';
 import { memorizedAyahs, revisablePages } from '../../lib/memorizedAyahs';
 import { surahSetsEnabled, useSurahSetsChanges } from '../../lib/release/surahSets';
 import { readActive } from '../../lib/surahSets/picks';
@@ -353,6 +355,14 @@ export default function DashboardScreen() {
   const aheadNext = home?.ahead ?? null;
   // Pages left over from the last few revision days, offered as "Add to today" (CARRY-1).
   const leftovers: Leftovers = home?.leftovers ?? NO_LEFTOVERS;
+
+  // An account from before moves to the mushaf's own ajzaʼ, once (SCHED-2, Revisely Dev), and Home says so that day.
+  useJuzSwitch({
+    day: revisionDay,
+    ready: history != null && !jumpOpen && !carrying,
+    offered: leftovers.pages.length > 0,
+  });
+  const juzDaysChanged = useMemo(() => user != null && juzDaysMovedOn(user, revisionDay, revisablePages(pages)), [user, revisionDay, pages]);
 
   // Today's pages that came from earlier days (they come first: "4 from yesterday first").
   const carriedToday = snapshot?.carried.length ?? 0;
@@ -778,6 +788,7 @@ export default function DashboardScreen() {
             ringOpens={ringOpensEnabled()}
             // Done today: tomorrow's revision under "Done for today" (HOME-16).
             tomorrow={beginnerHome ? null : home.tomorrowLine}
+            note={juzDaysChanged ? t('home.today.juzDaysChange') : null}
           />
         ) : null}
         {homeRing && beginnerKnown && learnNext != null ? (

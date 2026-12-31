@@ -640,7 +640,8 @@ export const DEV_GUIDE_SECTIONS: readonly GuideSection[] = [
     text: lines(
       '- “Create new plan” → “By Juz” goes by the mushaf’s own boundaries: a surah that crosses one carries on the next day (Juz 21 starts in Al-\'Ankabut). A plan saved before keeps its pages. A session of whole juz on it is named by the juz ("Juz 29"), as on the automatic juz plan.',
       '- “Jump to…” on a plan made “By Juz” keeps its days whole juz: today is the chosen juz (from a surah or page inside it, the rest of that juz), and the next days are whole.',
-      '- The automatic juz a day (“Daily amount”): on a newer account each day starts and ends with its juz. On an older one a surah that crosses a boundary stays whole, with the juz it starts in.',
+      // The first sentence and "On an older one…" are what the store app's Revo gets until its accounts are moved (lib/release/juzDaysSwitch).
+      '- The automatic juz a day (“Daily amount”): each day starts and ends with its juz. An older account, where a surah that crosses a boundary stayed whole, moves to that once by itself: today stays as it is, Home says so under today, and tomorrow starts on its juz’s first page, so a few pages can come twice, once. With missed pages on offer it waits, a week at most.',
     ),
   },
 ];

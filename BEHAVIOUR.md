@@ -207,6 +207,21 @@ essentially it SHOULD be beginner path, middle path (what we have now), and hafz
     real juz too".) An account from before keeps the days it has, such a surah whole with the juz it starts in: the mark
     decides and never the app's version, since the days are worked out live and an update alone would have moved everyone's
     today. An account reset to new is a new account.
+  - An account from before is moved to them once, by itself. Revisely Dev only until its switch is turned on
+    (`lib/release/juzDaysSwitch`), about two weeks after the release that reads the mark is in production: a phone on an older
+    app doesn't read it, and from the next day shows other pages (the same juz with the whole Qur'an memorized, often
+    another juz with part of it) until it updates.
+    - Today never moves: the same pages in the same order, revised or left as they were, done when it would have been.
+      Tomorrow is the real juz of the page it would have started on, from that juz's first memorized page. No page is
+      missed; the start of that juz comes a second time, once: 15 pages at most, or under a juz where days already began
+      inside one (Keep daily amount). At two or more juz a day, where that juz can't start a day, the day starts a juz earlier.
+    - Home says so under today, that day: "From tomorrow, each day starts and ends with its juz." Nothing is said where no
+      day changes (pages a day, a plan of their own, surahs that cross no line).
+    - It happens with Home in front, online, with nothing waiting to be sent, in one write that does nothing when the account
+      is marked already, so once with two phones. Offline it leaves nothing to send. It waits while missed pages are on offer
+      (CARRY-1), since it ends the offer, a week at most; and while today has pages added to it whose labels it would lose.
+    - The staff can put an account back in one write (`functions/scripts/juz-days-back.js`): today stays as it is, the days
+      are grouped as before, and it isn't moved again.
 - **SCHED-3.** Custom plan (the plan editor): its days in order, from the day it was saved, looping.
 - **SCHED-4.** A reverse plan goes from the end of the memorized pages to the start, covering the
   same pages.
