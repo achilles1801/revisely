@@ -367,7 +367,7 @@ export const NEW_GUIDE_SECTIONS: readonly GuideSection[] = [
     covers: ['ACT-28', 'ACT-29', 'ACT-30'],
     routes: ['Activity', 'ActivityDay', 'LastRevised', 'QuranReader'],
     text: lines(
-      '- Activity has no Gaps section: Activity → “Coverage”, the shelf, shows how long each juz has waited, and its line under the shelf how the full cycle is going. A gap (Revo is told them) is 2 days or more in a row without revising (Monday, then Thursday, is 2 days; one missed day is not one).',
+      '- Activity has no Gaps section: “Coverage” shows how long each juz has waited. A gap (Revo is told them) is 2 days or more in a row without revising (Monday, then Thursday, is 2 days; one missed day is not one).',
       '- “When did I last revise…?” opens “Last revised”: “Surahs”, “Juz”, “Hizbs” or “Pages”, sorted “Recent first”, “Longest waiting first” or “Mushaf order”, filtered “Revised this week”, “2 weeks or more” or “Not revised yet”; a page opens the reader. Say long gaps in weeks or months, welcome them back, never scold.',
       '- “Edit sections” (the last row under “Your revision”) shows, hides and reorders the sections (hold one, then drag); “Show all, in the usual order” puts it back. Kept on this phone.',
     ),
@@ -378,13 +378,13 @@ export const NEW_GUIDE_SECTIONS: readonly GuideSection[] = [
     routes: ['Dashboard', 'Activity'],
     text: lines(
       '- A day’s + → “Revised elsewhere”: a search for a surah or juz, then the 30 juz. Tap a juz (hold: parts). Extras never change the schedule.',
-      '- Activity is one tab: “This week” (swipe: earlier weeks; “Today”; “Month”: the calendar), the picked day (tap opens it), then “Your revision”: a row per section (none if empty), “Edit sections” last. Pages: figure, ↑/↓. Coverage (no Gaps): a shelf, a book a juz with its days since revised, darker as it waits, pulled out if late; tap or slide for its surahs; magnifier: any juz or surah; “As of today”: an earlier day; list: every date. Pace: how long a page, surah, juz or all takes, on a clock; tap a red word. Coverage’s line under the shelf: the full cycle under way against the plan’s days (“This cycle: … of … pages · day … of …”), else the last. Weak spots by week, the page weak most often. No Consistency page: the calendar shows the days revised. Spot tests: own line, block, filter; “Notes” filters notes. A note can show under a take or spot test (Note sheet’s Show under or “Add a note”).',
+      '- Activity is one tab: “This week” (swipe: earlier weeks; “Today”; “Month”: the calendar), the picked day (tap opens it), then “Your revision”: a row per section (none if empty), “Edit sections” last. Pages: figure, ↑/↓. Coverage (no Gaps): a shelf, a book a juz with its days since revised; tap or slide for its surahs; magnifier: any juz or surah; “As of today”: an earlier day; list: every date. Pace: how long a page, surah, juz or all takes, on a clock; tap a red word. Weak spots by week, the page weak most often. No Consistency page: the calendar shows the days revised. Spot tests: own line, block, filter; “Notes” filters notes. A note can show under a take or spot test (Note sheet’s Show under or “Add a note”).',
       '- A page two surahs share is each one’s only by its memorized ayahs (Yusuf begun on Hud’s last page is Yusuf’s, not Hud revised or Hud’s page); one memorized whole is both’s. Coverage, Pace and every surah’s days follow it.',
       '- Settings → Revision → “Count my time” (on until turned off): counts revising and memorizing while a page is open; off, only the timer and takes.',
       '- On the revision and memorizing pages a clock sits in the timer’s place (Count my time’s); tap it to pause.',
       '- A timer, take or timed reading is a row in its day (a revision’s under Revised): tap a timer to edit it.',
-      '- Activity → “Pace”: one number, all time, on one screen; a juz with few pages timed says the pages its time is for, and the timed ones it is based on.',
-      '- Home: a ring of today’s pages; tap it for the range, Change, catch-up, ahead (memorizing is in Home’s memorizing card, not there). Done today, the line under it is tomorrow’s (“Tomorrow · …”: where its pages start and how many, or a rest day). The memorizing goal is in the memorizing card. “Recent sessions” is in Activity.',
+      '- Activity → “Pace”: a juz with few pages timed says the pages its time is for, and the timed ones it is based on.',
+      '- Home: a ring of today’s pages; tap it for the range, Change, catch-up, ahead (memorizing is in Home’s memorizing card, not there). Done today, the line under it is tomorrow’s (“Tomorrow · …”: where its pages start and how many, or a rest day). “Recent sessions” is in Activity.',
     ),
   },
   {
@@ -475,7 +475,7 @@ export const NEW_GUIDE_SECTIONS: readonly GuideSection[] = [
     covers: ['ACCOUNT-4', 'ACCOUNT-5', 'ACCOUNT-6', 'ACCOUNT-7'],
     routes: ['Dashboard', 'Settings'],
     text: lines(
-      '- Settings → your name: picture (the Google photo, or the name’s first letter) in Premium’s ring, latest badge, pages revised (each revision counts), longest streak, time in Revisely. Home’s picture opens it. “Name and email” has “Delete account”.',
+      '- Settings → your name: picture in Premium’s ring, latest badge, pages revised (each revision counts), longest streak, time in Revisely. Home’s picture opens it. “Name and email” has “Delete account”.',
       '- Badges by pages revised, two a tier: Bronze 10/50, Silver 100/250, Gold 500/1K, Platinum 2.5K/5K, Diamond 10K/25K, Emerald 50K/100K. The bar opens “Badges”. A new one shows once (end card or Account).',
     ),
   },
@@ -592,6 +592,16 @@ export const NEW_GUIDE_SECTIONS: readonly GuideSection[] = [
       '- Tap the picture on Account: “Choose a photo”, “Take a photo”, “Use your Google photo” (a Google account’s), or “Remove photo” (the first letter). Only the account sees it.',
     ),
   },
+  {
+    title: 'Adding to a plan, and plans by the juz',
+    covers: [],
+    routes: ['PlanEdit', 'ActivityDay'],
+    text: lines(
+      '- “Not in your plan” in “Edit schedule” (“Add to your plan” opens it): “Add” puts pages where they belong in the mushaf, “With the pages around them” or “As a new day”, and says when they come up, maybe weeks away. “Also revise them tomorrow” (on; can be turned off) puts them once before tomorrow’s own. Then Save. "With tomorrow’s pages" and "As a day of its own, tomorrow" are gone.',
+      '- “By Juz”, and “Jump to…” on such a plan, go by the mushaf’s own juz: whole days, a surah carrying on the next day. A plan saved before keeps its pages.',
+      '- The automatic juz a day: on a newer account each day starts and ends with its juz. On an older one a surah that crosses a boundary stays whole.',
+    ),
+  },
 ];
 
 export const DEV_GUIDE_SECTIONS: readonly GuideSection[] = [
@@ -610,16 +620,6 @@ export const DEV_GUIDE_SECTIONS: readonly GuideSection[] = [
       '- Settings → Mushaf and Recite → “Help improve mistake detection” (on by default) keeps each take and its result to train it; software checks them, nobody listens. Every account that recites has it. Settings → Testing → “Premium” turns Premium off to see Mark mistakes locked.',
       '- Settings → Testing → “Mistake detection model”: the model the checker runs.',
       '- Settings → Testing → “Grade Recite’s marks” (on): after a take, “Right” or “Wrong” on each mark (summary, card), and a tap on an unmarked word notes a missed one. Labels for the checker only; no mark or score changes.',
-    ),
-  },
-  {
-    // For the store app too: these move to the 1.0.5 guide (NEW_GUIDE_SECTIONS), with one recording, before its next release.
-    title: 'Pages not in a custom plan',
-    covers: [],
-    routes: ['PlanEdit', 'ActivityDay'],
-    text: lines(
-      '- “Add to your plan” (the note after memorizing, or the day in Activity) opens “Edit schedule” with Add open; “Not in your plan” there lists every such page. “Add” puts them where they belong in the mushaf: “With the pages around them” (that day gets bigger) or “As a new day” (or as several, when there are too many pages for one; the cycle grows). Each says when they come up, which can be weeks away. Today never changes.',
-      '- “Also revise them tomorrow” (on after Add when they would wait longer; it can be turned off) puts them once before tomorrow’s own pages. Then Save. "With tomorrow’s pages" and "As a day of its own, tomorrow" are gone.',
     ),
   },
   {
@@ -645,15 +645,13 @@ export const DEV_GUIDE_SECTIONS: readonly GuideSection[] = [
     ),
   },
   {
-    // For the store app too: these move to the 1.0.5 guide (NEW_GUIDE_SECTIONS), with one recording, before its next release.
-    title: 'Plans by the juz',
+    // The store app's Revo gets the older accounts' line of “Plans by the juz” until they are moved there too
+    // (lib/release/juzDaysSwitch): then this replaces it in the 1.0.5 guide, with one recording.
+    title: 'The automatic juz a day on an older account',
     covers: [],
     routes: ['PlanEdit'],
     text: lines(
-      '- “Create new plan” → “By Juz” goes by the mushaf’s own boundaries: a surah that crosses one carries on the next day (Juz 21 starts in Al-\'Ankabut). A plan saved before keeps its pages. A session of whole juz on it is named by the juz ("Juz 29"), as on the automatic juz plan.',
-      '- “Jump to…” on a plan made “By Juz” keeps its days whole juz: today is the chosen juz (from a surah or page inside it, the rest of that juz), and the next days are whole.',
-      // The first sentence and "On an older one…" are what the store app's Revo gets until its accounts are moved (lib/release/juzDaysSwitch).
-      '- The automatic juz a day (“Daily amount”): each day starts and ends with its juz. An older account, where a surah that crosses a boundary stayed whole, moves to that once by itself: today stays as it is, Home says so under today, and tomorrow starts on its juz’s first page, so a few pages can come twice, once. With missed pages on offer it waits, a week at most.',
+      '- An older account, where a surah that crosses a boundary stayed whole, moves to the juz’s own first and last pages once by itself: today stays as it is, Home says so under today, and tomorrow starts on its juz’s first page, so a few pages can come twice, once. With missed pages on offer it waits, a week at most.',
     ),
   },
 ];
