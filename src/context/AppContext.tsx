@@ -112,6 +112,8 @@ function firestoreUserToLocal(fsUser: FirestoreUser): User {
     // Legacy users predate scheduleAnchorDate — fall back to createdAt so
     // the scheduler still produces a sensible cycle for them.
     scheduleAnchorDate: getScheduleAnchorDateFromFirestore(fsUser),
+    // Read here and never saved with the rest (userFields): only sign-up writes it.
+    juzDays: fsUser.juzDays,
     carryOverMode: fsUser.carryOverMode,
     accent: fsUser.accent,
     carryOver: fsUser.carryOver,

@@ -182,6 +182,7 @@ function freshUser(authUser, old, now) {
     locationCoords: null,
     fajrCalculationMethod: 'NorthAmerica',
     scheduleAnchorDate: now.toDate().toISOString(),
+    juzDays: { by: 'mushaf' },
     ...(old?.previewTester === true && { previewTester: true }),
     dataResetAt: now,
   };

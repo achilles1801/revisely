@@ -1636,7 +1636,8 @@ export async function handleLoadTestScenario(
       const ctx = parseContext(data.context, now.ms, scenario);
       plan = buildScenario(scenario, ctx, auth.uid);
     },
-    userFor: (fresh) => ({ ...fresh, ...plan!.user }),
+    // A scenario is an account from before the mushaf's own ajzaʼ (SCHED-2): its juz a day's history is by juzKeyForPage.
+    userFor: ({ juzDays: _new, ...fresh }) => ({ ...fresh, ...plan!.user }),
     seed: (uid, now) => deps.writer.write(uid, plan!, now),
   });
   const built = plan as unknown as SeedPlan;
