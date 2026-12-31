@@ -34,6 +34,7 @@ import {
 } from 'firebase/firestore';
 import Constants from 'expo-constants';
 import { User, UserPage, RevisionLog } from '../types';
+import { dropLingeringReads } from '../services/lingeringReads';
 
 // Firebase configuration from environment variables. An E2E build
 // (EXPO_PUBLIC_E2E=1, .maestro/README.md) uses a demo project on the emulators
@@ -99,6 +100,8 @@ export async function loginUser(email: string, password: string) {
 }
 
 export async function logoutUser() {
+  // Nothing of the account stays listened to: the queries kept for its reads go first (SYNC-11).
+  dropLingeringReads();
   await signOut(auth);
 }
 

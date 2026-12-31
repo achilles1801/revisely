@@ -30,7 +30,7 @@ import {
   writeBatch,
   Timestamp,
   serverTimestamp,
-  runTransaction,
+  runTransaction as serverTransaction,
   deleteField,
   increment,
   DocumentReference,
@@ -38,7 +38,24 @@ import {
   Query,
   Unsubscribe,
   type QueryDocumentSnapshot,
+  type QuerySnapshot,
 } from 'firebase/firestore';
+import { dropLingeringReads, readLingering } from './lingeringReads';
+
+/**
+ * A transaction writes on the server, past the phone's listeners: what they hold is behind it until the server tells
+ * them, a moment later. A screen that reads right after its own write (pages marked memorized, a note changed) must
+ * have it, so the queries kept listened to for reads (SYNC-11) are let go and that read asks the server, as it always
+ * did. (Writes that aren't transactions are in the listeners at once.) Found by memorizingStreak.scenario on CI, Dec 20
+ * 2026: the streak stayed at 430 days after a page was marked.
+ */
+const runTransaction: typeof serverTransaction = async (...args) => {
+  try {
+    return await serverTransaction(...args);
+  } finally {
+    dropLingeringReads();
+  }
+};
 import type { BackupListing, CloudRecording } from '../lib/recordings';
 import type { RevisionItem } from '../lib/revisionItems';
 import {
@@ -449,11 +466,36 @@ function listenToAccount(uid: string, kind: AccountListenerKind, start: () => Un
 }
 
 /**
+ * A read for a screen that only shows what it reads (SYNC-11): its query stays listened to for a while, so the same
+ * read again answers at once, current with the server. Never for a read a write is built from (those are readNow or
+ * getDocs: the server's answer at that moment). Not while the account's listeners are paused or it is being reset (nothing of it is listened to
+ * then), and never across accounts: another one signed in lets every kept query go first.
+ */
+let lingeringFor: string | null = null;
+function readKept<T>(q: Query<T>, fromServer = false): Promise<QuerySnapshot<T>> {
+  const uid = auth.currentUser?.uid ?? null;
+  if (uid !== lingeringFor) {
+    dropLingeringReads();
+    lingeringFor = uid;
+  }
+  if (uid == null || listenerPauses.size > 0 || resettingUid != null)
+    return (fromServer ? getDocsFromServer : getDocs)(q);
+  return readLingering(q, fromServer);
+}
+
+/** A read that asks the server each time, as every read did: for anything a write is built from. */
+function readNow<T>(q: Query<T>, fromServer = false): Promise<QuerySnapshot<T>> {
+  return (fromServer ? getDocsFromServer : getDocs)(q);
+}
+
+/**
  * Stops `uid`'s listeners (all, or those of `kinds`) until the returned resume is
  * called. Listeners subscribed meanwhile wait too. Pauses nest: a listener starts
  * again once every pause that holds it has resumed. Resuming twice does nothing.
  */
 export function pauseAccountListeners(uid: string, kinds: AccountListenerKind[] = LISTENER_KINDS): () => void {
+  // The queries kept listened to for the account's reads go too (SYNC-11); while paused, a read listens to nothing.
+  dropLingeringReads();
   for (const kind of kinds) listenerPauses.set(pauseKey(uid, kind), (listenerPauses.get(pauseKey(uid, kind)) ?? 0) + 1);
   for (const entry of accountListeners) {
     if (entry.uid !== uid || !kinds.includes(entry.kind) || !entry.stop) continue;
@@ -918,7 +960,7 @@ export async function getJournalEntries(
   const uid = userId || getCurrentUserId();
   // fromServer (Activity, ACT-36): never Firestore's memory, which is empty on a cold start and answered offline reads
   // with nothing; offline or before Auth the read fails instead, and what the phone kept stays on screen.
-  const read = fromServer ? getDocsFromServer : getDocs;
+  const read = <T>(q: Query<T>) => readKept(q, fromServer);
   const [dayDocs, noteDocs] = await Promise.all([
     read(query(collection(db, 'users', uid, 'journal'), orderBy('date', 'desc'), limit(limitCount))),
     read(query(collectionGroup(db, 'entries'), where('uid', '==', uid))),
@@ -929,7 +971,7 @@ export async function getJournalEntries(
 /** One day's log: its notes oldest first, null when it has none. */
 export async function getJournalEntry(date: string, userId?: string): Promise<JournalEntry | null> {
   const dayRef = getJournalRef(date, userId);
-  const [dayDoc, noteDocs] = await Promise.all([getDoc(dayRef), getDocs(collection(dayRef, 'entries'))]);
+  const [dayDoc, noteDocs] = await Promise.all([getDoc(dayRef), readKept(collection(dayRef, 'entries'))]);
   const legacy = dayDoc.exists() ? legacyNotesOf(dayDoc.data() as FirestoreJournalEntry, date) : [];
   const notes = mergeNotes(
     legacy,
@@ -1035,7 +1077,7 @@ export async function getReadingSessions(
   const q = query(getReadingSessionsRef(userId), orderBy('startedAt', 'desc'), limit(limitCount));
   // fromServer (Activity, ACT-36): never Firestore's memory, which is empty on a cold start and answered offline reads
   // with nothing; offline or before Auth the read fails instead, and what the phone kept stays on screen.
-  const snapshot = await (fromServer ? getDocsFromServer : getDocs)(q);
+  const snapshot = await readKept(q, fromServer);
   return snapshot.docs.map((d) => readingSessionFromFirestore(d.id, d.data() as FirestoreReadingSession));
 }
 
@@ -1054,6 +1096,8 @@ export async function getReadingSessionsForDay(date: string, userId?: string): P
 export async function getActivityItemsForDay(
   day: string,
   userId?: string,
+  /** A screen that only shows them (SYNC-11): the queries stay listened to. Never for a read a write is built from. */
+  kept = false,
 ): Promise<{
   revisions: {
     id: string;
@@ -1080,11 +1124,12 @@ export async function getActivityItemsForDay(
   sessions?: MemorizingSession[];
 }> {
   const uid = userId || getCurrentUserId();
+  const ask = <T>(q: Query<T>) => (kept ? readKept(q) : getDocs(q));
   const [rev, mem, read, ahead, sessions] = await Promise.all([
-    getDocs(query(collection(db, 'users', uid, 'revisions'), where('day', '==', day))),
-    getDocs(query(collection(db, 'users', uid, 'memorizations'), where('day', '==', day))),
-    getDocs(query(collection(db, 'users', uid, 'reads'), where('day', '==', day))),
-    getDocs(query(collection(db, 'users', uid, 'revisions'), where('countsFor', '==', day))),
+    ask(query(collection(db, 'users', uid, 'revisions'), where('day', '==', day))),
+    ask(query(collection(db, 'users', uid, 'memorizations'), where('day', '==', day))),
+    ask(query(collection(db, 'users', uid, 'reads'), where('day', '==', day))),
+    ask(query(collection(db, 'users', uid, 'revisions'), where('countsFor', '==', day))),
     memorizingEnabled()
       ? getMemorizingSessionsBetween(day, day, uid).catch((err) => {
           // The day's other items never wait on them.
@@ -1147,8 +1192,9 @@ export async function getMemorizingSessionsBetween(
   fromServer = false,
 ): Promise<MemorizingSession[]> {
   const uid = userId || getCurrentUserId();
-  const snap = await (fromServer ? getDocsFromServer : getDocs)(
+  const snap = await readNow(
     query(collection(db, 'users', uid, 'memorizing'), where('day', '>=', from), where('day', '<=', to)),
+    fromServer,
   );
   return snap.docs
     .map((d) => readSession(d.id, d.data()))
@@ -1353,6 +1399,8 @@ export async function getActivityItemsBetween(
   userId?: string,
   fromServer = false,
   kinds: readonly ActivityItemKind[] = ALL_KINDS,
+  /** A screen that only shows them (SYNC-11): the queries stay listened to. Never for a read a write is built from. */
+  kept = false,
 ): Promise<{
   revisions: {
     id: string;
@@ -1383,8 +1431,9 @@ export async function getActivityItemsBetween(
   // with nothing; offline or before Auth the read fails instead, and what the phone kept stays on screen.
   const range = (c: ActivityItemKind) =>
     kinds.includes(c)
-      ? (fromServer ? getDocsFromServer : getDocs)(
+      ? (kept ? readKept : readNow)(
           query(collection(db, 'users', uid, c), where('day', '>=', from), where('day', '<=', to)),
+          fromServer,
         )
       : Promise.resolve({ docs: [] as QueryDocumentSnapshot[] });
   const [rev, mem, read] = await Promise.all([range('revisions'), range('memorizations'), range('reads')]);
@@ -1457,7 +1506,7 @@ export async function getRevisionItemsBefore(
   { id: string; day: string; countsFor: string; pages: number[]; assigned: number[]; occurredAt: number | null }[]
 > {
   const uid = userId || getCurrentUserId();
-  const snap = await getDocs(query(collection(db, 'users', uid, 'revisions'), where('day', '<', day)));
+  const snap = await readKept(query(collection(db, 'users', uid, 'revisions'), where('day', '<', day)));
   return snap.docs.map((d) => {
     const x = d.data();
     const occurred =
@@ -1503,8 +1552,9 @@ export async function getMemorizationsBetween(
   const uid = userId || getCurrentUserId();
   // fromServer (Activity, ACT-36): never Firestore's memory, which is empty on a cold start and answered offline reads
   // with nothing; offline or before Auth the read fails instead, and what the phone kept stays on screen.
-  const snap = await (fromServer ? getDocsFromServer : getDocs)(
+  const snap = await readNow(
     query(collection(db, 'users', uid, 'memorizations'), where('day', '>=', from), where('day', '<=', to)),
+    fromServer,
   );
   // An item added by the ayah carries its ayahs (MEM-2: it counts by their share of the page).
   return snap.docs.map((d) => {
@@ -1722,6 +1772,8 @@ export function isResettingAccount(uid: string | undefined | null): boolean {
 }
 export function setResettingAccount(uid: string | null): void {
   resettingUid = uid;
+  // Nothing of the account is listened to while it is reset: not the queries kept for its reads either (SYNC-11).
+  if (uid != null) dropLingeringReads();
 }
 
 /** What the server's tester reset did (functions resetMyData). */
@@ -1807,14 +1859,19 @@ export async function callFunction(
   data: Record<string, unknown>,
   opts: { timeoutMs?: number } = {},
 ): Promise<unknown> {
-  if (!opts.timeoutMs) return callFunctionNow(user, name, data);
-  const controller = new AbortController();
-  return withTimeLimit(
-    callFunctionNow(user, name, data, controller.signal),
-    opts.timeoutMs,
-    `${name} didn't answer in time.`, // i18n-ignore (an error for logs)
-    () => controller.abort(),
-  );
+  try {
+    if (!opts.timeoutMs) return await callFunctionNow(user, name, data);
+    const controller = new AbortController();
+    return await withTimeLimit(
+      callFunctionNow(user, name, data, controller.signal),
+      opts.timeoutMs,
+      `${name} didn't answer in time.`, // i18n-ignore (an error for logs)
+      () => controller.abort(),
+    );
+  } finally {
+    // A function may have written on the server, past the phone's listeners: the next read asks the server (SYNC-11).
+    dropLingeringReads();
+  }
 }
 
 /** Where a callable is and the headers it needs: the account's ID token and App Check. */
@@ -1902,6 +1959,20 @@ async function callFunctionNow(
  * A server that doesn't stream answers as before.
  */
 export async function callFunctionStreaming(
+  user: NonNullable<typeof auth.currentUser>,
+  name: string,
+  data: Record<string, unknown>,
+  onChunk: (chunk: unknown) => void,
+): Promise<unknown> {
+  try {
+    return await callFunctionStreamingNow(user, name, data, onChunk);
+  } finally {
+    // As callFunction: what it wrote on the server is in the next read (SYNC-11).
+    dropLingeringReads();
+  }
+}
+
+async function callFunctionStreamingNow(
   user: NonNullable<typeof auth.currentUser>,
   name: string,
   data: Record<string, unknown>,

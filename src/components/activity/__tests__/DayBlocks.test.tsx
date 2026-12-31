@@ -55,7 +55,8 @@ describe('the Notes block (sub-rows carry no actions)', () => {
     expect(screen.queryByTestId('activity-note-n1')).toBeNull();
     expect(screen.queryByText('Delete')).toBeNull();
     expect(screen.getAllByText(/fyy/)).toHaveLength(1);
-    expect(firestoreService.getActivityItemsForDay).toHaveBeenCalledWith('2026-11-05');
+    // The day's screen only shows them, so its read is a kept one (SYNC-11).
+    expect(firestoreService.getActivityItemsForDay).toHaveBeenCalledWith('2026-11-05', undefined, true);
   });
 
   it('a day with no notes shows no Notes block at all', async () => {
