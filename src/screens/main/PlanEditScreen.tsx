@@ -42,7 +42,7 @@ import { liveScheduleDays, scheduleAmount } from '../../lib/scheduleSummary';
 import { useRevoFootprint } from '../../lib/revo/presence';
 import { draftScheduleDays, validDraft, type ScheduleDraft } from '../../lib/revo/scheduleDraft';
 import { devAreaOn } from '../../lib/release/devFeatures';
-import { pageCountLabel, summarizeDay } from '../../lib/planDisplay';
+import { pageCountLabel, summarizeDay, unbroken } from '../../lib/planDisplay';
 import { CustomPlan, SavedPlan, User } from '../../types';
 import { GroupedRow, GroupedSection } from '../../components/plan/Grouped';
 import { CHROME_SCALE } from '../../components/v2/NameValue';
@@ -280,7 +280,7 @@ export default function PlanEditScreen() {
       ? t('plan.edit.today')
       : n === 1
         ? t('plan.edit.tomorrow')
-        : formatDate(new Date(revisionDate.getFullYear(), revisionDate.getMonth(), revisionDate.getDate() + n), { weekday: length, day: 'numeric', month: length }, 'en-GB');
+        : unbroken(formatDate(new Date(revisionDate.getFullYear(), revisionDate.getMonth(), revisionDate.getDate() + n), { weekday: length, day: 'numeric', month: length }, 'en-GB'));
   const whenWords = (when: { first: number; last: number } | null | undefined) =>
     !when
       ? null
@@ -303,7 +303,7 @@ export default function PlanEditScreen() {
   const dayNotes: Record<number, string> = {};
   const later = addedNow ? fromNextTurn.filter((p) => days[0]?.includes(p)) : [];
   const laterFrom = later.length > 0 ? comingUp(savedWith(days, fromNextTurn), later)?.when?.first : null;
-  if (laterFrom) dayNotes[0] = t('plan.edit.fromLater', { n: later.length, day: dayWords(laterFrom, 'short') });
+  if (laterFrom) dayNotes[0] = t('plan.edit.fromLater', { count: later.length, day: dayWords(laterFrom, 'short') });
   if (addedNow?.waits && tomorrowToo) dayNotes[1] = t('plan.edit.onceToo', { n: addedNow.withThem - addedNow.own });
 
   // ---- Leaving with unsaved edits ------------------------------------------
@@ -746,8 +746,8 @@ export default function PlanEditScreen() {
                 subtitle={
                   tomorrowToo
                     ? addedNow.own === 0
-                      ? t('plan.edit.tomorrowTooRest', { pages: pageCountLabel(addedNow.withThem) })
-                      : t('plan.edit.tomorrowTooOn', { pages: pageCountLabel(addedNow.withThem) })
+                      ? t('plan.edit.tomorrowTooRest', { pages: unbroken(pageCountLabel(addedNow.withThem)) })
+                      : t('plan.edit.tomorrowTooOn', { pages: unbroken(pageCountLabel(addedNow.withThem)) })
                     : addedNow.own === 0
                       ? t('plan.edit.tomorrowTooOffRest')
                       : t('plan.edit.tomorrowTooOff', { pages: pageCountLabel(addedNow.own) })
@@ -873,11 +873,11 @@ export default function PlanEditScreen() {
         onClose={() => setNotInPlanOpen(false)}
         title={t('plan.edit.addToPlan')}
         // Under the title, where the longest names have the room they need (a title is cut after two lines).
-        message={[nameOf(toAdd), pageCountLabel(toAdd.length)].filter(Boolean).join(between())}
+        message={[nameOf(toAdd), unbroken(pageCountLabel(toAdd.length))].filter(Boolean).join(between())}
         messageMaxScale={CHROME_SCALE}
         actions={choices.map((choice) => ({
           key: choice.how,
-          label: choice.how === 'join' ? t('plan.edit.withAround', { count: toAdd.length }) : t('plan.edit.newDay'),
+          label: choice.how === 'join' ? t('plan.edit.withAround', { count: toAdd.length }) : t('plan.edit.newDay', { count: choice.plan.days.length - days.length }),
           subtitle: choiceWords(choice),
           icon: choice.how === 'join' ? ('add-circle-outline' as const) : ('calendar-outline' as const),
           onPress: () => addOutside(choice),

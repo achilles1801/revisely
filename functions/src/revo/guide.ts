@@ -618,7 +618,7 @@ export const DEV_GUIDE_SECTIONS: readonly GuideSection[] = [
     covers: [],
     routes: ['PlanEdit', 'ActivityDay'],
     text: lines(
-      '- “Add to your plan” (the note after memorizing, or the day in Activity) opens “Edit schedule” with Add open; “Not in your plan” there lists every such page. “Add” puts them where they belong in the mushaf: “With the pages around them” (that day gets bigger) or “As a new day” (the cycle grows). Each says when they come up, which can be weeks away. Today never changes.',
+      '- “Add to your plan” (the note after memorizing, or the day in Activity) opens “Edit schedule” with Add open; “Not in your plan” there lists every such page. “Add” puts them where they belong in the mushaf: “With the pages around them” (that day gets bigger) or “As a new day” (or as several, when there are too many pages for one; the cycle grows). Each says when they come up, which can be weeks away. Today never changes.',
       '- “Also revise them tomorrow” (on after Add when they would wait longer; it can be turned off) puts them once before tomorrow’s own pages. Then Save. "With tomorrow’s pages" and "As a day of its own, tomorrow" are gone.',
     ),
   },
