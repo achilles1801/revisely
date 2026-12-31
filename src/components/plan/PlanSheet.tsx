@@ -93,6 +93,9 @@ export const PlanSheet = forwardRef<BottomSheetModal, PlanSheetProps>(function P
   return (
     <BottomSheetModal
       ref={ref}
+      // On iOS an accessible view hides everything inside it: the library's default made the whole sheet one "Bottom Sheet" that
+      // VoiceOver couldn't open.
+      accessible={false}
       snapPoints={snapPoints}
       handleStyle={styles.handleV2}
       enableDynamicSizing={dynamic}
