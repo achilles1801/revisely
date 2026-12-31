@@ -454,6 +454,10 @@ Things that bit:
   stall too: held down for half a second, iOS cancelled it on release and nothing was pressed
   (run 43619892917). Tap again only while the control still shows it wasn't taken, as onboarding's
   Start does (only while it reads Start: once taken it reads "Setting up…" and ignores taps).
+- On iOS the keyboard's keys are in the hierarchy before it has slid up, so waiting for a key doesn't mean it is up. What
+  is typed as it slides can be lost: 23's search held "a" for "ahzab" (run 53050032052). Wait for what the app shows once
+  the slide has begun (a sheet's `…-under-keyboard`), then `waitForAnimationToEnd`, then type and check the field holds it,
+  as `subflows/journal-design-screens.yaml` does.
 - A tap meant for something under the iOS keyboard lands on a key. In run 43665041191 the tap on
   the sign-up title that should have put the keyboard away was cancelled. The tap on Create account
   then typed the "t" under it, and Confirm Password read "e2e-passwordt". On an SE the keyboard also

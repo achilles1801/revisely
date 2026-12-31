@@ -116,7 +116,26 @@ appId: com.revisionbuddy.app
       NAME: 23-chosen-${THEME}
 - tapOn:
     id: elsewhere-search
+# iOS: typed once the keyboard is up and still. Its keys are in the hierarchy before it slides up, and what is typed
+# as it slides can be lost: the field held only "a" (run 53050032052: listed by 23:09:43.05, sliding from 43.40 to 44.78,
+# "hzab" typed at 43.78). The sheet has its strip under the keyboard once iOS says the slide has begun, so the screen is
+# still again only when it has ended.
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - extendedWaitUntil:
+          visible:
+            id: add-revised-sheet-under-keyboard
+          timeout: 10000
+      - waitForAnimationToEnd
 - inputText: ahzab
+# All of it: a letter lost fails here, not as a surah that isn't found.
+- extendedWaitUntil:
+    visible:
+      id: elsewhere-search
+      text: ahzab
+    timeout: 10000
 - extendedWaitUntil:
     visible:
       id: elsewhere-result-surah-33
