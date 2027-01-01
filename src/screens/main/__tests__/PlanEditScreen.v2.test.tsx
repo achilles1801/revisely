@@ -637,6 +637,32 @@ describe('the plan’s name in the header (SCHED-7)', () => {
     });
   }
 
+  it('[SEARCH-5] the name typed: the app writes nothing into the field as it is typed, and it is empty when opened again', async () => {
+    await mount(<PlanEditScreen />);
+    const sheet = () => screen.getAllByTestId('gorhom-sheet').at(-1)!;
+    const open = async () => {
+      if (!screen.queryByTestId('plan-save-current')) fireEvent.press(screen.getByTestId('plan-saved-plans'));
+      await act(async () => {});
+      fireEvent.press(screen.getByTestId('plan-save-current'));
+      await act(async () => {});
+    };
+    const field = () => screen.getByTestId('plan-name');
+    await open();
+    expect(shownIn(field())).toBe('');
+    for (const typed of ['ر', 'رم', 'رمض', 'رمضان', 'Ramadn', 'Ramadan ']) typeIn(fireEvent, field(), typed);
+    expect(writtenIn(field())).toEqual([]);
+    fireEvent.press(within(sheet()).getByText('Cancel'));
+    await act(async () => {});
+    expect(screen.queryByTestId('plan-name')).toBeNull();
+    expect(mockApp.saveUser).not.toHaveBeenCalled();
+
+    await open();
+    expect(shownIn(field())).toBe('');
+    for (const typed of ['ر', 'رمضان']) typeIn(fireEvent, field(), typed);
+    await act(async () => void fireEvent.press(within(sheet()).getByText('Save')));
+    expect(savedUser().savedPlans!.at(-1)).toMatchObject({ name: 'رمضان' });
+  });
+
   it('[SCHED-7] a loaded saved plan is named in the header, and saving it keeps the name', async () => {
     await mount(<PlanEditScreen />);
     expect(screen.queryByTestId('plan-name-line')).toBeNull();

@@ -1,6 +1,6 @@
 import React from 'react';
 import { Alert, AlertButton, StyleSheet } from 'react-native';
-import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 jest.mock('@expo/vector-icons', () => {
@@ -121,6 +121,7 @@ import { DesignProvider } from '../../../design/DesignContext';
 import { ThemeProvider } from '../../../context/ThemeContext';
 import { DEFAULT_ACCENT, paletteV2 } from '../../../theme/v2';
 import { setRamadanChoice } from '../../../lib/ramadanTheme';
+import { shownIn, typeIn, writtenIn } from '../../../../jest/nativeField';
 
 // The Ramadan theme is On by default (THEME-2); these screens are tested as a phone that turned it off has them
 // (the theme's own tests: components/ramadan, the Ramadan scenarios).
@@ -197,6 +198,65 @@ describe('Settings in the new design: its sheets and rows', () => {
       fireEvent.press(screen.getByTestId('feedback-sheet-save'));
     });
     expect(mockSubmitFeedback).toHaveBeenCalledWith(expect.objectContaining({ message: 'The timer is great' }));
+  });
+
+  // SEARCH-5: the two fields hold their own text, and the app writes into them only on purpose.
+  const closed = (testID: string) => waitFor(() => expect(screen.queryByTestId(testID)).toBeNull(), { timeout: 3000 });
+  const press = async (el: Parameters<typeof fireEvent.press>[0]) => act(async () => void fireEvent.press(el));
+
+  it('[SEARCH-5] the name: starts as the saved one, Cancel drops what was typed, Save keeps it; in Arabic and corrected too', async () => {
+    await renderV2('accountDetails');
+    const field = () => screen.getByTestId('name-sheet-input');
+    await press(screen.getByTestId('settings-name'));
+    expect(shownIn(field())).toBe('Majd');
+    for (const typed of ['Majd ', 'Majd K', 'Majd Kh']) typeIn(fireEvent, field(), typed);
+    expect(writtenIn(field())).toEqual(['Majd']);
+    await press(screen.getByTestId('name-sheet-cancel'));
+    await closed('name-sheet-input');
+    expect(mockSaveUser).not.toHaveBeenCalled();
+
+    // Opened again: the saved name, not what was dropped.
+    await press(screen.getByTestId('settings-name'));
+    expect(shownIn(field())).toBe('Majd');
+    for (const typed of ['', 'م', 'مج', 'مجد']) typeIn(fireEvent, field(), typed);
+    // The keyboard's own correction, and its space.
+    typeIn(fireEvent, field(), 'ماجد ');
+    expect(writtenIn(field())).toEqual(['Majd']);
+    await press(screen.getByTestId('name-sheet-save'));
+    expect(mockSaveUser).toHaveBeenCalledWith(expect.objectContaining({ name: 'ماجد' }));
+    await closed('name-sheet-input');
+
+    await press(screen.getByTestId('settings-name'));
+    expect(shownIn(field())).toBe('ماجد');
+  });
+
+  it('[SEARCH-5] feedback: kept when sending fails, and empty once sent and when opened again', async () => {
+    await renderV2('help');
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
+    const field = () => screen.getByTestId('feedback-sheet-input');
+    await press(screen.getByLabelText('Send feedback'));
+    for (const typed of ['شكرا', 'شكرًا', 'شكرًا, teh', 'شكرًا, the timer\nis great']) typeIn(fireEvent, field(), typed);
+    mockSubmitFeedback.mockRejectedValueOnce(new Error('No connection'));
+    await press(screen.getByTestId('feedback-sheet-save'));
+    expect(shownIn(field())).toBe('شكرًا, the timer\nis great');
+    expect(writtenIn(field())).toEqual([]);
+
+    const sent = field();
+    await press(screen.getByTestId('feedback-sheet-save'));
+    expect(mockSubmitFeedback).toHaveBeenLastCalledWith(expect.objectContaining({ message: 'شكرًا, the timer\nis great' }));
+    await closed('feedback-sheet-input');
+    await press(screen.getByLabelText('Send feedback'));
+    expect(field()).not.toBe(sent);
+    expect(shownIn(field())).toBe('');
+    expect(screen.getByTestId('feedback-sheet-save').props.accessibilityState).toMatchObject({ disabled: true });
+
+    // Cancelled: the next time it is empty too.
+    typeIn(fireEvent, field(), 'Never mind');
+    await press(screen.getByTestId('feedback-sheet-cancel'));
+    await closed('feedback-sheet-input');
+    await press(screen.getByLabelText('Send feedback'));
+    expect(shownIn(field())).toBe('');
+    alert.mockRestore();
   });
 });
 

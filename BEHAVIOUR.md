@@ -2160,6 +2160,9 @@ microphone's purpose string (in the binary) names searching only from 1.0.4.
   picked again). The results are always for what the field shows, in Arabic and after the keyboard corrects a word too. The ten:
   the Qur'an search, All activity, Revised elsewhere, the find sheet, Your surahs' Edit (which keeps its search, and shows it,
   when closed and opened again), Answer first, the translation picker, the schedule's picker, Revo's Add to chat and Revo's history.
+  The same for three fields that aren't searches, whose letters each redraw a large screen: your name (it starts as the saved one,
+  and Cancel drops what was typed), Send feedback (empty once sent, kept when sending fails) and a saved plan's name (it starts
+  empty).
 
 ## Translations
 
