@@ -17,6 +17,7 @@ import { BottomSheetModal, BottomSheetTextInput } from '@gorhom/bottom-sheet';
 import type { HomeStackParamList } from '../../navigation/MainNavigator';
 import { useApp } from '../../context/AppContext';
 import { useTheme } from '../../context/ThemeContext';
+import { useSearchText } from '../../hooks/useSearchText';
 import { spacing } from '../../theme/spacing';
 import {
   buildDefaultPlanDays,
@@ -117,7 +118,6 @@ export default function PlanEditScreen() {
   const quotaSheetRef = useRef<BottomSheetModal>(null);
   const saveNameSheetRef = useRef<BottomSheetModal>(null);
   const savedSheetRef = useRef<BottomSheetModal>(null);
-  const nameInputRef = useRef<React.ComponentRef<typeof BottomSheetTextInput>>(null);
   const leavingRef = useRef(false);
 
   const smartTrackingEnabled = user?.smartTrackingEnabled ?? false;
@@ -161,7 +161,7 @@ export default function PlanEditScreen() {
     () => ({ ref: scrollRef, offset: scrollOffset, contentHeight }),
     [scrollRef, scrollOffset, contentHeight],
   );
-  const [nameDraft, setNameDraft] = useState('');
+  const { text: nameDraft, setText: setNameDraft, focus: focusName, field: nameField } = useSearchText();
   const [tempMode, setTempMode] = useState<QuotaMode>(user?.scheduleMode ?? 'pages');
   const [tempCapacity, setTempCapacity] = useState(user?.dailyPageCapacity ?? 20);
   const [tempJuzCount, setTempJuzCount] = useState(user?.dailyJuzCount ?? 1);
@@ -967,14 +967,12 @@ export default function PlanEditScreen() {
         rightLabel={t('common.save')}
         onRight={confirmSavePlan}
         rightDisabled={!nameDraft.trim()}
-        onPresented={() => nameInputRef.current?.focus()}
+        onPresented={focusName}
       >
         <View style={styles.sheetBodyV2}>
           <View style={[styles.nameFieldV2, { backgroundColor: palette.fill }]}>
             <BottomSheetTextInput
-              ref={nameInputRef}
-              value={nameDraft}
-              onChangeText={setNameDraft}
+              {...nameField}
               placeholder={t('plan.edit.namePlaceholder')}
               placeholderTextColor={palette.secondary}
               style={[typeV2.body, styles.nameInputV2, { color: palette.text }]}
