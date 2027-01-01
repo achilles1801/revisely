@@ -157,6 +157,8 @@ export class OpenApp {
    * note (`offline`) on: a flash for one render is caught, which polling `app` would miss (SYNC-7).
    */
   readonly seen = { connectionNeeded: false, offline: false };
+  /** Each change of `offline` in the renders so far, in order: one that comes and goes shows as more than one. */
+  readonly offlineChanges: boolean[] = [];
   private view: RTL.RenderResult | null = null;
   private closed = false;
 
@@ -207,12 +209,14 @@ export class OpenApp {
     const ctx = app.ctx;
     const renders = app.renders;
     const seen = app.seen;
+    const { offlineChanges } = app;
     function Probe() {
       renders.n++;
       ctx.auth = useAuth();
       ctx.app = useApp();
       if (ctx.app?.connectionNeeded) seen.connectionNeeded = true;
       if (ctx.app?.offline) seen.offline = true;
+      if (ctx.app && ctx.app.offline !== (offlineChanges[offlineChanges.length - 1] ?? false)) offlineChanges.push(ctx.app.offline);
       return null;
     }
     const metrics = { frame: { x: 0, y: 0, width: 393, height: 852 }, insets: { top: 59, left: 0, right: 0, bottom: 34 } };

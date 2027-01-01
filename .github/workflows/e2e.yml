@@ -746,6 +746,18 @@ jobs:
           path: .maestro/build/visual
           retention-days: 14
 
+      # What the app said during each flow, when a screenshot differs though every flow passed (the results above are
+      # kept only when one failed): why a screen was different that once.
+      - name: Keep the app's logs with a changed screenshot
+        if: ${{ always() && steps.visual.outcome == 'failure' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-ios-visual-logs-${{ strategy.job-index }}-${{ github.run_id }}
+          path: .maestro/build/results/**/app.log
+          if-no-files-found: warn
+          retention-days: 14
+          include-hidden-files: true
+
   android:
     name: E2E (Android emulator, ${{ matrix.shard.name }})
     needs: changes
@@ -1030,6 +1042,18 @@ jobs:
           name: e2e-android-visual-${{ strategy.job-index }}-${{ github.run_id }}
           path: .maestro/build/visual
           retention-days: 14
+
+      # What the app said during each flow, when a screenshot differs though every flow passed (the results above are
+      # kept only when one failed): why a screen was different that once.
+      - name: Keep the app's logs with a changed screenshot
+        if: ${{ always() && steps.visual.outcome == 'failure' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-android-visual-logs-${{ strategy.job-index }}-${{ github.run_id }}
+          path: .maestro/build/results/**/app.log
+          if-no-files-found: warn
+          retention-days: 14
+          include-hidden-files: true
 
   # The required check: green when every platform job that had to run passed,
   # or when nothing in the change goes into the app (they were skipped).

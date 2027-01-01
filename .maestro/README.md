@@ -347,9 +347,15 @@ The app's `Date` runs at an offset from the device's own clock (`src/lib/e2e/clo
   moment later; `subflows/open-link-prompt.yaml` waits for it and confirms.
 - On iOS a fresh install takes its clock at launch instead: `subflows/launch.yaml` passes
   `arguments: {e2eClock: …}`, which reach the app as `-e2eClock …` in its defaults, and
-  `subflows/clock.yaml` sends no link once the status line shows the time. On a busy CI Simulator
-  `simctl openurl` can give up after 10 s (SpringBoard was slow to open the app), and Maestro ends
-  the flow on that error even with `optional: true`. Links later in a flow still go through it.
+  `subflows/clock.yaml` sends no link once the status line shows the time.
+- **A late link on iOS** (Dec 31 2026). `simctl openurl` gives up when SpringBoard hasn't answered in 10 s, a limit
+  fixed inside iOS, and Maestro ends the flow on that error even with `optional: true`. On a runner whose simulator
+  stops for a while the link is only late: 4 of 861 flows met it in two weeks (one turned the nightly red), SpringBoard
+  answered after 11 to 42 s, and the app had taken the link each time. So `run.sh` puts `scripts/ios-bin/xcrun` first on
+  Maestro's PATH: everything goes to the real `xcrun`, and on that one error it waits up to a minute for the app's own
+  log to say `[e2e] link <url>` (`src/lib/e2e/install.ts`). It does: the flow goes on, and the run prints how late the
+  link was, with a notice. It doesn't: the error, as before. The link is never sent twice.
+  Tests: `scripts/e2e/__tests__/links.test.js`.
 
 ## Time zones
 
@@ -448,6 +454,13 @@ Things that bit:
   stall too: held down for half a second, iOS cancelled it on release and nothing was pressed
   (run 43619892917). Tap again only while the control still shows it wasn't taken, as onboarding's
   Start does (only while it reads Start: once taken it reads "Setting up…" and ignores taps).
+- On iOS, letters typed while the app is drawing what the letter before them found can be lost: React Native puts the older text
+  back into the field, and the app never hears of them. 23's search held "a" for "ahzab" (runs 53050032052 and 53058485203) and
+  "azab" (53058644492). It is a fault in the app, seen where a loaded runner made that moment 0.3 to 1.8 s long. Until it is fixed,
+  type the first letter, wait for what it finds, then type the rest and check the field holds it, as
+  `subflows/journal-design-screens.yaml` does.
+- On iOS the keyboard's keys are in the hierarchy before it has slid up, so a key listed doesn't mean it is up. Wait for what the
+  app shows once it is coming (a sheet's `…-under-keyboard`), then `waitForAnimationToEnd`.
 - A tap meant for something under the iOS keyboard lands on a key. In run 43665041191 the tap on
   the sign-up title that should have put the keyboard away was cancelled. The tap on Create account
   then typed the "t" under it, and Confirm Password read "e2e-passwordt". On an SE the keyboard also
@@ -496,7 +509,9 @@ Things that bit:
 
 A failed attempt keeps Maestro's log and screenshots, a screenshot of the device and the app's logs
 in `.maestro/build/results/<platform>/<flow>/`:
-- `app.log` (iOS): the E2E build's own log (`src/lib/e2e/log.ts`). It has every console line the
+- `app.log`: the E2E build's own log (`src/lib/e2e/log.ts`; on Android, its lines of logcat). Kept for every attempt,
+  passed ones too, and uploaded on its own as `e2e-<platform>-visual-logs-…` when every flow passed and a screenshot
+  still differed: why the screen was different that once. It has every console line the
   JavaScript wrote, including the app logger's, connectivity, the outbox and the root view's layout.
   An iOS release build passes only `console.error` to the unified log. Each press of a `v2/Tap`
   with a testID is there in stages (`[e2e] tap <id> in`, `out`, `press`; `src/lib/e2e/taps.ts`):

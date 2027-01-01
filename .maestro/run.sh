@@ -56,6 +56,9 @@ FUNCTIONS_URL=${E2E_FUNCTIONS_URL:-http://127.0.0.1:5001}
 PROJECT=${E2E_PROJECT:-demo-revisely}
 MAESTRO=${MAESTRO:-$(command -v maestro || echo "$HOME/.maestro/bin/maestro")}
 mkdir -p "$OUT"
+# Maestro's xcrun: a link that simctl gives up on is judged by whether the app got it (scripts/ios-bin/xcrun).
+IOS_PATH="$ROOT/.maestro/scripts/ios-bin:$PATH"
+XCRUN=$(command -v xcrun || echo /usr/bin/xcrun)
 
 DEVICE=${E2E_DEVICE:-}
 # Passed on Android too, as pro: a flow's condition on it is read on both platforms.
@@ -160,15 +163,36 @@ app_running() {
   xcrun simctl spawn "$DEVICE" launchctl list 2>/dev/null | grep -q 'UIKitApplication:com.revisionbuddy.app\['
 }
 
+# The app's own log, after every attempt: a flow can pass and one of its screenshots still fail the comparison later in
+# the job (23's Home said "Offline" on Dec 31 2026, and nothing was left to say why). The workflow keeps it then.
+save_app_log() {
+  local out=$1 data
+  if [ "$PLATFORM" = ios ]; then
+    data=$(xcrun simctl get_app_container "$DEVICE" com.revisionbuddy.app data 2>/dev/null) &&
+      cp "$data/Documents/e2e-log.txt" "$out/app.log" 2>/dev/null || true
+  else
+    # adb waits for good for a device that is gone (below).
+    with_limit 30 adb -s "$DEVICE" logcat -d -s ReactNativeJS > "$out/app.log" 2>&1 || true
+  fi
+}
+
+# Links that reached the app late (scripts/ios-bin/xcrun): the flow went on, and the run says so.
+say_late_links() {
+  local link
+  [ -f "$1/late-links.txt" ] || return 0
+  while IFS= read -r link; do
+    echo "    $link"
+    [ -n "${GITHUB_ACTIONS:-}" ] && echo "::notice title=E2E ios: a slow simulator::$2: $link"
+  done < "$1/late-links.txt"
+  return 0
+}
+
 save_device_state() {
   local out=$1
   if [ "$PLATFORM" = ios ]; then
     xcrun simctl io "$DEVICE" screenshot "$out/device.png" >/dev/null 2>&1 || true
     xcrun simctl spawn "$DEVICE" log show --last 5m --style compact \
       --predicate 'process == "Revisely"' > "$out/device.log" 2>&1 || true
-    local data
-    data=$(xcrun simctl get_app_container "$DEVICE" com.revisionbuddy.app data 2>/dev/null) &&
-      cp "$data/Documents/e2e-log.txt" "$out/app.log" 2>/dev/null || true
     # The app gone: it crashed, or never started. Its report (the count goes up) says which.
     if ! app_running; then
       local before=$CRASHES_SEEN waited=0
@@ -234,7 +258,8 @@ run_flow() {
   if [ "$PLATFORM" = ios ]; then
     # $reuse unquoted: nothing at all when the driver is installed afresh.
     # shellcheck disable=SC2086
-    with_limit "$FLOW_LIMIT" env SIMCTL_CHILD_TZ="$zone" "$MAESTRO" --device "$DEVICE" test $reuse \
+    with_limit "$FLOW_LIMIT" env SIMCTL_CHILD_TZ="$zone" PATH="$IOS_PATH" E2E_XCRUN="$XCRUN" E2E_LATE_LINKS="$out/late-links.txt" \
+      "$MAESTRO" --device "$DEVICE" test $reuse \
       -e E2E_AUTH_URL="$AUTH_URL" -e E2E_FIRESTORE_URL="$FIRESTORE_URL" -e E2E_FUNCTIONS_URL="$FUNCTIONS_URL" \
       -e E2E_IPHONE="$IPHONE" \
       -e E2E_TEXT="$TEXT_SIZE" \
@@ -257,7 +282,9 @@ run_flow() {
 echo "▶ warm-up ($PLATFORM)"
 mkdir -p "$OUT/$PLATFORM"
 # It installs Maestro's driver afresh; the flows then use it (DRIVER above).
-if with_limit "$WARMUP_LIMIT" "$MAESTRO" --device "$DEVICE" test "$ROOT/.maestro/subflows/warm-up.yaml" > "$OUT/$PLATFORM/warm-up.log" 2>&1; then
+WARMUP_ENV=()
+[ "$PLATFORM" = ios ] && WARMUP_ENV=(PATH="$IOS_PATH" E2E_XCRUN="$XCRUN")
+if with_limit "$WARMUP_LIMIT" env ${WARMUP_ENV[@]+"${WARMUP_ENV[@]}"} "$MAESTRO" --device "$DEVICE" test "$ROOT/.maestro/subflows/warm-up.yaml" > "$OUT/$PLATFORM/warm-up.log" 2>&1; then
   DRIVER=reuse
 else
   echo "  warm-up failed (see $OUT/$PLATFORM/warm-up.log); going on"
@@ -306,13 +333,18 @@ for flow in "${FLOWS[@]}"; do
     rm -rf "$out" && mkdir -p "$out"
     if [ "$attempt" -gt 0 ]; then echo "▶ $name ($PLATFORM, $zone), retry $attempt"; else echo "▶ $name ($PLATFORM, $zone)"; fi
     tried=$(date +%s)
-    if run_flow "$flow" "$zone" "$out"; then
+    run_flow "$flow" "$zone" "$out"
+    ran=$?
+    took=$(( $(date +%s) - tried ))
+    save_app_log "$out"
+    say_late_links "$out" "$name"
+    if [ "$ran" -eq 0 ]; then
       DRIVER=reuse
-      printf '%s\t%s\t%s\tpassed\t%s\t%s\n' "$name" "$zone" "$attempt" $(( $(date +%s) - tried )) "$(basename "$out")" >> "$ATTEMPTS"
+      printf '%s\t%s\t%s\tpassed\t%s\t%s\n' "$name" "$zone" "$attempt" "$took" "$(basename "$out")" >> "$ATTEMPTS"
       result=$([ "$attempt" -eq 0 ] && echo passed || echo "passed on retry $attempt")
       break
     fi
-    printf '%s\t%s\t%s\tfailed\t%s\t%s\n' "$name" "$zone" "$attempt" $(( $(date +%s) - tried )) "$(basename "$out")" >> "$ATTEMPTS"
+    printf '%s\t%s\t%s\tfailed\t%s\t%s\n' "$name" "$zone" "$attempt" "$took" "$(basename "$out")" >> "$ATTEMPTS"
     save_device_state "$out"
     DRIVER=fresh
     # The workflow keeps the results of a job with a failed attempt (a pass on a retry too).

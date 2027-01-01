@@ -1,0 +1,55 @@
+#!/usr/bin/env bash
+# xcrun as Maestro finds it while iOS flows run (.maestro/run.sh puts this folder first on its PATH). Everything goes to
+# the real one untouched, except a link: that is judged by whether the app got it.
+#
+# Maestro's openLink is `simctl openurl`, which fails when SpringBoard hasn't answered in 10 s ("Operation timed out",
+# NSPOSIXErrorDomain 60), a limit fixed inside iOS, and Maestro ends the flow on it, `optional: true` or not. On a runner
+# whose simulator stops for a while, the answer is only late: in two weeks of runs (Dec 18–31 2026) 4 of 861
+# flows met it (27, 31, and 34 twice), SpringBoard answered after 11 to 42 s, against 0.0 s usually, and the app had
+# the link every time.
+#
+# So on that one error this waits for the app's own word: the E2E build logs each link as it takes it (`[e2e] link <url>`,
+# src/lib/e2e/install.ts, in Documents/e2e-log.txt). It arrived: the flow goes on from there, and the run says how late it
+# was. It never did (E2E_LINK_LIMIT more seconds): the error, as before. The link is not sent again.
+#
+#   E2E_XCRUN        the real xcrun (run.sh sets it)
+#   E2E_LATE_LINKS   a file that gets one line per late link (run.sh prints it)
+#   E2E_LINK_LIMIT   seconds to wait for the app after simctl gave up (60)
+set -uo pipefail
+REAL=${E2E_XCRUN:-/usr/bin/xcrun}
+[ "${1:-} ${2:-}" = "simctl openurl" ] || exec "$REAL" "$@"
+
+DEVICE=${3:-} URL=${4:-}
+started=$(date +%s)
+said=$("$REAL" "$@" 2>&1)
+status=$?
+[ -n "$said" ] && printf '%s\n' "$said" >&2
+[ "$status" -eq 0 ] && exit 0
+case $said in
+  *'Operation timed out'*) ;;
+  *) exit "$status" ;;
+esac
+
+# The app logged this link since it was sent. Its lines start with the time (UTC, HH:MM:SS.mmm), so the same link sent
+# earlier in the flow doesn't count.
+app_has_link() {
+  local data
+  data=$("$REAL" simctl get_app_container "$DEVICE" com.revisionbuddy.app data 2>/dev/null) || return 1
+  URL="$URL" awk -v now="$(date -u +%H:%M:%S)" -v since="$(( $(date +%s) - started ))" '
+    function secs(t) { return substr(t, 1, 2) * 3600 + substr(t, 4, 2) * 60 + substr(t, 7, 2) }
+    BEGIN { link = "[e2e] link " ENVIRON["URL"] }
+    (at = index($0, link)) && substr($0, at) == link && (secs(now) - secs($1) + 86400) % 86400 <= since { found = 1 }
+    END { exit !found }' "$data/Documents/e2e-log.txt" 2>/dev/null
+}
+
+until app_has_link; do
+  if [ $(( $(date +%s) - started )) -ge $(( 10 + ${E2E_LINK_LIMIT:-60} )) ]; then
+    echo "The app never got $URL either ($(( $(date +%s) - started )) s)." >&2
+    exit "$status"
+  fi
+  sleep 1
+done
+late="$URL reached the app after $(( $(date +%s) - started )) s: the simulator was slow, and simctl had given up at 10 s"
+echo "$late" >&2
+[ -n "${E2E_LATE_LINKS:-}" ] && echo "$late" >> "$E2E_LATE_LINKS"
+exit 0

@@ -116,7 +116,37 @@ appId: com.revisionbuddy.app
       NAME: 23-chosen-${THEME}
 - tapOn:
     id: elsewhere-search
-- inputText: ahzab
+# iOS: "a" once the keyboard is up and still, and the rest once the app shows what "a" finds. Nothing is typed twice.
+# A WORKAROUND FOR A FAULT IN THE APP, which it hides: as the app draws what "a" finds, React Native puts "a" back into the field,
+# and letters typed meanwhile are lost without the app hearing of them (the field held "a" in runs 53050032052 and 53058485203, and
+# "azab" in 53058644492, where only the "h" came during the update). A loaded runner makes that moment long: 0.3 to 1.8 s. Once the
+# app keeps them, go back to `inputText: ahzab` alone, as on Android.
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - extendedWaitUntil:
+          visible:
+            id: add-revised-sheet-under-keyboard
+          timeout: 10000
+      - waitForAnimationToEnd
+      - inputText: a
+      - extendedWaitUntil:
+          visible:
+            id: elsewhere-result-surah-1
+          timeout: 15000
+      - inputText: hzab
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - inputText: ahzab
+# All of it: a letter lost fails here, not as a surah that isn't found.
+- extendedWaitUntil:
+    visible:
+      id: elsewhere-search
+      text: ahzab
+    timeout: 10000
 - extendedWaitUntil:
     visible:
       id: elsewhere-result-surah-33

@@ -720,8 +720,11 @@ current basic sounds". October 2026's version was removed for the voices it offe
   2026: "everyone i login for a split second i get the no wifi / disconnected "error" screen -- this shouldn't be
   appearing at all"). Firestore answering from its own memory while it connects is not being offline: every sign-in
   reads the account once, so its first answer was from that memory, and the screen showed until the server's came. The
-  phone is offline when the system says it has no connection (at once), or when the server hasn't answered for 6
-  seconds; then SYNC-2 and the first launch's "Connect to the internet to set up" hold as before.
+  phone is offline when the system says it has no connection (at once), or when it is connected and the internet, or the
+  server, hasn't answered for 6 seconds; then SYNC-2 and the first launch's "Connect to the internet to set up" hold as
+  before. One check of the internet that fails is asked again at once and shows nothing: iPhones send one a minute, and a
+  single dropped or late one said "Offline" for a few seconds with the server answering all along (Dec 31 2026, seen in CI;
+  a weak spot, or Wi-Fi handing over to mobile data, can do it on a phone).
 - **SYNC-8.** What was done last is what shows, and what the server holds once nothing is left to send: however soon after
   a cold start, and however close together (a page marked memorized and unmarked at once). A page this app has just
   written stays in the account as it was written until an answer from the server has it: Firestore's first answer comes
