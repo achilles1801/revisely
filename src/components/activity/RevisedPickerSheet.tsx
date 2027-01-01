@@ -13,6 +13,7 @@ import { Tap } from '../v2/Tap';
 import { JuzGrid } from '../onboarding/JuzGrid';
 import { useApp } from '../../context/AppContext';
 import { useTheme } from '../../context/ThemeContext';
+import { useSearchText } from '../../hooks/useSearchText';
 import { queueChange } from '../../lib/offline/queue';
 import { creditedOnDay } from '../../lib/aheadCredit';
 import { planDuePages } from '../../lib/carryOver';
@@ -63,7 +64,7 @@ export function RevisedPickerSheet({
   const { user, pages, refreshPageStates } = useApp();
   const { palette } = useTheme();
   const [chosen, setChosen] = useState<Set<number>>(new Set());
-  const [query, setQuery] = useState('');
+  const { text: query, setText: setQuery, field: searchField } = useSearchText();
   const [openJuz, setOpenJuz] = useState<number | null>(null);
   const [saving, setSaving] = useState(false);
   useEffect(() => {
@@ -72,7 +73,7 @@ export function RevisedPickerSheet({
       setQuery('');
       setOpenJuz(null);
     }
-  }, [visible]);
+  }, [visible, setQuery]);
 
   // The pages Home revises, a partly memorized page among them (MEM-4): the day's plan is Home's (USER-2).
   const memorizedPages = useMemo(() => revisablePages(pages ?? []), [pages]);
@@ -236,8 +237,7 @@ export function RevisedPickerSheet({
         <View style={[styles.search, { backgroundColor: palette.fill }]}>
           <Ionicons name="search" size={18} color={palette.secondary} />
           <TextInput
-            value={query}
-            onChangeText={setQuery}
+            {...searchField}
             placeholder={t('activity.picker.search')}
             placeholderTextColor={palette.secondary}
             autoCorrect={false}

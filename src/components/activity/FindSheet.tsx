@@ -2,11 +2,12 @@
 // surah with what the page says of it in two words; typing finds one by name or number. What they don't have isn't in the list, and of
 // the juz it is faded.
 
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo } from 'react';
 import { StyleSheet, TextInput, useWindowDimensions, View } from 'react-native';
 import { Text } from '../v2/Text';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../../context/ThemeContext';
+import { useSearchText } from '../../hooks/useSearchText';
 import { formatNumber, t } from '../../i18n';
 import { startInput } from '../../i18n/direction';
 import { findPlaces, type Place } from '../../lib/shelf/find';
@@ -39,10 +40,10 @@ export interface FindExtra {
 export function FindSheet({ visible, items, onPick, onClose, extra = [] }: { visible: boolean; items: readonly FindItem[]; onPick: (place: Place) => void; onClose: () => void; extra?: readonly FindExtra[] }) {
   const { palette } = useTheme();
   const { width } = useWindowDimensions();
-  const [query, setQuery] = useState('');
+  const { text: query, setText: setQuery, field: searchField } = useSearchText();
   useEffect(() => {
     if (visible) setQuery('');
-  }, [visible]);
+  }, [visible, setQuery]);
   const found = useMemo(() => findPlaces(query, items), [query, items]);
   const pick = ({ of, number }: Place) => {
     onPick({ of, number });
@@ -58,8 +59,7 @@ export function FindSheet({ visible, items, onPick, onClose, extra = [] }: { vis
         <View style={[styles.search, { backgroundColor: palette.fill }]}>
           <Ionicons name="search" size={18} color={palette.secondary} />
           <TextInput
-            value={query}
-            onChangeText={setQuery}
+            {...searchField}
             placeholder={t('shelf.find.search')}
             placeholderTextColor={palette.secondary}
             autoCorrect={false}

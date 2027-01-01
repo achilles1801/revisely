@@ -18,6 +18,7 @@ import { Tap } from '../../components/v2/Tap';
 import { TopBar } from '../../components/v2/TopBar';
 import { useApp } from '../../context/AppContext';
 import { useTheme } from '../../context/ThemeContext';
+import { useSearchText } from '../../hooks/useSearchText';
 import { useMemorizingSessions } from '../../hooks/useMemorizingSessions';
 import { useRevisionDay } from '../../hooks/useRevisionDay';
 import { memorizingEnabled } from '../../lib/release/memorizing';
@@ -80,7 +81,7 @@ export default function ActivityAllScreen() {
   const { day: today } = useRevisionDay(user);
   const { readings, journal, recordings, loading } = useActivitySources();
 
-  const [query, setQuery] = useState('');
+  const { text: query, setText: setQuery, field: searchField } = useSearchText();
   const [kind, setKind] = useState<Kind>(route.params?.kind ?? 'all');
   const [range, setRange] = useState<JournalFilter>('all');
   const [rangeOpen, setRangeOpen] = useState(false);
@@ -171,8 +172,7 @@ export default function ActivityAllScreen() {
       <View style={[styles.search, { backgroundColor: palette.fill }]}>
         <Ionicons name="search" size={18} color={palette.secondary} />
         <TextInput
-          value={query}
-          onChangeText={setQuery}
+          {...searchField}
           placeholder={t('activity.all.searchPlaceholder')}
           placeholderTextColor={palette.secondary}
           style={[typeV2.body, styles.input, startInput(), { color: palette.text }]}
