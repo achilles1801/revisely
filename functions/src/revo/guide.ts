@@ -693,6 +693,7 @@ export const GUIDE_INTERNAL: Readonly<Record<string, string>> = {
   'SHEET-4': 'layout: a list under a search box takes the first tap with the keyboard up, and its sheet sits above the keyboard; nothing for Revo to explain',
   'SHEET-5': 'timing: a sheet is made the first time it is shown (speed on Android), and works as before; nothing for Revo to explain',
   'ONDEV-2': 'server: how Recite’s download reaches a phone (sealed, through the server, its key only that phone can open); what a user sees of it is in Recite’s section',
+  'SEARCH-5': 'timing: a search box keeps every letter however quickly it is typed (iPhone); nothing for Revo to explain',
   'SET-6': 'layout: Settings’ rows at every text size, and a switch level with its icon; nothing for Revo to explain',
   'SET-8': 'layout: Mushaf and Recite’s rows, icons and pills; what they do is in Recite’s section',
   'TEXT-1': 'layout: at large text a value goes under its name and neither is cut (Audio Options, Edit schedule, Calculation, a day, All activity, Last revised); nothing for Revo to explain',

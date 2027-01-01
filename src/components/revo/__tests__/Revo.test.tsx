@@ -2,6 +2,7 @@ import { setDevAreaReleasedForTests } from '../../../lib/release/devFeatures';
 import React from 'react';
 import { Alert, ScrollView, DeviceEventEmitter, StyleSheet } from 'react-native';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { typeIn, writtenIn } from '../../../../jest/nativeField';
 import { ThemeProvider } from '../../../context/ThemeContext';
 import { __setRevoBackendForTests, RevoError, type RevoBackend } from '../../../lib/revo/backend';
 import { plainText } from '../../../lib/passages';
@@ -577,7 +578,9 @@ describe('Revo’s Memory and History', () => {
     await flush();
     expect(screen.getByText('Day in review')).toBeTruthy();
     expect(screen.getByText('How my week went')).toBeTruthy();
-    fireEvent.changeText(screen.getByTestId('revo-history-search'), 'week');
+    for (const typed of ['w', 'we', 'wee', 'week']) typeIn(fireEvent, screen.getByTestId('revo-history-search'), typed);
+    // The app writes nothing into the field while someone types (SEARCH-5).
+    expect(writtenIn(screen.getByTestId('revo-history-search'))).toEqual([]);
     expect(screen.queryByText('Day in review')).toBeNull();
     fireEvent.press(screen.getByText('How my week went'));
     expect(onOpen).toHaveBeenCalled();

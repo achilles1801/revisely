@@ -17,6 +17,7 @@ import { useHaptics } from '../../design/haptics';
 import { copyText } from '../../lib/clipboard';
 import { useApp } from '../../context/AppContext';
 import { useTheme } from '../../context/ThemeContext';
+import { useSearchText } from '../../hooks/useSearchText';
 import { arabicForV2, arabicFullV2, layoutV2, typeV2 } from '../../theme/v2';
 import type { ReadStackParamList } from '../../navigation/MainNavigator';
 import { getJuzRange } from '../../lib/quranData';
@@ -95,13 +96,12 @@ export default function QuranSearchScreen() {
   const { palette } = useTheme();
   const { user } = useApp();
   const uid = user?.id ?? null;
-  const [text, setText] = useState('');
+  const { text, setText, focus: focusField, field: searchField } = useSearchText();
   const [results, setResults] = useState<Results | null>(null);
   const [words, setWords] = useState<QuranWords | null>(null);
   const [loadFailed, setLoadFailed] = useState(false);
   const [recent, setRecent] = useState<string[]>([]);
   const [modelSheet, setModelSheet] = useState(false);
-  const inputRef = useRef<TextInput>(null);
   const insets = useSafeAreaInsets();
   // With the keyboard up the bar sits on it, so it needs no room for the home indicator.
   const [keyboardUp, setKeyboardUp] = useState(false);
@@ -235,7 +235,7 @@ export default function QuranSearchScreen() {
     const focus = () => {
       if (done) return;
       done = true;
-      inputRef.current?.focus();
+      focusField();
     };
     const unsubscribe = navigation.addListener?.('transitionEnd', focus);
     const fallback = setTimeout(focus, 650);
@@ -311,10 +311,9 @@ export default function QuranSearchScreen() {
       <View style={[styles.field, { backgroundColor: palette.fill }]}>
         <Ionicons name="search" size={18} color={palette.secondary} />
         <TextInput
-          ref={inputRef}
-          value={text}
+          {...searchField}
           onChangeText={(value) => {
-            setText(value);
+            searchField.onChangeText(value);
             if (!value.trim()) setResults(null);
           }}
           onSubmitEditing={() => run(text, words)}
@@ -334,7 +333,7 @@ export default function QuranSearchScreen() {
             onPress={() => {
               setText('');
               setResults(null);
-              inputRef.current?.focus();
+              focusField();
             }}
             hitSlop={10}
             accessibilityRole="button"

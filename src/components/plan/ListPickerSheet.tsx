@@ -1,4 +1,4 @@
-import React, { forwardRef, useCallback, useMemo, useState } from 'react';
+import React, { forwardRef, useCallback, useMemo } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Text } from '../v2/Text';
 import { Ionicons } from '@expo/vector-icons';
@@ -12,6 +12,7 @@ import { PlanSheet } from './PlanSheet';
 import { PillTabs } from '../v2/PillTabs';
 import { Tap } from '../v2/Tap';
 import { useTheme } from '../../context/ThemeContext';
+import { useSearchText } from '../../hooks/useSearchText';
 import { useHaptics } from '../../design/haptics';
 import { spacing } from '../../theme/spacing';
 import { arabicForV2, layoutV2, radiusV2, typeV2 } from '../../theme/v2';
@@ -101,7 +102,7 @@ export const ListPickerSheet = forwardRef<BottomSheetModal, ListPickerSheetProps
     const { palette } = useTheme();
     const haptics = useHaptics();
     const insets = useSafeAreaInsets();
-    const [query, setQuery] = useState('');
+    const { text: query, setText: setQuery, field: searchField } = useSearchText();
 
     const tab = tabs.find((t) => t.key === activeTab) ?? tabs[0];
 
@@ -119,7 +120,7 @@ export const ListPickerSheet = forwardRef<BottomSheetModal, ListPickerSheetProps
     const handleDismiss = useCallback(() => {
       setQuery('');
       onDismiss?.();
-    }, [onDismiss]);
+    }, [onDismiss, setQuery]);
 
     const renderItem = useCallback(
       ({ item }: { item: PickerItem }) => (
@@ -197,8 +198,7 @@ export const ListPickerSheet = forwardRef<BottomSheetModal, ListPickerSheetProps
           <View style={[v2.search, { backgroundColor: palette.fill }]} testID="picker-search-field">
             <Ionicons name="search" size={18} color={palette.secondary} />
             <BottomSheetTextInput
-              value={query}
-              onChangeText={setQuery}
+              {...searchField}
               placeholder={searchPlaceholder}
               placeholderTextColor={palette.secondary}
               style={[typeV2.body, v2.searchInput, { color: palette.text }]}

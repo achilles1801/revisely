@@ -9,6 +9,7 @@ import { StyleSheet, TextInput, useWindowDimensions, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { ScrollView } from 'react-native-gesture-handler';
 import { useTheme } from '../../context/ThemeContext';
+import { useSearchText } from '../../hooks/useSearchText';
 import { formatNumber, t } from '../../i18n';
 import { startInput } from '../../i18n/direction';
 import type { TimeKind } from '../../lib/howLong/times';
@@ -162,10 +163,10 @@ function AskSheet({
   onAsk: (asked: { kind: TimeKind; thing: Thing | null }) => void;
 }) {
   const { palette } = useTheme();
-  const [query, setQuery] = useState('');
+  const { text: query, setText: setQuery, field: searchField } = useSearchText();
   useEffect(() => {
     if (visible) setQuery('');
-  }, [visible]);
+  }, [visible, setQuery]);
   const can = useMemo(() => canAsk(kept, plan), [kept, plan]);
   const rows: Row[] = useMemo(
     () =>
@@ -229,8 +230,7 @@ function AskSheet({
           <View style={[styles.search, { backgroundColor: palette.fill }]}>
             <Ionicons name="search" size={18} color={palette.secondary} />
             <TextInput
-              value={query}
-              onChangeText={setQuery}
+              {...searchField}
               placeholder={t('pace.answer.search')}
               placeholderTextColor={palette.secondary}
               autoCorrect={false}

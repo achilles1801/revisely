@@ -22,6 +22,10 @@ jest.mock('react-native/Libraries/Modal/Modal', () => {
   return { __esModule: true, default: Modal };
 });
 
+// A search field's text is written by a command to the native field, which Jest has none of: jest/nativeField.ts keeps
+// it, for tests to read what a field shows.
+jest.mock('./src/lib/fieldText', () => ({ setFieldText: require('./jest/nativeField').setFieldText }));
+
 // Silence the noisy "useNativeDriver is not supported" warnings from RN Animated.
 jest.mock('react-native/Libraries/Animated/NativeAnimatedHelper', () => ({}), {
   virtual: true,

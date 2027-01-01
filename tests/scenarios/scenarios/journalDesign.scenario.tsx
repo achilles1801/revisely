@@ -2,6 +2,7 @@
 // from a search and the thirty juz, and the day under Overview's calendar is one entry. (Home's row went on Nov 26: HOME-4.)
 
 import { setNow, setZone, ZONES } from '../harness/clock';
+import { shownIn, typeIn, writtenIn } from '../../../jest/nativeField';
 import { newAccount, pagesRange } from '../harness/account';
 import { ActivityDayView, Home, homeStack } from '../harness/screens';
 import { OpenApp, Phone } from '../harness/phone';
@@ -113,6 +114,34 @@ describe('the journal’s new look', () => {
     await add.choose('revised');
     await app.idle(400);
     expect(app.screen.getByTestId('juz-cell-1').props.accessibilityState.disabled).toBe(true);
+    await app.close();
+  });
+
+  it('[SEARCH-5] the search in Revised elsewhere: the app writes into the field only to clear it, and it is empty when opened again', async () => {
+    const { app, add } = await open();
+    const field = () => app.screen.getByTestId('elsewhere-search');
+    await new ActivityDayView(app).open(TUESDAY);
+    await add.open();
+    await add.choose('revised');
+    await app.idle(400);
+    for (const word of ['b', 'ba', 'baq']) await app.act(async () => typeIn(app.mods.rtl.fireEvent, field(), word));
+    await app.until(() => app.screen.queryByTestId('elsewhere-result-surah-2') != null, 'the surah');
+    expect(shownIn(field())).toBe('baq');
+    expect(writtenIn(field())).toEqual([]);
+    await press(app, 'elsewhere-search-clear');
+    await app.until(() => app.screen.queryByTestId('juz-cell-1') != null, 'the grid again');
+    expect(shownIn(field())).toBe('');
+
+    await app.act(async () => typeIn(app.mods.rtl.fireEvent, field(), 'mulk'));
+    const { fireEvent, within } = app.mods.rtl;
+    const handle = within(app.screen.getByTestId('add-revised-sheet-grab')).getByTestId('sheet-handle');
+    await app.act(async () => void fireEvent(handle, 'accessibilityAction', { nativeEvent: { actionName: 'activate' } }));
+    await app.until(() => app.screen.queryByTestId('elsewhere-search') == null, 'the sheet to close');
+    await add.open();
+    await add.choose('revised');
+    await app.idle(400);
+    expect(shownIn(field())).toBe('');
+    expect(app.screen.queryByTestId('juz-cell-1')).not.toBeNull();
     await app.close();
   });
 });

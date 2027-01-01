@@ -4,6 +4,7 @@ import { Text } from '../v2/Text';
 import { startInput } from '../../i18n/direction';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../../context/ThemeContext';
+import { useSearchText } from '../../hooks/useSearchText';
 import { layoutV2, typeV2 } from '../../theme/v2';
 import { Tap } from '../v2/Tap';
 import type { TranslationInfo } from '../../lib/translation';
@@ -45,7 +46,7 @@ interface Props {
  */
 export function TranslationPicker({ translations, chosenId, onChoose, accountId }: Props) {
   const { palette } = useTheme();
-  const [query, setQuery] = useState('');
+  const { text: query, setText: setQuery, field: searchField } = useSearchText();
   const [editing, setEditing] = useState(false);
   const favorites = useFavorites(accountId);
   // Re-renders as downloads move on, and as suras are kept while being read.
@@ -94,8 +95,7 @@ export function TranslationPicker({ translations, chosenId, onChoose, accountId 
       <View style={[styles.search, { backgroundColor: palette.bubble }]}>
         <Ionicons name="search" size={17} color={palette.secondary} />
         <TextInput
-          value={query}
-          onChangeText={setQuery}
+          {...searchField}
           placeholder={t('verse.picker.search')}
           placeholderTextColor={palette.secondary}
           style={[styles.searchInput, startInput(), { color: palette.text }]}

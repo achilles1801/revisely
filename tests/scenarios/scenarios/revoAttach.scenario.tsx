@@ -11,6 +11,7 @@
 // strength is read off the Insights screen itself.
 
 import type { ReactElement } from 'react';
+import { shownIn, typeIn, writtenIn } from '../../../jest/nativeField';
 import { setNow, setZone, ZONES } from '../harness/clock';
 import { newAccount, pagesRange } from '../harness/account';
 import { markPreviewTester, watchFunction } from '../harness/admin';
@@ -128,14 +129,15 @@ async function attachAndAsk(app: OpenApp, asks: { sent: unknown[] }, pick: () =>
 
 /** Types in Add to chat's search and ticks the result `row` (a surah's, a juz's, or `revo-add-result-<i>`). */
 async function search(app: OpenApp, text: string, row: string): Promise<void> {
-  await app.act(async () => {
-    app.mods.rtl.fireEvent.changeText(app.screen.getByTestId('revo-add-search'), text);
-  });
+  const field = () => app.screen.getByTestId('revo-add-search');
+  const writes = writtenIn(field()).length;
+  await app.act(async () => typeIn(app.mods.rtl.fireEvent, field(), text));
+  // The app writes into the field only to clear it (SEARCH-5).
+  expect(writtenIn(field())).toHaveLength(writes);
   await pressId(app, row);
   await app.until(() => app.screen.queryByTestId(`${row}-on`) != null, `${row} to be ticked`);
-  await app.act(async () => {
-    app.mods.rtl.fireEvent.changeText(app.screen.getByTestId('revo-add-search'), '');
-  });
+  await pressId(app, 'revo-add-search-clear');
+  expect(shownIn(field())).toBe('');
 }
 
 const DAY_MS = 86_400_000;

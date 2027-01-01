@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { Alert, ScrollView, StyleSheet, TextInput, useWindowDimensions, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../../context/ThemeContext';
+import { useSearchText } from '../../hooks/useSearchText';
 import { useHaptics } from '../../design/haptics';
 import { revoBackend } from '../../lib/revo/backend';
 import { historyLine, historySections } from '../../lib/revo/history';
@@ -35,7 +36,7 @@ export function RevoHistory({
 }) {
   const { palette } = useTheme();
   const [chats, setChats] = useState<RevoChat[] | null>(null);
-  const [q, setQ] = useState('');
+  const { text: q, field: searchField } = useSearchText();
   const backend = revoBackend();
   useEffect(() => backend.watchChats(uid, setChats), [backend, uid]);
   const sections = useMemo(() => historySections(chats ?? [], new Date(), q), [chats, q]);
@@ -46,8 +47,7 @@ export function RevoHistory({
         <View style={[styles.search, { backgroundColor: palette.bubble }]}>
           <Ionicons name="search" size={20} color={palette.secondary} />
           <TextInput
-            value={q}
-            onChangeText={setQ}
+            {...searchField}
             placeholder={t('revo.historyPage.search')}
             placeholderTextColor={palette.secondary}
             style={[styles.searchInput, startInput(), { color: palette.text }]}

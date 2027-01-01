@@ -10,6 +10,7 @@ import { Text } from '../v2/Text';
 import { startInput } from '../../i18n/direction';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../../context/ThemeContext';
+import { useSearchText } from '../../hooks/useSearchText';
 import { describePassage, pagesNote, plainText } from '../../lib/passages';
 import { getAllSurahs, getJuzForPage } from '../../lib/quranData';
 import { juzPages, ownSurahPages, surahPages } from '../../lib/revo/attachments';
@@ -72,7 +73,7 @@ export function RevoAddSheet({ initial, onCancel, onAdd }: { initial: readonly R
   const [others, setOthers] = useState(() => initial.filter((a) => keyOf(a) == null));
   const [keys, setKeys] = useState<AddKey[]>(() => initial.map(keyOf).filter((k): k is AddKey => k != null));
   const [tab, setTab] = useState<Tab>('surahs');
-  const [q, setQ] = useState('');
+  const { text: q, setText: setQ, field: searchField } = useSearchText();
   const juzScroll = useRef<ScrollView>(null);
   const juzScrolled = useRef(false);
   // The account's juz row's place: the list scrolls there when the row is laid out, and again when
@@ -223,8 +224,7 @@ export function RevoAddSheet({ initial, onCancel, onAdd }: { initial: readonly R
       <View style={[styles.search, { backgroundColor: palette.bubble }]}>
         <Ionicons name="search" size={17} color={palette.secondary} />
         <TextInput
-          value={q}
-          onChangeText={setQ}
+          {...searchField}
           placeholder={t('revo.add.search')}
           placeholderTextColor={palette.secondary}
           style={[styles.searchInput, startInput(), { color: palette.text }]}

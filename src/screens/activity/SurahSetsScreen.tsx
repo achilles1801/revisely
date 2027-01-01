@@ -15,6 +15,7 @@ import { Tap } from '../../components/v2/Tap';
 import { Text } from '../../components/v2/Text';
 import { TopBar } from '../../components/v2/TopBar';
 import { useTheme } from '../../context/ThemeContext';
+import { useSearchText } from '../../hooks/useSearchText';
 import { useStartSurah } from '../../hooks/useStartSurah';
 import { useSurahSets } from '../../hooks/useSurahSets';
 import { formatNumber, formatPercentage, t } from '../../i18n';
@@ -371,7 +372,7 @@ function Seals({ model, onOpen }: { model: SurahSets; onOpen: (juz: number) => v
 
 export function EditSheet({ visible, picks, model, onClose, onToggle }: { visible: boolean; picks: number[]; model: SurahSets; onClose: () => void; onToggle: (surah: number) => void }) {
   const { palette } = useTheme();
-  const [q, setQ] = useState('');
+  const { text: q, field: searchField } = useSearchText();
   const picked = useMemo(() => new Set(picks), [picks]);
   const whole = useMemo(() => new Set(model.wholeSurahs), [model.wholeSurahs]);
   const groups = useMemo(() => {
@@ -388,7 +389,7 @@ export function EditSheet({ visible, picks, model, onClose, onToggle }: { visibl
   return (
     // Above the keyboard (SHEET-4): without it, the list narrowed by the search shrank the sheet behind the keyboard (the iOS E2E run, Dec 7 2026).
     <Sheet visible={visible} onClose={onClose} title={t('surahSets.edit.title')} right={{ label: t('surahSets.done'), onPress: onClose, strong: true }} scroll keyboard testID="surah-sets-edit-sheet">
-      <TextInput value={q} onChangeText={setQ} placeholder={t('surahSets.edit.search')} placeholderTextColor={palette.secondary} style={[styles.search, typeV2.body, { backgroundColor: palette.fill, color: palette.text }]} testID="surah-sets-search" />
+      <TextInput {...searchField} placeholder={t('surahSets.edit.search')} placeholderTextColor={palette.secondary} style={[styles.search, typeV2.body, { backgroundColor: palette.fill, color: palette.text }]} testID="surah-sets-search" />
       <Text style={[typeV2.meta, styles.intro, { color: palette.secondary }]}>{picks.length ? t('surahSets.edit.count', { count: picks.length }) : t('surahSets.edit.none')}</Text>
       {groups.map((g) => {
         const shown = g.surahs.filter(match);
