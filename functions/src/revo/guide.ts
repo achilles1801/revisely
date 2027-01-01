@@ -644,6 +644,15 @@ export const DEV_GUIDE_SECTIONS: readonly GuideSection[] = [
       '- Testing → “Check again at Stop” (off at first; only when the phone’s model has it): a mark held back while reciting stays out of the summary unless it passes a second check at Stop. What shows while reciting is the same either way.',
     ),
   },
+  {
+    // For the store app too: these move to the 1.0.5 guide (NEW_GUIDE_SECTIONS), with one recording, before its next release.
+    title: 'Plans by the juz',
+    covers: [],
+    routes: ['PlanEdit'],
+    text: lines(
+      '- “Create new plan” → “By Juz” goes by the mushaf’s own boundaries: a surah that crosses one carries on the next day (Juz 21 starts in Al-\'Ankabut). A plan saved before keeps its pages. A session of whole juz on it is named by the juz ("Juz 29"), as on the automatic juz plan.',
+    ),
+  },
 ];
 
 /**

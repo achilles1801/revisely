@@ -32,9 +32,11 @@ import {
   memorizedJuzGroups,
   memorizedSurahGroups,
   pageCountLabel,
+  unbroken,
 } from '../../lib/planDisplay';
 import { partlyMemorizedAyahs } from '../../lib/memorizedAyahs';
 import { describePageRange, describePassage, spokenText } from '../../lib/passages';
+import { getJuzForPage } from '../../lib/quranData';
 import { useApp } from '../../context/AppContext';
 import { useRevisionDay } from '../../hooks/useRevisionDay';
 import { between, t } from '../../i18n';
@@ -210,7 +212,10 @@ export const PlanBuilderSheet = forwardRef<PlanBuilderHandle, Props>(function Pl
       ? undefined
       : t('plan.builder.cycle', { count: stats.dayCount, perDay: perDayLabel });
 
-  const start = describeStartPage(resolvedStart);
+  // By Juz, today starts where its juz does (the first of its pages memorized), whatever was picked inside it (SCHED-2).
+  const startsOn = mode === 'juz' ? preview[0]?.[0] ?? resolvedStart : resolvedStart;
+  const start = describeStartPage(startsOn);
+  const startJuz = mode === 'juz' && startsOn != null ? getJuzForPage(startsOn) : null;
 
   // ---- Start-point picker --------------------------------------------------
   const startTabs = useMemo<PickerTab[]>(() => {
@@ -230,10 +235,10 @@ export const PlanBuilderSheet = forwardRef<PlanBuilderHandle, Props>(function Pl
       key: `juz:${g.juz}`,
       index: String(g.juz),
       title: t('common.juzN', { n: g.juz }),
-      subtitle: `${describePassage(g.pages, { form: 'short', wholeJuz: false, max: 2 })}${between()}${pageCountLabel(g.pages.length)}`,
+      subtitle: `${describePassage(g.pages, { form: 'short', wholeJuz: false, max: 2 })}${between()}${unbroken(pageCountLabel(g.pages.length))}`,
       trailing: g.name,
       search: `${g.juz}`,
-      checked: startKey === `juz:${g.juz}`,
+      checked: startJuz != null ? g.juz === startJuz : startKey === `juz:${g.juz}`,
     }));
     const pageItems: PickerItem[] = memorizedNumbers.map((p) => ({
       key: `page:${p}`,
@@ -247,10 +252,10 @@ export const PlanBuilderSheet = forwardRef<PlanBuilderHandle, Props>(function Pl
       { key: 'juz', label: t('common.juz'), items: juzItems },
       { key: 'page', label: t('common.page'), items: pageItems },
     ];
-  }, [surahGroups, juzGroups, memorizedNumbers, startKey]);
+  }, [surahGroups, juzGroups, memorizedNumbers, startKey, startJuz]);
 
   const openStartPicker = () => {
-    if (startKey?.startsWith('juz:')) setStartTab('juz');
+    if (mode === 'juz' || startKey?.startsWith('juz:')) setStartTab('juz');
     else if (startKey?.startsWith('page:')) setStartTab('page');
     else setStartTab('surah');
     startSheetRef.current?.present();
@@ -384,7 +389,7 @@ export const PlanBuilderSheet = forwardRef<PlanBuilderHandle, Props>(function Pl
         onLeft={() => startSheetRef.current?.dismiss()}
         searchPlaceholder={t('plan.builder.searchStart')}
         stackBehavior="push"
-        footer={t('plan.builder.startFooter')}
+        footer={mode === 'juz' ? t('plan.builder.startFooterJuz') : t('plan.builder.startFooter')}
       />
     </>
   );

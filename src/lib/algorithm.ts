@@ -483,9 +483,10 @@ export function buildAutoBalancePlanDays(
 }
 
 /**
- * "1 juz a day" preset: one cycle day per juz the user has memorized pages in,
- * each day holding that juz's memorized pages. Uses the same surah-aware juz
- * key as the live juz scheduler so day grouping matches revision sessions.
+ * A plan made By Juz: one cycle day per juz the user has memorized pages in, each day holding that juz's memorized
+ * pages. The mushaf's own ajzaʼ (Majd, Dec 30 2026: "use the real juz boundaries"; SCHED-2), so a surah that crosses the
+ * line is split over two days. The automatic juz a day (buildJuzCycleDays) still reads juzKeyForPage: its days are worked
+ * out live, so changing it would move the day of everyone on it.
  */
 export function buildOneJuzPerDayPlanDays(
   memorizedPages: UserPage[],
@@ -494,7 +495,7 @@ export function buildOneJuzPerDayPlanDays(
 
   const byJuz = new Map<number, number[]>();
   for (const p of memorizedPages) {
-    const juz = juzKeyForPage(p.pageNumber);
+    const juz = getJuzForPage(p.pageNumber);
     const arr = byJuz.get(juz) ?? [];
     arr.push(p.pageNumber);
     byJuz.set(juz, arr);

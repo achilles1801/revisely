@@ -22,6 +22,7 @@ import {
   buildJuzPlanFromStart,
   rotateCustomPlanToToday,
 } from '../../../src/lib/planBuilder';
+import { getJuzForPage } from '../../../src/lib/quranData';
 import type { User } from '../../../src/types';
 import { dayOf } from '../harness/clock';
 import {
@@ -625,6 +626,22 @@ describe('[SCHED-4] plan builders, forward and reverse', () => {
         expect(sortedUnique(forward.flat())).toEqual(sortedUnique(pages));
         expect(sortedUnique(reverse.flat())).toEqual(sortedUnique(pages));
         expect(reverse.length).toBe(forward.length);
+      }),
+      { numRuns: runs(300) },
+    );
+  });
+
+  it('[SCHED-2] by juz: each day is whole ajzaʼ of the mushaf, and today is the juz of the page picked', () => {
+    fc.assert(
+      fc.property(memorizedSetArb, fc.integer({ min: 1, max: 5 }), fc.nat(), fc.constantFrom('forward' as const, 'reverse' as const), (pages, juzPerDay, at, direction) => {
+        const mem = memorizedPages(pages);
+        const startPage = pages[at % pages.length];
+        const days = buildJuzPlanFromStart(mem, { juzPerDay, startPage, direction });
+        const juzOfDay = days.map((d) => [...new Set(d.map(getJuzForPage))]);
+        // No juz is on two days, so every day holds all of its juz' memorized pages.
+        expect(isUnique(juzOfDay.flat())).toBe(true);
+        expect(juzOfDay.every((j, i) => j.length === juzPerDay || i === days.length - 1)).toBe(true);
+        expect(juzOfDay[0][0]).toBe(getJuzForPage(startPage));
       }),
       { numRuns: runs(300) },
     );

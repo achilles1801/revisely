@@ -7,6 +7,7 @@ import { describePageRuns, pageRuns } from './pageRanges';
 import { describeAyahs, describePassage, describeSession, plainText } from './passages';
 import { pageOfAyah } from './ayahKeys';
 import { minutesOf, type MemorizingSession } from './memorizing/session';
+import { revisesByJuz } from './planBuilder';
 import { getSurahsForPage } from './quranData';
 import { formatClock } from './readingTimer';
 import { spotTestOutcome } from './spotTests';
@@ -160,7 +161,7 @@ export function ownRevised(log: RevisionLog): number[] {
   return [...log.pagesRevised.filter((p) => !ahead.has(p) || assigned.has(p)), ...catchUpAssigned(log)];
 }
 
-/** How items name what was revised: `juzPlan` is the account's plan (scheduleMode 'juz'). */
+/** How items name what was revised: `juzPlan` is the account's plan (planBuilder's revisesByJuz). */
 export interface ActivityLabelOptions {
   juzPlan?: boolean;
   /** A log entry as its day names it: "Note", "Revised elsewhere", "Memorized", "9:40 PM" (the journal's new look, ACT-34). */
@@ -348,7 +349,7 @@ export function buildActivityItems(
   opts: Pick<ActivityLabelOptions, 'asDay'> = {},
 ): ActivityItem[] {
   const out: ActivityItem[] = [];
-  const labels: ActivityLabelOptions = { juzPlan: user?.scheduleMode === 'juz' };
+  const labels: ActivityLabelOptions = { juzPlan: revisesByJuz(user) };
   for (const log of logs) {
     if (!isRevisionActivity(log) || !DAY_RE.test(log.date)) continue;
     out.push(revisionItem(log, labels, revisedAheadFor(logs, log.date)), ...aheadItems(log, labels));

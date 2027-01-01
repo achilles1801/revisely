@@ -661,6 +661,42 @@ describe('the plan’s name in the header (SCHED-7)', () => {
     expect(savedUser().customPlan).not.toHaveProperty('name');
   });
 
+  // The mushaf's own ajzaʼ (Majd, Dec 30 2026): Juz 21 is 402-421, and Al-'Ankabut (396-404) crosses into it.
+  it('[SCHED-2] By Juz: “Today starts at” names where the juz starts, and the plan saved is whole ajzaʼ', async () => {
+    const at = (pageNumber: number): UserPage => ({ ...memorized[0], pageNumber });
+    const run = (a: number, b: number) => Array.from({ length: b - a + 1 }, (_, i) => a + i);
+    // Today starts on 410, inside Juz 21.
+    mockApp.user = { ...baseUser, customPlan: { ...live(), days: [run(410, 421), run(382, 409)] } };
+    mockApp.pages = run(382, 421).map(at);
+    await mount(<PlanEditScreen />);
+    fireEvent.press(screen.getByTestId('plan-create'));
+    const builder = () => within(screen.getAllByTestId('gorhom-sheet')[0]);
+    const label = () => builder().getByLabelText(/^Today starts at /).props.accessibilityLabel;
+    expect(label()).toMatch(/410/);
+    fireEvent.press(builder().getByText('By Juz'));
+    expect(label()).toMatch(/^Today starts at Juz 21, .*402/);
+    expect(builder().getByText(/so a surah can carry on the next day/)).toBeTruthy();
+    // The picker opens on the ajzaʼ, today's checked, and says a pick means its whole juz.
+    fireEvent.press(builder().getByLabelText(/^Today starts at /));
+    expect(screen.getByText(/Today is the juz that holds your choice/)).toBeTruthy();
+    // Where it runs wraps on a small phone, its count whole (on an iPhone SE it read "An-Naml to Al-'Ankabut · 20 pa…").
+    const runs = within(screen.getByTestId('picker-item-juz:20')).getByText(/Naml to/);
+    expect(runs.props.numberOfLines).toBe(2);
+    expect(runs.props.children).toBe("An\u2011Naml to Al\u2011'Ankabut · 20\u00a0pages");
+    // Typed with an ordinary hyphen and space, both are found.
+    for (const typed of ['An-Naml', '20 pages']) {
+      fireEvent.changeText(screen.getByPlaceholderText(/Search surahs/), typed);
+      expect(screen.getByTestId('picker-item-juz:20')).toBeTruthy();
+    }
+    fireEvent.press(within(screen.getAllByTestId('gorhom-sheet')[1]).getByText('Juz 20'));
+    expect(label()).toMatch(/^Today starts at Juz 20, .*382/);
+    await act(async () => {
+      fireEvent.press(builder().getByText('Apply'));
+    });
+    await save();
+    expect(savedUser().customPlan!.days).toEqual([run(382, 401), run(402, 421)]);
+  });
+
   it('[SCHED-7] saving the live custom plan under a name names it at once, without touching its days', async () => {
     mockApp.user = { ...baseUser, savedPlans: [saved], customPlan: live() };
     await mount(<PlanEditScreen />);

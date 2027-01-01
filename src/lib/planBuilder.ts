@@ -8,6 +8,7 @@
  */
 import type { CustomPlan, User, UserPage } from '../types';
 import { buildOneJuzPerDayPlanDays, scheduledDaysFrom } from './algorithm';
+import { getJuzForPage } from './quranData';
 import { dateToLocalISODay } from './schedulePlans';
 
 export type PlanDirection = 'forward' | 'reverse';
@@ -144,9 +145,9 @@ export interface JuzPlanOptions {
 }
 
 /**
- * "By juz": one group per memorized juz (surah-aware, matching the live juz
- * scheduler), optionally reversed, rotated so the juz holding `startPage` is
- * today, then `juzPerDay` juz merged into each day.
+ * "By juz": one group per memorized juz (the mushaf's own, SCHED-2), optionally
+ * reversed, rotated so the juz holding `startPage` is today, then `juzPerDay`
+ * juz merged into each day.
  */
 export function buildJuzPlanFromStart(
   memorizedPages: UserPage[],
@@ -156,6 +157,20 @@ export function buildJuzPlanFromStart(
   if (direction === 'reverse') days = [...days].reverse();
   days = rotateDaysToStartPage(days, startPage, direction);
   return groupDays(days, juzPerDay);
+}
+
+/**
+ * Whether a plan's days are whole ajzaʼ of the mushaf, as By Juz makes them: no juz on two days. Read from its pages, so a
+ * plan made before the boundaries were the mushaf's (SCHED-2), or one whose days were changed since, is not.
+ */
+export function onWholeJuz(days: readonly number[][]): boolean {
+  const juz = days.flatMap((d) => [...new Set(d.map(getJuzForPage))]);
+  return juz.length > 0 && new Set(juz).size === juz.length;
+}
+
+/** Whether the account revises by the juz, so a whole juz revised is named "Juz 29" and not by its surahs (SESS-5). */
+export function revisesByJuz(user: Pick<User, 'scheduleMode' | 'customPlan'> | null | undefined): boolean {
+  return user?.scheduleMode === 'juz' || onWholeJuz(user?.customPlan?.days ?? []);
 }
 
 /** The user's daily quota expressed in pages (juz mode ≈ 20 pages per juz). */

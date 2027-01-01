@@ -195,6 +195,13 @@ essentially it SHOULD be beginner path, middle path (what we have now), and hafz
   memorized pages. Each memorized page comes round once a cycle, and every day has N pages (or all
   of them, when fewer are memorized).
 - **SCHED-2.** Juz plan: N juz a day, each day's pages being the memorized pages of its juz.
+  - A plan made By Juz (Edit schedule → Create new plan, and Revo's draft of one) goes by the mushaf's own ajzaʼ: a day
+    starts and ends where its juz does, so a surah that crosses the line goes on the next day. (Majd, Dec 30 2026: "use the
+    real juz boundaries". Before, a surah crossing one line stayed whole with the juz it starts in: a "1 juz" day was 5 to
+    35 pages, and 18 of the 30 days began off their juz, six of them inside a surah: Juz 21's on page 405, Ar-Rum's 2nd,
+    not 402, as a user reported.) "Today starts at" names the page the first day really starts on, whatever was picked
+    inside its juz.
+  - Plans already saved keep their pages. The automatic juz a day still keeps such a surah whole.
 - **SCHED-3.** Custom plan (the plan editor): its days in order, from the day it was saved, looping.
 - **SCHED-4.** A reverse plan goes from the end of the memorized pages to the start, covering the
   same pages.
@@ -291,7 +298,7 @@ essentially it SHOULD be beginner path, middle path (what we have now), and hafz
   (Majd, Nov 26 2026: "seems the default rn is they're all unchecked and checking/unchecking isn't rly doing
   anything": the ✓ read only the day's own session, so pages revised ahead the night before showed unchecked and
   toggling them changed nothing.)
-- **SESS-5.** On the juz plan, a session whose pages revised for its own day are whole juz (one, or
+- **SESS-5.** On the juz plan (the automatic one, or a custom plan whose days are whole ajzaʼ, as By Juz makes them), a session whose pages revised for its own day are whole juz (one, or
   several in a row) is named by the juz, "Juz 29" or "Juz 28–29", wherever sessions are listed (Home,
   Activity); pages credited ahead to another day don't count toward it. Any other session, a juz
   with a page not revised, or whole juz with other pages besides, is named by its surahs.
