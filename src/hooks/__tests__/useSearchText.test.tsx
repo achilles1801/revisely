@@ -7,7 +7,9 @@ import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { useSearchText, type SearchText } from '../useSearchText';
 
 // The real field and the real command, down to what reaches the phone.
-jest.mock('react-native/Libraries/Components/TextInput/TextInput', () => jest.requireActual('react-native/Libraries/Components/TextInput/TextInput'));
+jest.mock('react-native/Libraries/Components/TextInput/TextInput', () =>
+  jest.requireActual('react-native/Libraries/Components/TextInput/TextInput'),
+);
 jest.mock('../../lib/fieldText', () => jest.requireActual('../../lib/fieldText'));
 const mockSent = jest.fn();
 jest.mock('react-native/Libraries/ReactNative/RendererProxy', () => ({
@@ -17,10 +19,15 @@ jest.mock('react-native/Libraries/ReactNative/RendererProxy', () => ({
 
 // The schedule's list picker has the sheet library's field, over Gesture Handler's, over React Native's.
 jest.mock('@gorhom/bottom-sheet/lib/commonjs/hooks', () => {
-  const internal = { animatedKeyboardState: { get: () => ({}), set: () => undefined }, textInputNodesRef: { current: new Set() } };
+  const internal = {
+    animatedKeyboardState: { get: () => ({}), set: () => undefined },
+    textInputNodesRef: { current: new Set() },
+  };
   return { useBottomSheetInternal: () => internal };
 });
-const SheetTextInput: typeof TextInput = jest.requireActual('@gorhom/bottom-sheet/lib/commonjs/components/bottomSheetTextInput/BottomSheetTextInput').default;
+const SheetTextInput: typeof TextInput = jest.requireActual(
+  '@gorhom/bottom-sheet/lib/commonjs/components/bottomSheetTextInput/BottomSheetTextInput',
+).default;
 
 let search: SearchText;
 function Screen({ open = true, Field = TextInput }: { open?: boolean; Field?: typeof TextInput }) {
