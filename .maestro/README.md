@@ -454,11 +454,10 @@ Things that bit:
   stall too: held down for half a second, iOS cancelled it on release and nothing was pressed
   (run 43619892917). Tap again only while the control still shows it wasn't taken, as onboarding's
   Start does (only while it reads Start: once taken it reads "Setting up…" and ignores taps).
-- On iOS, letters typed while the app is drawing what the letter before them found can be lost: React Native puts the older text
-  back into the field, and the app never hears of them. 23's search held "a" for "ahzab" (runs 53050032052 and 53058485203) and
-  "azab" (53058644492). It is a fault in the app, seen where a loaded runner made that moment 0.3 to 1.8 s long. Until it is fixed,
-  type the first letter, wait for what it finds, then type the rest and check the field holds it, as
-  `subflows/journal-design-screens.yaml` does.
+- On iOS a field with a `value` can lose letters typed while the app draws what the letter before them found: React Native puts
+  the older text back into the field, and the app never hears of them. 23's search held "a" for "ahzab" (runs 53050032052 and
+  53058485203) and "azab" (53058644492). The ten search fields of SEARCH-5 keep their own text and don't. The other fields still
+  have a value: after typing a word at once into one whose screen redraws as you type, check the field holds all of it.
 - On iOS the keyboard's keys are in the hierarchy before it has slid up, so a key listed doesn't mean it is up. Wait for what the
   app shows once it is coming (a sheet's `…-under-keyboard`), then `waitForAnimationToEnd`.
 - A tap meant for something under the iOS keyboard lands on a key. In run 43665041191 the tap on
