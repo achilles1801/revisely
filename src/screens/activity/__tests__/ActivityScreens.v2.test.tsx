@@ -1,6 +1,7 @@
 import React from 'react';
 import { Alert } from 'react-native';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { shownIn, typeIn, writtenIn } from '../../../../jest/nativeField';
 import ActivityScreen from '../ActivityScreen';
 import ActivityDayScreen from '../ActivityDayScreen';
 import ActivityAllScreen from '../ActivityAllScreen';
@@ -253,12 +254,16 @@ describe('<ActivityAllScreen /> (See all)', () => {
     expect(screen.getByText('Read for 15 min')).toBeTruthy();
     expect(screen.getByTestId(`item-log-${day(2)}-m-${day(2)}`)).toBeTruthy();
 
-    fireEvent.changeText(screen.getByTestId('activity-search'), 'kahf');
+    typeIn(fireEvent, screen.getByTestId('activity-search'), 'kahf');
     expect(screen.queryByText('Revised 3 pages')).toBeNull();
     expect(screen.getByText('Read for 15 min')).toBeTruthy();
-    fireEvent.changeText(screen.getByTestId('activity-search'), 'zzz');
+    typeIn(fireEvent, screen.getByTestId('activity-search'), 'zzz');
     expect(screen.getByText('Nothing matches.')).toBeTruthy();
+    // The app writes into the field only to clear it (SEARCH-5).
+    expect(writtenIn(screen.getByTestId('activity-search'))).toEqual([]);
     fireEvent.press(screen.getByLabelText('Clear search'));
+    expect(shownIn(screen.getByTestId('activity-search'))).toBe('');
+    expect(screen.getByText('Revised 3 pages')).toBeTruthy();
 
     fireEvent.press(screen.getByTestId('filter-log'));
     expect(screen.getByTestId(`item-log-${day(2)}-m-${day(2)}`)).toBeTruthy();

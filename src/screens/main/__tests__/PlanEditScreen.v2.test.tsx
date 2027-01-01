@@ -4,6 +4,8 @@
 import React from 'react';
 import { Modal, StyleSheet } from 'react-native';
 import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
+import { shownIn, typeIn, writtenIn } from '../../../../jest/nativeField';
+import { PlanSheet } from '../../../components/plan/PlanSheet';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Haptics from 'expo-haptics';
 
@@ -460,6 +462,26 @@ describe('a day in the new design', () => {
     expect(flat(within(fatiha()).getByText('Al-Fatihah').props.style)).toMatchObject({ fontWeight: '600', color: palette.text });
     fireEvent.press(fatiha());
     expect(within(fatiha()).queryByTestId('icon-checkmark')).toBeNull();
+  });
+
+  it('[SEARCH-5] its search: the app writes into the field only to clear it, and it is empty once the picker has gone', async () => {
+    await mount(<PlanDayEditScreen />);
+    fireEvent.press(screen.getByTestId('day-pick'));
+    const field = () => screen.getByTestId('picker-search');
+    for (const typed of ['b', 'ba', 'baq']) typeIn(fireEvent, field(), typed);
+    expect(screen.getByTestId('picker-item-surah:2')).toBeTruthy();
+    expect(screen.queryByTestId('picker-item-surah:1')).toBeNull();
+    expect(shownIn(field())).toBe('baq');
+    expect(writtenIn(field())).toEqual([]);
+    fireEvent.press(screen.getByLabelText('Clear search'));
+    expect(shownIn(field())).toBe('');
+    expect(screen.getByTestId('picker-item-surah:1')).toBeTruthy();
+
+    typeIn(fireEvent, field(), 'baq');
+    // The sheet says it has gone.
+    const sheet = screen.UNSAFE_getAllByType(PlanSheet).find((el) => el.props.title === "Today's revision")!;
+    act(() => sheet.props.onDismiss());
+    expect(shownIn(field())).toBe('');
   });
 });
 

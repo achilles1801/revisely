@@ -1,6 +1,7 @@
 import React from 'react';
 import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { shownIn, typeIn, writtenIn } from '../../../../jest/nativeField';
 
 jest.mock('@expo/vector-icons', () => {
   const { Text } = require('react-native');
@@ -194,8 +195,32 @@ describe('searching the Quran', () => {
   it('searches with what was heard, shown in the field', async () => {
     await open();
     await act(async () => mockVoice.heard?.('قل لو شاء الله ما تلوتو عليكم'));
-    expect(screen.getByTestId('search-input').props.value).toBe('قل لو شاء الله ما تلوتو عليكم');
+    expect(shownIn(screen.getByTestId('search-input'))).toBe('قل لو شاء الله ما تلوتو عليكم');
     expect(screen.getByTestId('search-verse-10-16')).toBeTruthy();
+  });
+
+  it('[SEARCH-5] the field is written to only on purpose: cleared, a search picked again, and what was heard', async () => {
+    await open();
+    const input = () => screen.getByTestId('search-input');
+    for (const text of ['Y', 'Yu', 'Yun', 'Yunis', 'Yunus']) typeIn(fireEvent, input(), text);
+    await act(async () => fireEvent(input(), 'submitEditing'));
+    expect(screen.getByTestId('search-target-surah')).toBeTruthy();
+    expect(shownIn(input())).toBe('Yunus');
+    expect(writtenIn(input())).toEqual([]);
+
+    fireEvent.press(screen.getByTestId('search-clear'));
+    expect(shownIn(input())).toBe('');
+    await act(async () => fireEvent.press(screen.getByTestId('search-recent')));
+    expect(shownIn(input())).toBe('Yunus');
+
+    for (const text of ['ق', 'قل', 'قل ل', 'قل لو']) typeIn(fireEvent, input(), text);
+    await act(async () => mockVoice.heard?.('قل لو شاء الله ما تلوتو عليكم'));
+    expect(shownIn(input())).toBe('قل لو شاء الله ما تلوتو عليكم');
+    expect(writtenIn(input())).toEqual(['', 'Yunus', 'قل لو شاء الله ما تلوتو عليكم']);
+    // Typed empty, the last searches are back, and the field is left alone.
+    typeIn(fireEvent, input(), '');
+    expect(screen.queryByTestId('search-results')).toBeNull();
+    expect(writtenIn(input())).toHaveLength(3);
   });
 
   it('opened from the mic: listens at once, or first offers the speech model', async () => {

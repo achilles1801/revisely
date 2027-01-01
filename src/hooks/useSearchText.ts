@@ -18,7 +18,7 @@ export interface SearchText {
   focus: () => void;
   /** The TextInput's props. */
   field: {
-    ref: (field: TextInput | null) => void;
+    ref: (field: TextInput | null | undefined) => void;
     onChange: (event: TextInputChangeEvent) => void;
     onChangeText: (text: string) => void;
   };
@@ -39,8 +39,8 @@ export function useSearchText(): SearchText {
     if (input.current) setFieldText(input.current, changes.current, next);
   }, []);
 
-  const ref = useCallback((field: TextInput | null) => {
-    input.current = field;
+  const ref = useCallback((field: TextInput | null | undefined) => {
+    input.current = field ?? null;
     if (!field || field === known.current) return;
     known.current = field;
     changes.current = 0;
