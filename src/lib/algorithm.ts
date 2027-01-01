@@ -13,6 +13,8 @@ import { isRevisable, revisablePages } from './memorizedAyahs';
 // The key depends only on the mushaf's page tables (quranData, the same for both prints), so it is worked out once
 // for every page. The juz plan asks for it for every memorized page of every day it reads: Insights' Gaps read 92
 // days of a 450-page juz plan in about 2 s before (Nov 17 2026).
+//
+// An account goes by this or by the mushaf's own ajzaʼ, as its document says (juzOfPageFor, SCHED-2).
 const MUSHAF_PAGES = 604;
 let juzKeyTable: number[] | null = null;
 export function juzKeyForPage(pageNumber: number): number {
@@ -28,6 +30,16 @@ function juzKeyOf(pageNumber: number): number {
   const endJuz = getJuzForPage(surah.endPage);
   if (endJuz - startJuz <= 1) return startJuz;
   return getJuzForPage(pageNumber);
+}
+
+/**
+ * Which juz a page counts to on the user's automatic juz a day (SCHED-2). An account marked for the mushaf's own ajzaʼ
+ * (Majd, Dec 31 2026: "the automatic juz a day should use real juz too") goes by them; one without the mark keeps the days
+ * it has, a surah that crosses one juz line whole. The mark decides and never the app's version: the days are worked out
+ * live, so an update alone would have moved everyone's today.
+ */
+export function juzOfPageFor(user: Pick<User, 'juzDays'>): (pageNumber: number) => number {
+  return user.juzDays?.by === 'mushaf' ? getJuzForPage : juzKeyForPage;
 }
 
 const DEFAULT_WEAKNESS_RATING = 4;
@@ -326,7 +338,7 @@ function juzModePagesForDate(
 }
 
 /**
- * Juz mode's cycle: the juz holding memorized pages (by juzKeyForPage), how
+ * Juz mode's cycle: the juz holding memorized pages (by juzOfPageFor), how
  * many a day, and the days of one cycle (day 0 = the anchor's day), each the
  * memorized pages of its juz. Null without memorized pages.
  */
@@ -335,9 +347,10 @@ export function juzModeCycle(
   memorizedPages: UserPage[],
 ): { juzList: number[]; juzPerDay: number; cycle: number[][] } | null {
   // Each juz's memorized pages, in page order, grouped once (not filtered again for every day of the cycle).
+  const juzOf = juzOfPageFor(user);
   const byJuz = new Map<number, number[]>();
   for (const p of memorizedPages) {
-    const juz = juzKeyForPage(p.pageNumber);
+    const juz = juzOf(p.pageNumber);
     const pages = byJuz.get(juz);
     if (pages) pages.push(p.pageNumber);
     else byJuz.set(juz, [p.pageNumber]);
@@ -372,9 +385,7 @@ export function buildJuzCycleDays(
   today: Date = new Date(),
 ): number[][] {
   if (memorizedPages.length === 0) return [];
-  const juzSet = new Set<number>();
-  for (const p of memorizedPages) juzSet.add(juzKeyForPage(p.pageNumber));
-  const juzList = Array.from(juzSet);
+  const juzList = Array.from(new Set(memorizedPages.map((p) => juzOfPageFor(user)(p.pageNumber))));
   if (juzList.length === 0) return [];
 
   const juzPerDay = Math.max(
@@ -485,8 +496,7 @@ export function buildAutoBalancePlanDays(
 /**
  * A plan made By Juz: one cycle day per juz the user has memorized pages in, each day holding that juz's memorized
  * pages. The mushaf's own ajzaʼ (Majd, Dec 30 2026: "use the real juz boundaries"; SCHED-2), so a surah that crosses the
- * line is split over two days. The automatic juz a day (buildJuzCycleDays) still reads juzKeyForPage: its days are worked
- * out live, so changing it would move the day of everyone on it.
+ * line is split over two days. The automatic juz a day goes by them on an account marked for it (juzOfPageFor).
  */
 export function buildOneJuzPerDayPlanDays(
   memorizedPages: UserPage[],

@@ -150,6 +150,8 @@ export async function createUser(input: CreateUserInput): Promise<FirestoreUser>
     locationCoords: null,
     fajrCalculationMethod: 'NorthAmerica',
     scheduleAnchorDate: new Date().toISOString(),
+    // A new account's juz a day goes by the mushaf's own ajzaʼ from its first day (SCHED-2).
+    juzDays: { by: 'mushaf' },
   };
 
   await setDoc(getUserRef(input.uid), userData);

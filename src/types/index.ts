@@ -11,6 +11,13 @@ export type PageStatus = 'not_memorized' | 'in_progress' | 'memorized';
 export type BeginnerHomeField = 'on' | 'off' | 'switched';
 export type RevisionPathField = 'beginner' | 'hafiz';
 
+/** The mark for the mushaf's own ajzaʼ. An account given it later also has the day, and what its schedule started from before. */
+export interface JuzDays {
+  by: 'mushaf';
+  since?: string;
+  before?: { anchor: string; shift: number };
+}
+
 export interface User {
   id: string;
   createdAt: string;
@@ -76,6 +83,12 @@ export interface User {
   // up with whatever they just configured. Falls back to `createdAt` for
   // legacy users who don't have the field yet.
   scheduleAnchorDate: string;
+
+  /**
+   * Which juz boundaries the automatic juz a day goes by (SCHED-2, lib/algorithm juzOfPageFor). A mark is the mushaf's own
+   * ajzaʼ, written when the account is made. Absent or null: a surah crossing one juz line stays whole.
+   */
+  juzDays?: JuzDays | null;
 
   // How "Add to today" makes room for yesterday's unrevised pages (Settings →
   // "Keep daily amount"): 'shift' (default) slides the plan back by that many

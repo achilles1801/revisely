@@ -28,7 +28,7 @@ import {
   getPagesForDay,
   getPagesScheduledForDate,
   keepLaterCarry,
-  juzKeyForPage,
+  juzOfPageFor,
   juzModeCycle,
   ownScheduledPages,
   scheduleStartingByToday,
@@ -133,7 +133,7 @@ export function keepPlace(
   const keptToday = getPagesScheduledForDate({ ...user, ...(kept ?? {}) }, revisionDate, after);
   // On whole juz, the same juz (it may have gained a page); not when today is held by a carry-over that passes the plan over.
   const byJuz = kept != null && wholeJuzDays(user) && wholeJuzDays({ ...user, ...kept }) && !carryOverOn(user, dateToLocalISODay(revisionDate))?.skip;
-  const asBefore = byJuz ? sameList(juzOf(keptToday), juzOf(todayBefore)) : sameList(keptToday, todayBefore);
+  const asBefore = byJuz ? sameList(juzOf(user, keptToday), juzOf(user, todayBefore)) : sameList(keptToday, todayBefore);
   if (kept && asBefore) return startMoved ? kept : null;
   // A change among today's own pages: tomorrow keeps its start and today its pages, on every such change that day. A
   // carry-over that already holds today (this one from an earlier save, a jump's, a new plan's) is written again with them;
@@ -161,17 +161,18 @@ type PlanStart = Pick<User, 'scheduleShiftPages'> & Partial<Pick<User, 'schedule
 /** Juz a day with each day on whole juz: no page offset (left by leftovers added to a day, or a jump the pattern can't land). */
 const wholeJuzDays = (user: User) => isJuzMode(user) && !user.scheduleShiftPages;
 
-const juzOf = (pages: number[]) => [...new Set(pages.map(juzKeyForPage))];
+const juzOf = (user: User, pages: number[]) => [...new Set(pages.map(juzOfPageFor(user)))];
 
 /**
  * The start that has `date` begin on `page` once the memorized pages are `after`, the user's own when it already does; null
  * when the plan doesn't reach it. Juz a day begins it on that page's juz.
  */
 function startingAt(user: User, date: Date, before: UserPage[], after: UserPage[], page: number): PlanStart | null {
+  const juz = juzOfPageFor(user);
   const begins = (start: PlanStart) => {
     const u = { ...user, ...start };
     const first = todayStartPage(u, date, after);
-    return first != null && (wholeJuzDays(u) ? juzKeyForPage(first) === juzKeyForPage(page) : first === page);
+    return first != null && (wholeJuzDays(u) ? juz(first) === juz(page) : first === page);
   };
   const own: PlanStart = { scheduleShiftPages: user.scheduleShiftPages ?? 0 };
   if (begins(own)) return own;
@@ -190,12 +191,13 @@ function juzDayFrom(user: User, date: Date, before: UserPage[], after: UserPage[
   const was = juzModeCycle(user, before);
   const now = juzModeCycle(user, after);
   if (!was || !now) return null;
+  const juz = juzOfPageFor(user);
   const since = calendarDaysBetween(new Date(user.scheduleAnchorDate || user.createdAt), date);
   const length = now.cycle.length;
-  const day = juzDayStartingWith(now, juzKeyForPage(was.cycle[mod(since, was.cycle.length)][0]));
+  const day = juzDayStartingWith(now, juz(was.cycle[mod(since, was.cycle.length)][0]));
   const target = user.scheduleShiftPages
     ? new Set([page])
-    : new Set(after.map((p) => p.pageNumber).filter((p) => juzKeyForPage(p) === juzKeyForPage(page)));
+    : new Set(after.map((p) => p.pageNumber).filter((p) => juz(p) === juz(page)));
   const moved = jumpCycle(now.cycle, day ?? mod(since, length), user.scheduleShiftPages ?? 0, target);
   if (!moved) return null;
   if (day == null) return moved.fields;
@@ -329,12 +331,13 @@ function jumpCustomPlan(user: User, ctx: JumpContext, target: Set<number>): Move
 function jumpJuz(user: User, ctx: JumpContext, target: Set<number>) {
   const juz = juzModeCycle(user, ctx.memorized);
   if (!juz) return null;
+  const juzOfPage = juzOfPageFor(user);
   const first = ctx.memorized
     .map((p) => p.pageNumber)
     .filter((p) => target.has(p))
     .sort((a, b) => a - b)[0];
   if (first == null) return null;
-  const index = juz.juzList.indexOf(juzKeyForPage(first));
+  const index = juz.juzList.indexOf(juzOfPage(first));
   if (index < 0) return null;
   const n = juzDayStartingWith(juz, juz.juzList[index]);
   if (n != null) {
@@ -342,7 +345,7 @@ function jumpJuz(user: User, ctx: JumpContext, target: Set<number>) {
     return { fields: { scheduleAnchorDate: daysBefore(ctx.revisionDate, n), scheduleShiftPages: 0 }, startPage: juz.cycle[n][0], today: true };
   }
   const days = calendarDaysBetween(new Date(user.scheduleAnchorDate || user.createdAt), ctx.revisionDate);
-  const juzPages = new Set(ctx.memorized.map((p) => p.pageNumber).filter((p) => juzKeyForPage(p) === juz.juzList[index]));
+  const juzPages = new Set(ctx.memorized.map((p) => p.pageNumber).filter((p) => juzOfPage(p) === juz.juzList[index]));
   return jumpCycle(juz.cycle, mod(days, juz.cycle.length), user.scheduleShiftPages ?? 0, juzPages);
 }
 

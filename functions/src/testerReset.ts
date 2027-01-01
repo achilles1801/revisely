@@ -146,6 +146,7 @@ export function freshUser(auth: AuthInfo, now: unknown, nowIso: string): Record<
     locationCoords: null,
     fajrCalculationMethod: 'NorthAmerica',
     scheduleAnchorDate: nowIso,
+    juzDays: { by: 'mushaf' },
     previewTester: true,
     dataResetAt: now,
   };
