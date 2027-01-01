@@ -1,5 +1,5 @@
 {
-  "recordedAt": "2026-12-20T01:37:53.169Z",
+  "recordedAt": "2027-01-01T02:26:56.636Z",
   "how": "functions/scripts/record-anthropic.js",
   "request": {
     "model": "claude-sonnet-5-5",
@@ -7,19 +7,19 @@
     "thinking": {
       "type": "between_tools"
     },
-    "systemSha256": "72eb3436dbb5329719c08ae47cb5d9a0718bc95c25ee912dffbb59cfb84aaa59",
+    "systemSha256": "2a66b7f768b2c40f0a10bd0d1adf93fe992ad07779faa1d3e7dde99d24ffebf5",
     "outputSchemaSha256": "99217a031e7b0bf1b1c1b14e5cb5b4f7e65299f4b42c8d5a6b6837df88e07673"
   },
   "status": 200,
   "body": {
     "model": "claude-sonnet-5-5",
-    "id": "msg_011CiC83uKfN9wEKTkVaMrrp",
+    "id": "msg_011CiauVu9nqPQD4seooNfi1",
     "type": "message",
     "role": "assistant",
     "content": [
       {
         "type": "text",
-        "text": "{\"text\":\"Your week was steady: 10 pages on four days, a missed Saturday, and a 2-day streak since Sunday. Today you've already revised 4 of 10 pages, with a few left to finish.\",\"chart\":{\"kind\":\"weeks\",\"title\":\"Your last weeks, day by day\",\"weeks\":4},\"textAfter\":\"Six pages are left tonight; Al-Inshiqaq is the weak one to look at.\",\"action\":{\"kind\":\"startRevision\",\"title\":\"Continue today's revision\",\"detail\":\"6 pages left, from Al-Infitar to Al-Ghashiyah\"},\"remember\":[],\"title\":\"How my week went\",\"chips\":[\"Which days do I miss?\",\"Why is Al-Inshiqaq weak?\",\"How is my pace?\"]}"
+        "text": "{\"text\":\"You revised on six of the last seven days, and whole days on four of them. Saturday was the only day you missed, and Thursday fell a page short. Today 4 of 10 are done; the rest start at Al-Infitar.\",\"chart\":{\"kind\":\"weeks\",\"title\":\"Your last few weeks, day by day\",\"weeks\":4},\"textAfter\":\"Six pages are left today, and Al-Inshiqaq is the weak one among them.\",\"action\":{\"kind\":\"startRevision\",\"title\":\"Continue today's revision\",\"detail\":\"6 pages left, starting at Al-Infitar\"},\"remember\":[],\"title\":\"How my week went\",\"chips\":[\"Which pages are weak?\",\"Why did I miss Saturday?\",\"How is my pace?\"]}"
       }
     ],
     "container": null,
@@ -28,13 +28,13 @@
     "stop_details": null,
     "usage": {
       "input_tokens": 501,
-      "cache_creation_input_tokens": 34926,
+      "cache_creation_input_tokens": 35074,
       "cache_read_input_tokens": 0,
       "cache_creation": {
-        "ephemeral_5m_input_tokens": 34926,
+        "ephemeral_5m_input_tokens": 35074,
         "ephemeral_1h_input_tokens": 0
       },
-      "output_tokens": 249,
+      "output_tokens": 240,
       "output_tokens_details": {
         "thinking_tokens": 0
       },
