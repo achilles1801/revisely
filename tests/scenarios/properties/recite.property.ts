@@ -26,6 +26,7 @@ import {
   mistakeCount,
   restoreMark,
   seekOnPage,
+  asReplayed,
   skipsReplayed,
   settleUnfinished,
   isUnfinished,
@@ -606,8 +607,23 @@ describe('[RECITE-33] a word said wrong and fixed on the spot is a mistake: show
   });
 });
 
-/** A resume's re-check sending `es` again, as the app takes it while it catches up (lib/reciteLive/state skipsReplayed). */
-const replay = (s: LiveState, es: readonly LiveEvent[]) => es.reduce((x, e) => (skipsReplayed(x, e) ? x : applyEvent(x, e)), s);
+/** A resume's re-check sending `es` again, as the app takes it while it catches up (lib/reciteLive/state asReplayed). */
+const replay = (s: LiveState, es: readonly LiveEvent[]) => es.reduce((x, e) => applyEvent(x, asReplayed(x, e)), s);
+
+/**
+ * What a checker sends first on every connection, a resume's included, before anything it sends again. It ends the
+ * take-backs just received (`pending`), so a `locked` after it is the same place again, never a jump that takes them.
+ */
+const RESUMED: LiveEvent = { type: 'ready', take: 't', protocol: 7 };
+
+/** `es` as a checker could send them: it takes back only a mark it has sent and not taken back since. */
+const sendable = (es: readonly LiveEvent[]) => {
+  const has = new Set<string>();
+  return es.filter((e) => {
+    if (e.type === 'mark') has.add(e.mark.id);
+    return e.type !== 'unmark' || has.delete(e.id);
+  });
+};
 
 describe('[RECITE-5] a take resumed after a dropped connection shows the same take', () => {
   it('any event sent twice changes nothing', () => {
@@ -624,20 +640,45 @@ describe('[RECITE-5] a take resumed after a dropped connection shows the same ta
     fc.assert(
       fc.property(takeArb, (t) => {
         const r = words.ref(t.lock);
-        const all: LiveEvent[] = [...t.before, { type: 'locked', w: t.lock, s: r.sura, a: r.ayah }, ...t.after];
+        const locked: LiveEvent = { type: 'locked', w: t.lock, s: r.sura, a: r.ayah };
+        const all = sendable([...t.before, locked, ...t.after]);
         const once = fold(anywhere(t.page), all);
         // The take itself; the hidden view's red cover is a hint (RECITE-6) that a replay may bring back on the next word
         // until it's reached: an `off` a later one replaced live is replayed after `said` has passed that later word.
         const take = ({ off: _off, ...rest }: LiveState) => rest;
         // As the app replays it (useLiveRecitation): the cursor and what follows it wait, and a mark the search took back
         // stays gone.
-        expect(take(replay(once, all))).toEqual(take(once));
-        // Everything from the lock on, even applied as it comes. (The search's events can't be: once the take is found, a
-        // take-back of the search's reads as a word fixed on the spot, which stays. Only the replay knows it is old audio.)
-        expect(take(fold(once, all.slice(t.before.length)))).toEqual(take(once));
+        expect(take(replay(once, [RESUMED, ...all]))).toEqual(take(once));
+        // Even applied as it comes: the marks it had when it locked, and everything from the lock on. (The search's
+        // take-backs can't be: once the take is found, one reads as a word fixed on the spot, which stays. Only the replay
+        // knows it is old audio.)
+        const at = all.indexOf(locked);
+        const found = fold(anywhere(t.page), all.slice(0, at)).marks;
+        const again = all.filter((e, i) => i >= at || (e.type === 'mark' && e.mark.id in found));
+        expect(take(fold(once, [RESUMED, ...again]))).toEqual(take(once));
       }),
       { numRuns: runs(200) },
     );
+  });
+
+  // The property's counterexamples (develop's Preview run 53056120474, seed 1289634728; then a 20,000-case run): a take
+  // dropped right after a take-back. Sent again with no `ready` first, its own lock read as a jump just after that
+  // take-back, which then went as a search's. No connection begins that way.
+  it.each(['after', 'before'] as const)('a word fixed on the spot just before the connection drops, marked %s the lock, stays a mistake through every resume', (when) => {
+    const lock = 24478;
+    const r = words.ref(lock);
+    const mark: Mark = { id: '24577:letter:2', w: 24577, ayah: [words.ref(24577).sura, words.ref(24577).ayah], kind: 'letter', sure: 'clear' };
+    const marked: LiveEvent = { type: 'mark', mark };
+    const locked: LiveEvent = { type: 'locked', w: lock, s: r.sura, a: r.ayah };
+    const all: LiveEvent[] = [...(when === 'after' ? [locked, marked] : [marked, locked]), { type: 'unmark', id: mark.id, why: 'corrected' }];
+    const once = fold(anywhere(193), all);
+    expect(once.held).toEqual([mark.id]);
+    for (const again of [replay, fold]) {
+      const twice = again(again(once, [RESUMED, ...all]), [RESUMED, ...all]);
+      expect(twice).toEqual(once);
+      expect(twice.searchTookBack).toBeUndefined();
+      expect(mistakeCount(twice)).toBe(1);
+    }
   });
 
   // The property's counterexample on develop (Preview run 49787908143, seed 495798370): the checker's last score came

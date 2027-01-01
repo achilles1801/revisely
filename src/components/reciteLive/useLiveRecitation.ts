@@ -51,7 +51,9 @@ import {
   LiveState,
   liveStopping,
   seekOnPage,
-  skipsReplayed,
+  asReplayed,
+  replayedUpTo,
+  SEARCH_OVER,
   slowAfterBeat,
 } from '../../lib/reciteLive/state';
 import { deviceConnect } from '../../lib/onDevice/engine';
@@ -431,6 +433,16 @@ export function useLiveRecitation({
     lastApplied.current = Date.now();
     update((s) => batch.reduce(applyEvent, s));
   }, [update]);
+  /** `e` for the take's next update. */
+  const queue = useCallback((e: LiveEvent) => {
+    queued.current.push(e);
+    if (queuedSince.current == null) queuedSince.current = Date.now();
+    // The final answer and a failure show at once; so does an event after a quiet moment. Those that follow within
+    // LIVE_BATCH_MS wait for one update together.
+    const wait = e.type === 'done' || e.type === 'error' || LIVE_BATCH_MS <= 0 ? 0 : lastApplied.current + LIVE_BATCH_MS - Date.now();
+    if (wait <= 0) applyQueued();
+    else if (!batchTimer.current) batchTimer.current = setTimeout(applyQueued, wait);
+  }, [applyQueued]);
   /** A new take, or the take let go: nothing waiting carries over. */
   const dropQueued = useCallback(() => {
     if (batchTimer.current) clearTimeout(batchTimer.current);
@@ -484,14 +496,22 @@ export function useLiveRecitation({
     }
     let replayed = false;
     if (replayUntil.current != null) {
-      const t = e.type === 'at' || e.type === 'beat' ? e.t : undefined;
-      if (t != null && t >= replayUntil.current - 0.5) replayUntil.current = null;
+      if (replayedUpTo(replayUntil.current, e)) replayUntil.current = null;
       else replayed = true;
     }
     // A re-check's times start again from 0: not the checker's lag (the E2E long take read 306 s).
     stats.event(e, linkSecs(), replayed);
     // A re-check catching up: its cursor waits, and a mark its search took back stays gone (lib/reciteLive/state).
-    if (replayed && skipsReplayed(curRef.current, e)) return;
+    if (replayed) {
+      const again = asReplayed(curRef.current, e);
+      if (again.type !== e.type) {
+        queue(again);
+        return;
+      }
+      e = again;
+    }
+    // The checker sends its place only as it moves; after a resume, that can be to where the page already shows it.
+    if (e.type === 'at' && readies.current > 1) queue(SEARCH_OVER);
     if (e.type === 'at' && e.t != null) shownT.current = Math.max(shownT.current, e.t);
     // A new mistake while reciting: its sound and tap at once (never one called Not a mistake, or after Stop).
     if (e.type === 'mark' && traceRef.current.state.status === 'listening' && !traceRef.current.state.dismissed.includes(e.mark.id)) {
@@ -521,14 +541,8 @@ export function useLiveRecitation({
     if (e.type === 'into' && e.names.length && !reduceMotionRef.current) {
       LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
     }
-    queued.current.push(e);
-    if (queuedSince.current == null) queuedSince.current = Date.now();
-    // The final answer and a failure show at once; so does an event after a quiet moment. Those that follow within
-    // LIVE_BATCH_MS wait for one update together.
-    const wait = e.type === 'done' || e.type === 'error' || LIVE_BATCH_MS <= 0 ? 0 : lastApplied.current + LIVE_BATCH_MS - Date.now();
-    if (wait <= 0) applyQueued();
-    else if (!batchTimer.current) batchTimer.current = setTimeout(applyQueued, wait);
-  }, [applyQueued, stats, cue, linkSecs, linkOffset]);
+    queue(e);
+  }, [queue, stats, cue, linkSecs, linkOffset]);
 
   /** An event from a take rolled over: its final answer, where its slips went, what it decided before them. */
   const onLinkEvent = useCallback(
