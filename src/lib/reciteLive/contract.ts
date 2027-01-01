@@ -184,7 +184,8 @@ export type LiveEvent =
    */
   | { type: 'seek'; on: boolean; t?: number }
   | { type: 'said'; upTo: number }
-  | { type: 'mark'; mark: Mark }
+  /** `again`: the app's own, on a mark a resume's re-check sends again (lib/reciteLive/state asReplayed). */
+  | { type: 'mark'; mark: Mark; again?: true }
   | { type: 'unmark'; id: string; why: 'corrected' | 'retracted' }
   | { type: 'ayah'; s: number; a: number }
   | { type: 'score'; score: LiveScore }

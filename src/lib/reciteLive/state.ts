@@ -299,12 +299,39 @@ const REPLAYED = new Set<LiveEvent['type']>(['at', 'said', 'off', 'ayah', 'score
 /**
  * Whether the take leaves out an event a resume's re-check sends again (components/reciteLive/useLiveRecitation, while
  * it catches up on audio already checked): the cursor and what follows it (a `locked` once the take has its start), and a
- * mark its search took back (RECITE-5). That mark went as the search's; sent again once the take is found, it would read
- * as a word fixed on the spot (RECITE-33) and come back as a mistake. Live, the same word marked again is the reciter's.
+ * mark its search took back, with its take-back (RECITE-5). That mark went as the search's; sent again once the take is
+ * found, it would read as a word fixed on the spot (RECITE-33) and come back as a mistake. Live, the same word marked
+ * again is the reciter's: it stays as it is, and the search's old take-back, sent again, isn't its own (read as one, the
+ * app counted the mistake on top of the checker, which counts it too).
  */
 export function skipsReplayed(state: LiveState, e: LiveEvent): boolean {
   if (REPLAYED.has(e.type)) return e.type !== 'locked' || state.start != null;
-  return e.type === 'mark' && !!state.searchTookBack?.includes(e.mark.id);
+  const id = e.type === 'mark' ? e.mark.id : e.type === 'unmark' ? e.id : null;
+  return id != null && !!state.searchTookBack?.includes(id);
+}
+
+/** A place found or moving, as far as the search goes: it is over. For an `at` that leaves the cursor shown as it is. */
+export const SEARCH_OVER: LiveEvent = { type: 'seek', on: false };
+
+/**
+ * An event a resume's re-check sends again, as the take applies it: nothing it shows changes (RECITE-5).
+ * - One it leaves out (`skipsReplayed`) still ends what it ended live, or a word fixed on the spot is taken for the
+ *   search's own and its mistake goes missing (RECITE-33): a place found or moving ends the search (`lost`), and anything
+ *   ends the take-backs in a row (`pending`).
+ * - A mark is known to be sent again (`again`): the score, whose own are left out, stays as it is.
+ */
+export function asReplayed(state: LiveState, e: LiveEvent): LiveEvent {
+  if (!skipsReplayed(state, e)) return e.type === 'mark' ? { ...e, again: true } : e;
+  return e.type === 'at' || e.type === 'locked' ? SEARCH_OVER : { type: 'beat', t: 0 };
+}
+
+/**
+ * Whether the re-check has reached what the page showed (`until`, seconds of the take) with this event: it and what
+ * follows are new. A jump's `locked` counts: the take-backs just before it are its own only if it is taken.
+ */
+export function replayedUpTo(until: number, e: LiveEvent): boolean {
+  const t = e.type === 'at' || e.type === 'beat' || e.type === 'locked' ? e.t : undefined;
+  return t != null && t >= until - 0.5;
 }
 
 export function applyEvent(state: LiveState, raw: LiveEvent): LiveState {
@@ -372,8 +399,9 @@ function applyNow(state: LiveState, raw: LiveEvent): LiveState {
       // A place that moves has been found again (RECITE-46): the search is over.
       return state.cursor === e.w ? state : { ...state, cursor: e.w, ...(state.lost ? { lost: null } : {}) };
     case 'seek':
-      // Only once the reciter has been found (a place to lose), while reciting; a search before that is the start's own.
-      if (state.status !== 'listening' || state.seeking || state.cursor == null) return state;
+      // Only once the reciter has been found (a place to lose), while reciting or while the rest is checked after Stop (a
+      // take-back then is still the search's or not, RECITE-33); a search before that is the start's own.
+      if ((state.status !== 'listening' && state.status !== 'checking') || state.seeking || state.cursor == null) return state;
       if (e.on) return state.lost ? state : { ...state, lost: { cursor: state.cursor } };
       return state.lost ? { ...state, lost: null } : state;
     case 'said':
@@ -388,7 +416,8 @@ function applyNow(state: LiveState, raw: LiveEvent): LiveState {
       // A kept take-back sent again as a mark (RECITE-33) is the checker's to count again.
       const marked: LiveState = { ...state, marks: { ...state.marks, [e.mark.id]: e.mark } };
       if (!state.held?.includes(e.mark.id)) return marked;
-      return recount({ ...marked, held: heldLeft(state.held.filter((id) => id !== e.mark.id)) });
+      const counted: LiveState = { ...marked, held: heldLeft(state.held.filter((id) => id !== e.mark.id)) };
+      return e.again ? counted : recount(counted);
     }
     case 'unmark': {
       // After the final answer nothing is taken back; an unfinished take's late events (RECITE-11) can only keep a mark.
@@ -400,8 +429,9 @@ function applyNow(state: LiveState, raw: LiveEvent): LiveState {
       // a resume's re-check: `skipsReplayed`).
       const search = e.why === 'corrected' && (state.lost != null || state.seeking);
       if (e.why === 'corrected' && !search && fixedStaysMistake()) {
-        if (state.held?.includes(e.id)) return state; // a resume sends it again
-        return { ...state, held: [...(state.held ?? []), e.id], pending: [...(state.pending ?? []), e.id] };
+        // A resume sends it again: kept already, and a jump's own still if its lock follows.
+        const held = state.held?.includes(e.id) ? state.held : [...(state.held ?? []), e.id];
+        return state.pending?.includes(e.id) ? state : { ...state, held, pending: [...(state.pending ?? []), e.id] };
       }
       if (state.status === 'done') return state;
       const marks = { ...state.marks };

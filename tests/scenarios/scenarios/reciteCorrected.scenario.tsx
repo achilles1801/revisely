@@ -176,3 +176,49 @@ it('[RECITE-33] in the store app the same (released with 1.0.5): a corrected mar
   expect(target().props.accessibilityLabel).toBe(`Wrong word, ${words.uthmani(first + 1)}`);
   await app.close();
 });
+
+// A case properties/reciteResume.property.ts found, on the screen: the checker looked for the reciter and found
+// them before the word was fixed. Sent again, the search opened but the place found was left out, so it never closed, and
+// the word fixed on the spot went as the search's.
+it('[RECITE-5] in the store app a word fixed on the spot after a search keeps its mistake when the connection drops and the take is checked again', async () => {
+  mockDev = false;
+  const { app, first, wrong, fireEvent } = await saidWrong();
+  const score = (reached: number, mistakes: number): LiveEvent => ({ type: 'score', score: { reached, mistakes, tajweed: 0, unclear: 0, accuracy: 1 - mistakes / reached } });
+  const rest: LiveEvent[] = [
+    { type: 'seek', on: true, t: 6 },
+    { type: 'locked', w: first + 1, s: 1, a: 1, t: 8 },
+    { type: 'at', w: first + 1, t: 8 },
+    { type: 'unmark', id: 'c', why: 'corrected' },
+    { type: 'at', w: first + 5, t: 11 },
+    score(6, 0),
+  ];
+  for (const e of rest) await say(app, e);
+  await app.until(() => pillText(app) != null, 'the score in the bar');
+  const before = pillText(app);
+  expect(before).not.toBe('100%');
+
+  // Twice the connection drops, and the take comes back on a checker that doesn't hold it: everything again from the start.
+  for (let n = 0; n < 2; n++) {
+    await say(app, { type: 'ready', take: 't1', protocol: 10, from: 0 });
+    for (const e of [{ type: 'locked', w: first, s: 1, a: 1, t: 3 }, { type: 'at', w: first + 3, t: 3 }, { type: 'mark', mark: wrong }, score(4, 1), ...rest] as LiveEvent[]) {
+      await say(app, e);
+      expect(pillText(app)).toBe(before);
+    }
+    expect(app.screen.queryByTestId('live-highlight-word', { includeHiddenElements: true })).toBeTruthy();
+  }
+
+  await app.act(async () => {
+    fireEvent.press(app.screen.getByTestId('recite-stop'));
+  });
+  await say(app, {
+    type: 'done',
+    result: { v: 2, take: 't1', from: first, to: first + 7, secs: 20, marks: [], score: { reached: 7, mistakes: 0, tajweed: 0, unclear: 0, accuracy: 1 }, start: first },
+  });
+  await app.until(() => app.screen.queryByTestId('recite-result') != null, 'the take’s result in the bar');
+  await app.act(async () => {
+    fireEvent.press(app.screen.getByTestId('recite-result'));
+  });
+  await app.until(() => app.screen.queryByTestId('take-summary-mistakes') != null, 'the summary');
+  expect(plain(app.screen.getByTestId('take-summary-mistakes').props.children)).toBe('1 mistake');
+  await app.close();
+});
