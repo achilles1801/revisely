@@ -2,7 +2,7 @@
 // today there, and the session holds that juz's pages from its start.
 
 import { setNow, setZone, ZONES } from '../harness/clock';
-import { newAccount, pagesRange } from '../harness/account';
+import { newAccount, pagesRange, saveCustomPlan } from '../harness/account';
 import { flatText, Home, homeStack } from '../harness/screens';
 import { aheadAt, plain, startsAt } from '../harness/words';
 import { Phone, OpenApp } from '../harness/phone';
@@ -207,5 +207,47 @@ describe('Jump to… on a custom plan that holds a juz in two places', () => {
     const marked = app.screen.getAllByLabelText(/Today starts here/).map((row) => row.props.testID);
     expect(marked).toEqual(['jump-juz-28']);
     await app.close();
+  });
+});
+
+describe('Jump to… on a plan made By Juz', () => {
+  it('[JUMP-1] [SCHED-2] Jump to Juz 21 gives 402–421 and Juz 22 whole the day after; a page inside a juz gives the rest of it', async () => {
+    setZone(ZONES.chicago);
+    setNow('2026-11-01 20:00');
+    const phone = new Phone();
+    // Juz 19 to 22, a juz a day from today: 362, 382, 402, 422.
+    const start = await newAccount(phone, { memorized: pagesRange(362, 441), user: { dailyPageCapacity: 10 } });
+    const { buildJuzPlanFromStart } = start.mods.require<typeof import('../../../src/lib/planBuilder')>('src/lib/planBuilder');
+    await saveCustomPlan(start, buildJuzPlanFromStart(start.app.pages.filter((p) => p.status === 'memorized')));
+    await start.untilSynced();
+    await start.close();
+
+    const pagesOn = async (at: string, jump?: string) => {
+      const { app, home } = await openHome(phone, at);
+      if (jump?.startsWith('jump-surah-')) {
+        await home.openJump();
+        await home.tap('pill-surah');
+        await home.tap(jump);
+        await home.tap('jump-go');
+        await app.untilSynced();
+      } else if (jump) await home.jumpTo(jump);
+      const title = plain(home.title());
+      const session = await home.startSession();
+      const pages = session.pages();
+      await session.back();
+      await app.untilSynced();
+      await app.close();
+      return { pages, title };
+    };
+    const jumped = await pagesOn('2026-11-02 20:00', 'jump-juz-21');
+    expect(jumped.pages).toEqual(range(402, 421));
+    expect(jumped.title).toMatch(startsAt(402));
+    expect((await pagesOn('2026-11-03 20:00')).pages).toEqual(range(422, 441));
+    expect((await pagesOn('2026-11-04 20:00')).pages).toEqual(range(362, 381));
+
+    // Al-Qasas starts on 385, inside Juz 20.
+    const inside = await pagesOn('2026-11-04 21:00', 'jump-surah-28');
+    expect(inside.pages).toEqual(range(385, 401));
+    expect((await pagesOn('2026-11-05 20:00')).pages).toEqual(range(402, 421));
   });
 });

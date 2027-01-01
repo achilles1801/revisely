@@ -9,7 +9,8 @@
 //       where the plan reaches the chosen juz or surah (its first page in the
 //       plan's order; where most of it is, when the plan holds it in more than
 //       one place); off days stay off, and on an off day the next revision
-//       day starts there;
+//       day starts there. A plan of whole ajzaʼ (made By Juz) keeps its days
+//       whole: the plan's days turn instead, so the chosen juz's is today's;
 //   juz a day — today becomes the chosen juz (the start date moves); if the
 //       juz pattern can't land on it (two juz a day over an odd split), the page
 //       offset as above.
@@ -32,6 +33,7 @@ import {
   ownScheduledPages,
   scheduleStartingByToday,
 } from './algorithm';
+import { onWholeJuz } from './planBuilder';
 import { dateToLocalISODay } from './schedulePlans';
 import type { RevisionLog, User, UserPage } from '../types';
 import { t } from '../i18n';
@@ -85,11 +87,15 @@ export function todayStartPage(user: User, revisionDate: Date, memorized: UserPa
 
 /**
  * Where Jump to… marks "Today": the plan's start for the day, or the day's first page when pages carried into it fill it
- * (today kept by keepPlace, leftovers that take the whole day), since none of the plan's own window is in it then.
+ * (today kept by keepPlace, leftovers that take the whole day), since none of the plan's own window is in it then. After a
+ * jump into the middle of a juz day, the page it began on: the pages before it are passed over with nothing in their place.
  */
 export function todayMark(user: User, revisionDate: Date, memorized: UserPage[]): number | null {
   const start = todayStartPage(user, revisionDate, memorized);
-  if (start == null || ownScheduledPages(user, revisionDate, memorized).length > 0) return start;
+  const own = ownScheduledPages(user, revisionDate, memorized);
+  const carry = carryOverOn(user, dateToLocalISODay(revisionDate));
+  if (own.length > 0 && carry && !carry.from && !carry.source && !user.scheduleShiftPages && hasCustomPlan(user)) return own[0];
+  if (start == null || own.length > 0) return start;
   return getPagesForDay(user, revisionDate, memorized)[0] ?? start;
 }
 
@@ -239,6 +245,12 @@ export function targetStart(seq: number[], from: number, target: Set<number>): n
   return best ? best.at : 0;
 }
 
+/** Where a jump moves the schedule to; `skip`: how many of today's first pages it passes over (a start inside a juz day). */
+interface Move extends Omit<JumpResult, 'user'> {
+  fields: Partial<Pick<User, 'customPlan' | 'scheduleAnchorDate' | 'scheduleShiftPages'>>;
+  skip?: number;
+}
+
 /** The offset that makes `dayPosition` (where a day starts in the cycle) read from `start`. */
 const shiftFor = (dayPosition: number, start: number, total: number) => mod(dayPosition - start, total);
 
@@ -273,12 +285,44 @@ function jumpCycle(days: number[][], index: number, shift: number, target: Set<n
   return { fields: { scheduleShiftPages: shiftFor(dayPosition, start, total) }, startPage: seq[start], today: day === index };
 }
 
-/** A custom plan: the offset over its days in order. */
-function jumpCustomPlan(user: User, ctx: JumpContext, target: Set<number>) {
+/**
+ * A plan of whole ajzaʼ: its days with pages turn so the target's comes today (or on the next day with pages), each day off
+ * staying where it is, with no page offset. A target inside its day: today passes over the pages before it (`skip`), and on
+ * a day off the next one is whole.
+ */
+function jumpWholeDays(plan: NonNullable<User['customPlan']>, index: number, shift: number, target: Set<number>): Move | null {
+  const { days } = plan;
+  const withPages = days.flatMap((d, i) => (d.length > 0 ? [i] : []));
+  const next = withPages.findIndex((i) => i >= index);
+  const slot = next < 0 ? 0 : next;
+  const seq = days.flat();
+  const start = targetStart(seq, mod(positionOf(days, withPages[slot]) - shift, seq.length), target);
+  if (start == null) return null;
+  const chosen = withPages.findIndex((i) => start < positionOf(days, i) + days[i].length);
+  const turned = days.map((d) => [...d]);
+  withPages.forEach((_, k) => {
+    turned[withPages[mod(slot + k, withPages.length)]] = [...days[withPages[mod(chosen + k, withPages.length)]]];
+  });
+  const today = withPages[slot] === index;
+  const skip = today ? start - positionOf(days, withPages[chosen]) : 0;
+  return {
+    fields: { customPlan: { ...plan, days: turned }, scheduleShiftPages: 0 },
+    startPage: days[withPages[chosen]][skip],
+    today,
+    skip,
+  };
+}
+
+/** A custom plan: the offset over its days in order, or its days turned when they are whole ajzaʼ. */
+function jumpCustomPlan(user: User, ctx: JumpContext, target: Set<number>): Move | null {
   const plan = user.customPlan!;
   const [y, m, d] = plan.cycleStartDate.split('-').map(Number);
   const days = calendarDaysBetween(new Date(y, (m || 1) - 1, d || 1), ctx.revisionDate);
-  return jumpCycle(plan.days, mod(days, plan.days.length), user.scheduleShiftPages ?? 0, target);
+  const index = mod(days, plan.days.length);
+  const shift = user.scheduleShiftPages ?? 0;
+  // One day alone holds every page whichever it starts with.
+  const whole = onWholeJuz(plan.days) && plan.days.filter((d) => d.length > 0).length > 1;
+  return whole ? jumpWholeDays(plan, index, shift, target) : jumpCycle(plan.days, index, shift, target);
 }
 
 /** Juz a day: today becomes the target's juz; else the offset over the juz pattern. */
@@ -310,7 +354,7 @@ export function jumpTo(before: User, target: JumpTarget, ctx: JumpContext): Jump
   // A schedule that starts after today gives today nothing; start it today first.
   const user = scheduleStartingByToday(before, ctx.revisionDate) ?? before;
   const pages = new Set(targetPages(target));
-  const moved = hasCustomPlan(user)
+  const moved: Move | null = hasCustomPlan(user)
     ? jumpCustomPlan(user, ctx, pages)
     : isJuzMode(user)
       ? jumpJuz(user, ctx, pages)
@@ -326,7 +370,7 @@ export function jumpTo(before: User, target: JumpTarget, ctx: JumpContext): Jump
   const memorizedSet = new Set(ctx.memorized.map((p) => p.pageNumber));
   const ownToday = ctx.logs.filter((log) => log.date === today).flatMap((log) => log.pagesRevised);
   const keep = [...new Set(ownToday)].filter((p) => memorizedSet.has(p));
-  const carryOver = { day: today, pages: keep, skip: 0, ...keepLaterCarry(user, today) };
+  const carryOver = { day: today, pages: keep, skip: moved.skip ?? 0, ...keepLaterCarry(user, today) };
 
   return { user: { ...user, ...moved.fields, carryOver }, startPage: moved.startPage, today: moved.today };
 }
