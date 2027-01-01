@@ -1,6 +1,6 @@
 import React from 'react';
 import { Alert, AlertButton, StyleSheet } from 'react-native';
-import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 jest.mock('@expo/vector-icons', () => {
@@ -200,8 +200,21 @@ describe('Settings in the new design: its sheets and rows', () => {
     expect(mockSubmitFeedback).toHaveBeenCalledWith(expect.objectContaining({ message: 'The timer is great' }));
   });
 
-  // SEARCH-5: the two fields hold their own text, and the app writes into them only on purpose.
-  const closed = (testID: string) => waitFor(() => expect(screen.queryByTestId(testID)).toBeNull(), { timeout: 3000 });
+});
+
+// SEARCH-5: the two fields hold their own text, and the app writes into them only on purpose.
+describe('Settings: what is typed in its two text fields', () => {
+  // A sheet's closing takes its time (the slide, then the phone's word that it has gone): told, not waited for.
+  beforeEach(() => {
+    jest.useFakeTimers();
+  });
+  afterEach(() => {
+    jest.useRealTimers();
+  });
+  const closed = async (testID: string) => {
+    for (const ms of [250, 1100, 50]) await act(async () => void jest.advanceTimersByTime(ms));
+    expect(screen.queryByTestId(testID)).toBeNull();
+  };
   const press = async (el: Parameters<typeof fireEvent.press>[0]) => act(async () => void fireEvent.press(el));
 
   it('[SEARCH-5] the name: starts as the saved one, Cancel drops what was typed, Save keeps it; in Arabic and corrected too', async () => {
