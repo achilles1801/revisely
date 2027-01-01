@@ -222,9 +222,18 @@ appId: com.revisionbuddy.app
       id: surah-moment-done
     timeout: 90000
     optional: true
-- tapOn:
-    id: surah-moment-done
-    optional: true
+# Tapped again if the tap was lost (tap-to-open.yaml): in run 53050041381 iOS cancelled the touch on Done after 0.14 s, and the
+# moment stayed over the card. Nothing behind the moment is in the hierarchy while it is up, the card included.
+- runFlow:
+    when:
+      visible:
+        id: surah-moment-done
+    commands:
+      - runFlow:
+          file: ../subflows/tap-to-open.yaml
+          env:
+            ID: surah-moment-done
+            OPENS: hero-gold-card
 - extendedWaitUntil:
     visible:
       id: hero-gold-card
