@@ -170,24 +170,61 @@ function placeTake(start: StartFrame): ReplayLog | null {
   const [nextS, nextA] = start.startBy;
   const first = words.verseFirstWord(nextS, nextA);
   const last = words.verseRange(start.s2, start.a2)[1] - 1;
+  // Capture only (capture/ads-2027-01, never merged): the ads' Test me film. A reciter's pace for the first three ayat
+  // and the last few words (a breath after each ayah), quick through the middle, and one slip a memorizer makes here:
+  // after An-Naml 24's «عَنِ ٱلسَّبِيلِ», Al-'Ankabut 38's «وَكَانُوا۟» said where «فَهُمْ» goes. The app draws the rest.
   const events: ReplayLog['events'] = [
     { t: 0.3, type: 'ready', v: 2, take: 'e2e-place', engine: 'e2e', protocol: 6 },
     // A moment with only the verse shown, then the start found where the reciter carried on.
-    { t: 4, type: 'locked', w: first, s: nextS, a: nextA },
+    { t: 2.4, type: 'locked', w: first, s: nextS, a: nextA },
   ];
-  // A page in about 12 seconds, whatever its length.
-  const step = Math.min(0.4, 12 / Math.max(1, last - first + 1));
-  let t = 4.1;
-  for (let w = first; w <= last; w++, t += step) {
+  const count = last - first + 1;
+  const slip = count > 40 ? first + 14 : -1;
+  const slowUntil = first + 44;
+  const slowFrom = last - 9;
+  const slipRef = slip >= 0 ? words.ref(slip) : null;
+  const marks = slipRef
+    ? [{ id: `${slip}:word:replaced`, w: slip, ayah: [slipRef.sura, slipRef.ayah], kind: 'word', detail: 'replaced', heard: 'وَكَانُوا۟', heardExact: true, sure: 'clear' }]
+    : [];
+  let mistakes = 0;
+  let t = 2.6;
+  const score = (at: number, upTo: number) =>
+    events.push({ t: at, type: 'score', reached: upTo - first + 1, mistakes, tajweed: 0, accuracy: 1 - mistakes / (upTo - first + 1) });
+  for (let w = first; w <= last; w++) {
+    const natural = w < slowUntil || w >= slowFrom;
+    if (w === slip) {
+      // Something else is said in this word's place (the hidden page's red cover), then the reciter goes on.
+      if (w - 1 >= first) events.push({ t: t + 0.05, type: 'said', upTo: w - 1 });
+      events.push({ t: t + 0.15, type: 'off', w });
+      t += 1.7;
+      events.push({ t, type: 'at', w: w + 1 });
+      events.push({ t: t + 0.05, type: 'said', upTo: w });
+      mistakes = 1;
+      events.push({ t: t + 0.12, type: 'mark', mark: marks[0] });
+      score(t + 0.2, w);
+      w += 1;
+      t += 0.9;
+      continue;
+    }
     events.push({ t, type: 'at', w });
-    // Half a step on, so each `said` comes before the next word's and they stay in order.
-    if (w - 1 >= first) events.push({ t: t + step / 2, type: 'said', upTo: w - 1 });
+    if (w - 1 >= first) {
+      events.push({ t: t + (natural ? 0.12 : 0.03), type: 'said', upTo: w - 1 });
+      if (natural) score(t + 0.2, w - 1);
+    }
+    const r = words.ref(w);
+    const ayahEnd = words.verseRange(r.sura, r.ayah)[1] - 1 === w;
+    if (!natural) t += 0.07;
+    else if (ayahEnd && w !== last) {
+      // The breath: the ayah's last word decided as the voice stops, then a moment of quiet.
+      events.push({ t: t + 0.85, type: 'said', upTo: w });
+      t += 1.9;
+    } else t += [0.78, 0.95, 0.84][w % 3];
   }
   events.push({ t, type: 'said', upTo: last });
   events.push({
     t: 600,
     type: 'done',
-    result: { v: 2, take: 'e2e-place', from: words.verseFirstWord(start.s, start.a), to: last + 1, start: first, secs: Math.round(t), marks: [], score: { reached: last - first + 1, mistakes: 0, tajweed: 0, accuracy: 1 } },
+    result: { v: 2, take: 'e2e-place', from: words.verseFirstWord(start.s, start.a), to: last + 1, start: first, secs: Math.round(t), marks, score: { reached: count, mistakes, tajweed: 0, accuracy: 1 - mistakes / count } },
   });
   return { events };
 }
