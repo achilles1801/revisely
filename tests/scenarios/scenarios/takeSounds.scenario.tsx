@@ -1,4 +1,4 @@
-// A take's start and stop, felt and heard (BEHAVIOUR.md RECITE-53, Revisely Dev; a user report, Dec 30 2026: "when you
+// A take's start and stop, felt and heard (BEHAVIOUR.md RECITE-53; a user report, Dec 30 2026: "when you
 // click the recite button for mistake detection your phone should have a lil tactile press", "add sounds for starting and
 // stopping"). The order is the rule: the vibration before the microphone opens (iOS mutes it after), the start sound only
 // once it is on and nobody is reciting yet, the stop sound only once it is off. The real session screen, opened from Home,
@@ -59,7 +59,6 @@ it('[RECITE-53] the mic is felt before it listens and heard once it does; Pause,
 
   setNow('2026-12-29 21:00');
   const app = await phone.open(homeStack);
-  app.mods.require('src/lib/release/tapsAndSounds').setTapsForTests('takeCues', true);
   const fixture = app.mods.require('src/lib/recite/__fixtures__/quranWords');
   app.mods.require('src/lib/recite/quranWords').setQuranWordsForTests(fixture.wordsData());
   const audio = app.mods.require('expo-audio');

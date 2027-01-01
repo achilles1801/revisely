@@ -1,4 +1,4 @@
-// The few taps that are felt under the finger (TAB-10, Revisely Dev; a user report, Dec 30 2026: "make the ui more
+// The few taps that are felt under the finger (TAB-10; a user report, Dec 30 2026: "make the ui more
 // satisfying to use ... even clicking certain things throughout the menu"). Only taps that take you somewhere big or
 // switch something, never rows, links or fields: a phone that buzzes at everything says nothing. The whole list, so a new
 // one is added here and in TAB-10 first:

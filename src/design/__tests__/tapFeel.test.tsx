@@ -1,4 +1,5 @@
-// The few taps that are felt (BEHAVIOUR.md TAB-10), and only in Revisely Dev.
+// The few taps that are felt (BEHAVIOUR.md TAB-10), as the store app has them: nothing sets the switch but the test that
+// turns it off.
 import React from 'react';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 
@@ -48,7 +49,6 @@ describe('[TAB-10] a tab in the tab bar', () => {
   } as unknown as React.ComponentProps<typeof TabBar>;
 
   it('ticks as another tab is tapped; not the one already shown', async () => {
-    setTapsForTests('taps', true);
     await show(<TabBar {...bar} />);
     fireEvent.press(screen.getByTestId('tab-Read'));
     expect(navigate).toHaveBeenCalledWith('Read');
@@ -57,7 +57,7 @@ describe('[TAB-10] a tab in the tab bar', () => {
     expect(felt()).toEqual([]);
   });
 
-  it('switched off (the store app): it goes there, and nothing is felt', async () => {
+  it('with its switch off: it goes there, and nothing is felt', async () => {
     setTapsForTests('taps', false);
     navigate.mockClear();
     await show(<TabBar {...bar} />);
@@ -69,7 +69,6 @@ describe('[TAB-10] a tab in the tab bar', () => {
 
 describe('[TAB-10] play and pause in the reader’s player', () => {
   it.each(['playing', 'paused'] as const)('while %s: one light tap, and it does what it says', async (status) => {
-    setTapsForTests('taps', true);
     const verse = { sura: 2, ayah: 57 };
     const player: PlayerControls = {
       state: { status, scope: 'page', verse } as never,

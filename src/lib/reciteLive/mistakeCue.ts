@@ -1,4 +1,4 @@
-// A sound and a tap when a take marks a mistake (Revisely Dev; Majd, Nov 20 2026: "there should be some like error
+// A sound and a tap when a take marks a mistake (Majd, Nov 20 2026: "there should be some like error
 // sound ... I can audibly hear the issue or that sound. So I know I just made a mistake").
 //
 // - What: a red mark's sound or an amber mark's, and a warning tap (Majd, Nov 27 2026: "different mistakes should have
@@ -14,7 +14,7 @@
 //   covers. These are at 1.2–1.8 kHz, where the earpiece and the ear are strongest, at -1 dBFS (amber -4), played at
 //   full volume: 17 dB(A) louder in the file, about 22 dB through the earpiece (the script's model; measured by
 //   `node scripts/make-mistake-cues.js --measure`).
-// - Louder still (Revisely Dev, Dec 30 2026; a user report: "the error detection sound doesn't seem loud enough"): the same
+// - Louder still (Dec 30 2026; a user report: "the error detection sound doesn't seem loud enough"): the same
 //   notes, fuller and a little longer, about twice as loud at the same peak by estimate (`FULL`; the script says how), from
 //   an iPhone's earpiece still. Measured by mixing the sounds into 34 kept takes and running them through the checker: at
 //   the loudest the earpiece reaches the microphone (-38 dBFS), the old sound changed a mark once in about 290 sounds and
@@ -25,7 +25,7 @@
 // - The microphone is on while it plays, so the sound must never be heard as recitation: short bell notes with no
 //   speech-like run of harmonics, from the earpiece at the top of the phone, played without taking the audio
 //   (claimAudio would stop the take). With headphones, in them.
-// - Settings → Mushaf and Recite → "Sound on a mistake" turns it off (sound and tap). It plays in silent mode, as the take's audio
+// - Settings → Mushaf and Recite → "Sounds while you recite" turns it off (sound and tap). It plays in silent mode, as the take's audio
 //   session does; the volume buttons set how loud.
 
 import { hapticOf } from '../../design/haptics';

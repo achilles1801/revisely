@@ -356,7 +356,7 @@ export function useLiveRecitation({
   }, []);
   /** This take's long-take numbers have gone (once a take, whatever its answer). */
   const reportedLong = useRef(false);
-  // A sound and a tap as a mistake is marked (Settings → Mushaf and Recite → Sound on a mistake; lib/reciteLive/mistakeCue).
+  // A sound and a tap as a mistake is marked (Settings → Mushaf and Recite → Sounds while you recite; lib/reciteLive/mistakeCue).
   /** Android's mistake sound, taken out of the microphone's audio before anything else has it. */
   const [cueFilter] = useState(createCueFilter);
   const [cue] = useState(() => {

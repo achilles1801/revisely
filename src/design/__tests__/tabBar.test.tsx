@@ -67,11 +67,11 @@ describe('the tab bar', () => {
     expect(screen.getByTestId('icon-stats-chart-outline')).toBeTruthy();
   });
 
-  it('changes tab without a buzz', async () => {
+  it('changes tab with one tick, as a swipe to it has (TAB-10)', async () => {
     const navigation = await setup(0);
     fireEvent.press(screen.getByTestId('tab-Read'));
     expect(navigation.navigate).toHaveBeenCalledWith('Read');
-    expect(Haptics.selectionAsync).not.toHaveBeenCalled();
+    expect(Haptics.selectionAsync).toHaveBeenCalledTimes(1);
   });
 
   it('can leave Insights out, and hides itself when the screen asks', async () => {
