@@ -116,11 +116,11 @@ appId: com.revisionbuddy.app
       NAME: 23-chosen-${THEME}
 - tapOn:
     id: elsewhere-search
-# iOS: "a" once the keyboard is up and still, and the rest once the app shows what "a" finds. Under load the phone stalls on the
-# first letter, and Maestro sends the rest half a second later whether or not it has recovered: the letters then came in one burst,
-# iOS dropped them, and the field held only "a" (runs 53050032052 and 53058485203; the sheet has its strip under the keyboard once
-# iOS says it is coming up). Nothing is typed twice.
-# This works around that stall, and so hides it: with the stall gone, `inputText: ahzab` alone does, as on Android.
+# iOS: "a" once the keyboard is up and still, and the rest once the app shows what "a" finds. Nothing is typed twice.
+# A WORKAROUND FOR A FAULT IN THE APP, which it hides: as the app draws what "a" finds, React Native puts "a" back into the field,
+# and letters typed meanwhile are lost without the app hearing of them (the field held "a" in runs 53050032052 and 53058485203, and
+# "azab" in 53058644492, where only the "h" came during the update). A loaded runner makes that moment long: 0.3 to 1.8 s. Once the
+# app keeps them, go back to `inputText: ahzab` alone, as on Android.
 - runFlow:
     when:
       platform: iOS
