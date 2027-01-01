@@ -2,8 +2,8 @@
 // someone types, and when it writes into it. An iPhone loses the letters typed while the app's copy of the text is put back
 // (github.com/react/react-native/issues/58904), so as they type the app must give it nothing.
 import React from 'react';
-import { Text, TextInput, View } from 'react-native';
-import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { Platform, Text, TextInput, View } from 'react-native';
+import { act, fireEvent, render, renderHook, screen } from '@testing-library/react-native';
 import { useSearchText, type SearchText } from '../useSearchText';
 
 // The real field and the real command, down to what reaches the phone.
@@ -118,5 +118,34 @@ describe('a search field (SEARCH-5)', () => {
     expect(mockSent.mock.calls).toEqual([['setTextAndSelection', [0, 'mulk', -1, -1]]]);
     act(() => search.setText(''));
     expect(mockSent).toHaveBeenLastCalledWith('setTextAndSelection', [0, '', -1, -1]);
+  });
+
+  // Android's own TextInput isn't loaded here (React Native picks one as it loads), so this is what the field is given.
+  it('on Android the field has a plain value, always its text, and nothing is written into it by hand', () => {
+    const platform = jest.replaceProperty(Platform, 'OS', 'android');
+    const { result } = renderHook(() => useSearchText());
+    const made = {} as TextInput;
+    for (const text of ['م', 'مل', 'mulk']) {
+      act(() => result.current.field.onChangeText(text));
+      expect(result.current.field.value).toBe(text);
+    }
+    // Closed and opened again with its search, cleared, and given the text it starts with before it is there.
+    act(() => result.current.field.ref(null));
+    act(() => result.current.field.ref(made));
+    expect(result.current.field.value).toBe('mulk');
+    act(() => result.current.setText(''));
+    expect(result.current.field.value).toBe('');
+    act(() => result.current.field.ref(null));
+    act(() => result.current.setText('Majd'));
+    act(() => result.current.field.ref({} as TextInput));
+    expect(result.current.field.value).toBe('Majd');
+    expect(mockSent).not.toHaveBeenCalled();
+    platform.restore();
+  });
+
+  it('on an iPhone it is given none', () => {
+    const { result } = renderHook(() => useSearchText());
+    act(() => result.current.setText('Majd'));
+    expect(result.current.field).not.toHaveProperty('value');
   });
 });
