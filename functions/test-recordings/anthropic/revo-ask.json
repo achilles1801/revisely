@@ -1,5 +1,5 @@
 {
-  "recordedAt": "2027-01-01T02:26:56.636Z",
+  "recordedAt": "2027-01-01T03:22:48.371Z",
   "how": "functions/scripts/record-anthropic.js",
   "request": {
     "model": "claude-sonnet-5-5",
@@ -7,19 +7,19 @@
     "thinking": {
       "type": "between_tools"
     },
-    "systemSha256": "2a66b7f768b2c40f0a10bd0d1adf93fe992ad07779faa1d3e7dde99d24ffebf5",
+    "systemSha256": "b704a7de62818f277c317ce02027a78ab1afce93eab5512d1cfe33e21979a094",
     "outputSchemaSha256": "99217a031e7b0bf1b1c1b14e5cb5b4f7e65299f4b42c8d5a6b6837df88e07673"
   },
   "status": 200,
   "body": {
     "model": "claude-sonnet-5-5",
-    "id": "msg_011CiauVu9nqPQD4seooNfi1",
+    "id": "msg_011Ciaym9Z6gJTGoJEXuPRLK",
     "type": "message",
     "role": "assistant",
     "content": [
       {
         "type": "text",
-        "text": "{\"text\":\"You revised on six of the last seven days, and whole days on four of them. Saturday was the only day you missed, and Thursday fell a page short. Today 4 of 10 are done; the rest start at Al-Infitar.\",\"chart\":{\"kind\":\"weeks\",\"title\":\"Your last few weeks, day by day\",\"weeks\":4},\"textAfter\":\"Six pages are left today, and Al-Inshiqaq is the weak one among them.\",\"action\":{\"kind\":\"startRevision\",\"title\":\"Continue today's revision\",\"detail\":\"6 pages left, starting at Al-Infitar\"},\"remember\":[],\"title\":\"How my week went\",\"chips\":[\"Which pages are weak?\",\"Why did I miss Saturday?\",\"How is my pace?\"]}"
+        "text": "{\"text\":\"You revised on six of the last seven days, and the plan was finished on four of them. Saturday was the only day missed; Thursday fell one page short. Today you're 4 pages in, which keeps your 2-day streak going.\",\"chart\":{\"kind\":\"weeks\",\"title\":\"Your last weeks, day by day\",\"weeks\":4},\"textAfter\":\"Six pages are left today, starting at Al-Infitar.\",\"action\":{\"kind\":\"startRevision\",\"title\":\"Continue today's revision\",\"detail\":\"6 pages left, from Al-Infitar to Al-Ghashiyah\"},\"remember\":[],\"title\":\"How my week went\",\"chips\":[\"Which pages are weakest?\",\"Why did I miss Saturday?\",\"Revise weak pages first tomorrow\"]}"
       }
     ],
     "container": null,
@@ -28,13 +28,13 @@
     "stop_details": null,
     "usage": {
       "input_tokens": 501,
-      "cache_creation_input_tokens": 35074,
+      "cache_creation_input_tokens": 35091,
       "cache_read_input_tokens": 0,
       "cache_creation": {
-        "ephemeral_5m_input_tokens": 35074,
+        "ephemeral_5m_input_tokens": 35091,
         "ephemeral_1h_input_tokens": 0
       },
-      "output_tokens": 240,
+      "output_tokens": 248,
       "output_tokens_details": {
         "thinking_tokens": 0
       },

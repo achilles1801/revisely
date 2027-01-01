@@ -1,6 +1,5 @@
 // Recite's start and stop, felt and heard (BEHAVIOUR.md RECITE-53): what each moment does, on each platform.
 import { Platform } from 'react-native';
-import { setTapsForTests } from '../../release/tapsAndSounds';
 
 const mockLog: string[] = [];
 jest.mock('../../../design/haptics', () => ({ hapticOf: jest.fn(async (kind: string) => void mockLog.push(`felt:${kind}`)) }));
@@ -34,7 +33,8 @@ const load = (): typeof import('../takeCue').takeCue => {
       P.OS = os;
       Object.defineProperty(P, 'isPad', { configurable: true, get: () => pad });
     }
-    require('../../release/tapsAndSounds').setTapsForTests('takeCues', switched);
+    // As the store app has it, unless a test turns it off.
+    if (!switched) require('../../release/tapsAndSounds').setTapsForTests('takeCues', false);
     cue = require('../takeCue').takeCue;
   });
   return cue;
@@ -57,7 +57,6 @@ beforeEach(() => {
 });
 afterEach(() => {
   on(real);
-  setTapsForTests('takeCues', undefined);
 });
 
 describe('[RECITE-53] a take’s start and stop', () => {
@@ -139,7 +138,7 @@ describe('[RECITE-53] a take’s start and stop', () => {
     expect(await since()).toEqual(['felt:impact']);
   });
 
-  it('switched off (the store app): nothing', async () => {
+  it('with its switch off: nothing', async () => {
     switched = false;
     for (const each of ['ios', 'android']) {
       on(each);

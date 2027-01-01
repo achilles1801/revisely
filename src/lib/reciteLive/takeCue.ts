@@ -1,4 +1,4 @@
-// Recite's start and stop, felt and heard (RECITE-53, Revisely Dev; a user report, Dec 30 2026: "when you click the recite
+// Recite's start and stop, felt and heard (RECITE-53; a user report, Dec 30 2026: "when you click the recite
 // button for mistake detection your phone should have a lil tactile press", "add sounds for starting and stopping").
 //
 // - The tap vibrates at once, before the microphone opens: it opens a quarter to half a second later (24 Dev takes,
@@ -16,7 +16,7 @@
 //   iPad would be the same.
 // - The stop sound plays once the microphone is off, so nothing hears it. Pause stops listening and Resume starts it
 //   again, with the same sounds. A take that ends by itself (a call, the app left) says nothing.
-// - The sounds follow Settings → Mushaf and Recite → "Sounds while you recite" ("Sound on a mistake" while these are off):
+// - The sounds follow Settings → Mushaf and Recite → "Sounds while you recite" ("Sound on a mistake" with takeCues off):
 //   off, a take makes no sound at all. The vibration isn't a sound and stays; iOS's System Haptics turns it off. In silent
 //   mode they play, as the mistake sound.
 

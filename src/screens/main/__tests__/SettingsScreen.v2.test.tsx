@@ -121,6 +121,7 @@ import { DesignProvider } from '../../../design/DesignContext';
 import { ThemeProvider } from '../../../context/ThemeContext';
 import { DEFAULT_ACCENT, paletteV2 } from '../../../theme/v2';
 import { setRamadanChoice } from '../../../lib/ramadanTheme';
+import { setTapsForTests } from '../../../lib/release/tapsAndSounds';
 
 // The Ramadan theme is On by default (THEME-2); these screens are tested as a phone that turned it off has them
 // (the theme's own tests: components/ramadan, the Ramadan scenarios).
@@ -698,26 +699,31 @@ describe('[SET-1] Settings: a short first level, a page per group', () => {
 describe('the switch for what a take sounds like (RECITE-53)', () => {
   afterEach(() => {
     jest.restoreAllMocks();
+    setTapsForTests('takeCues', undefined);
     mockDev = false;
   });
 
-  it('Revisely Dev: its name and line cover the start, the stop and the mistakes', async () => {
-    mockDev = true;
+  it.each([
+    ['the store app', false],
+    ['Revisely Dev', true],
+  ])('%s: its name and line cover the start, the stop and the mistakes', async (_, dev) => {
+    mockDev = dev;
     await renderV2('mushaf');
     expect(screen.getByText('Sounds while you recite')).toBeTruthy();
     expect(screen.getByText(/^When listening starts and stops, and on a mistake/)).toBeTruthy();
+    expect(screen.queryByText('Sound on a mistake')).toBeNull();
     expect(screen.getByTestId('settings-recite-sound').props.accessibilityLabel).toBe('Sounds while you recite');
   });
 
-  it('Revisely Dev on Android: the start is only felt there, so its line leaves it out', async () => {
+  it('on Android: there is no start sound there, so its line leaves it out', async () => {
     jest.replaceProperty(jest.requireActual('react-native').Platform, 'OS', 'android');
-    mockDev = true;
     await renderV2('mushaf');
     expect(screen.getByText('Sounds while you recite')).toBeTruthy();
     expect(screen.getByText(/^When listening stops, and on a mistake/)).toBeTruthy();
   });
 
-  it('the store app: as it was, since only a mistake sounds there', async () => {
+  it('with the start and stop switched off: named for the mistakes alone, since only they sound', async () => {
+    setTapsForTests('takeCues', false);
     await renderV2('mushaf');
     expect(screen.getByText('Sound on a mistake')).toBeTruthy();
     expect(screen.queryByText('Sounds while you recite')).toBeNull();

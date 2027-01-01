@@ -1,4 +1,4 @@
-// The mistake sound on Android is for the reciter, not the checker (BEHAVIOUR.md RECITE-15, Revisely Dev; Dec 31 2026): its
+// The mistake sound on Android is for the reciter, not the checker (BEHAVIOUR.md RECITE-15; Dec 31 2026): its
 // loudspeaker is in the microphone far over the voice, and words said under it were marked as skipped. The app takes the
 // sound out of the microphone's audio before the checker has it. The real session screen, opened from Home, against the
 // emulators; the microphone, the player and the vibrator are stand-ins, and the checker is a stand-in at its socket that
@@ -42,6 +42,10 @@ jest.mock('expo-haptics', () => ({
 }));
 jest.mock('../../../assets/audio/mistake-word.wav', () => 'red');
 jest.mock('../../../assets/audio/mistake-slip.wav', () => 'amber');
+jest.mock('../../../assets/audio/mistake-word-full.wav', () => 'fuller red');
+jest.mock('../../../assets/audio/mistake-slip-full.wav', () => 'fuller amber');
+jest.mock('../../../assets/audio/take-start.wav', () => 'start');
+jest.mock('../../../assets/audio/take-stop.wav', () => 'stop');
 
 const say = (app: OpenApp, e: LiveEvent) => app.act(async () => mockChecker.onEvent?.(e));
 
@@ -76,7 +80,6 @@ it.each(['android', 'ios'] as const)('[RECITE-15] a mistake’s sound on %s: hea
 
   setNow('2026-12-29 21:00');
   const app = await phone.open(homeStack);
-  app.mods.require('src/lib/release/tapsAndSounds').setTapsForTests('soundKeptOut', true);
   const fixture = app.mods.require('src/lib/recite/__fixtures__/quranWords');
   app.mods.require('src/lib/recite/quranWords').setQuranWordsForTests(fixture.wordsData());
   const audio = app.mods.require('expo-audio');
@@ -95,6 +98,7 @@ it.each(['android', 'ios'] as const)('[RECITE-15] a mistake’s sound on %s: hea
   const { fireEvent } = app.mods.rtl;
   await session.tapPage();
   await app.until(() => app.screen.queryByTestId('recite-mic-badge-check') != null, 'the mic to mark mistakes');
+  jest.replaceProperty(app.mods.require('react-native').Platform, 'OS', os);
   mockChecker.start = undefined;
   await app.act(async () => {
     fireEvent.press(app.screen.getByTestId('recite-mic'));
@@ -105,7 +109,6 @@ it.each(['android', 'ios'] as const)('[RECITE-15] a mistake’s sound on %s: hea
   await say(app, { type: 'locked', w: first, s: 1, a: 1 });
   await say(app, { type: 'at', w: first + 4 });
 
-  jest.replaceProperty(app.mods.require('react-native').Platform, 'OS', os);
   mockLog.splice(0);
   const given: number[] = [];
   const clean: number[] = [];
@@ -121,11 +124,14 @@ it.each(['android', 'ios'] as const)('[RECITE-15] a mistake’s sound on %s: hea
       }
     });
   await recite(10);
+  // This voice is softer than one that holds the start sound back (RECITE-53), so an iPhone plays it. Android has none.
+  if (os === 'ios') await app.until(() => mockLog.length > 0, 'the start sound');
+  expect(mockLog.splice(0)).toEqual(os === 'ios' ? ['start sound'] : []);
   const wrong: Mark = { id: 'w', w: first + 1, ayah: [1, 1], kind: 'word', sure: 'clear', heard: 'ٱللَّهُ', heardExact: true };
   await say(app, { type: 'mark', mark: wrong });
   await app.until(() => mockLog.includes('felt'), 'the mistake to be felt');
-  // The sound they asked for plays on every phone.
-  expect([...mockLog].sort()).toEqual(['felt', 'red sound']);
+  // The sound they asked for plays on every phone, the fuller one from an iPhone's earpiece.
+  expect([...mockLog].sort()).toEqual(['felt', os === 'ios' ? 'fuller red sound' : 'red sound']);
   // Android's loudspeaker is in the microphone 0.2 s later; an iPhone's earpiece hardly is.
   const at = clean.length + 3200;
   await recite(9, os === 'android' ? at : Infinity);
