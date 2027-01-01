@@ -456,7 +456,7 @@ Things that bit:
   Start does (only while it reads Start: once taken it reads "Setting up…" and ignores taps).
 - On iOS a field with a `value` can lose letters typed while the app draws what the letter before them found: React Native puts
   the older text back into the field, and the app never hears of them. 23's search held "a" for "ahzab" (runs 53050032052 and
-  53058485203) and "azab" (53058644492). The ten search fields of SEARCH-5 keep their own text and don't. The other fields still
+  53058485203) and "azab" (53058644492). The fields of SEARCH-5 (the ten searches, your name, Send feedback, a plan's name) keep their own text and don't. The other fields still
   have a value: after typing a word at once into one whose screen redraws as you type, check the field holds all of it.
 - On iOS the keyboard's keys are in the hierarchy before it has slid up, so a key listed doesn't mean it is up. Wait for what the
   app shows once it is coming (a sheet's `…-under-keyboard`), then `waitForAnimationToEnd`.

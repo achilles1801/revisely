@@ -1,5 +1,5 @@
 import { devAreaOn } from '../../lib/release/devFeatures';
-import React, { useRef, useCallback, useState, useEffect, useMemo } from 'react';
+import React, { useCallback, useState, useEffect, useMemo } from 'react';
 import {
   View,
   StyleSheet,
@@ -58,6 +58,7 @@ import { useApp } from '../../context/AppContext';
 import { showsUpdateTools } from '../../lib/updates/testerTools';
 import { useAuth } from '../../context/AuthContext';
 import { systemAppearanceAvailable, useTheme } from '../../context/ThemeContext';
+import { type SearchText, useSearchText } from '../../hooks/useSearchText';
 import type { HomeStackParamList } from '../../navigation/MainNavigator';
 import { pageOfSection, remindersSummary, type SettingsPage } from '../../lib/settingsPages';
 import * as firestoreService from '../../services/firestoreService';
@@ -322,10 +323,9 @@ export default function SettingsScreen() {
   // Show What's new at launch (testers): kept on the phone, from the next launch.
   const whatsNewSaved = useWhatsNewSaved(showsResetMyData(user) ? firebaseUser?.uid : null);
   const syncHeld = useSyncHeld(firebaseUser?.uid);
-  const [feedbackText, setFeedbackText] = useState('');
+  const { text: feedbackText, setText: setFeedbackText, field: feedbackField } = useSearchText();
   const [feedbackSubmitting, setFeedbackSubmitting] = useState(false);
-  const [tempName, setTempName] = useState(user?.name ?? '');
-  const nameInputRef = useRef<TextInput>(null);
+  const { text: tempName, setText: setTempName, focus: focusName, field: nameField } = useSearchText();
   const homePrefs = useHomePrefs();
   // The speech model (hidden pages, word by word; testers): its size, its
   // download, Delete.
@@ -2119,13 +2119,11 @@ export default function SettingsScreen() {
         visible={showNameModal}
         title={t('settings.account.displayName')}
         message={t('settings.account.nameMessage')}
-        value={tempName}
-        onChange={setTempName}
+        field={nameField}
         placeholder={t('settings.account.namePlaceholder')}
         maxLength={40}
-        inputRef={nameInputRef}
         // Focus once the sheet is up, so the keyboard lifts a visible sheet.
-        onShow={() => nameInputRef.current?.focus()}
+        onShow={focusName}
         onCancel={() => setShowNameModal(false)}
         save={{ label: t('common.save'), onPress: handleSaveName }}
         testID="name-sheet"
@@ -2134,8 +2132,7 @@ export default function SettingsScreen() {
         visible={showFeedbackModal}
         title={t('settings.support.feedback')}
         message={t('settings.support.feedbackMessage')}
-        value={feedbackText}
-        onChange={setFeedbackText}
+        field={feedbackField}
         placeholder={t('settings.support.feedbackPlaceholder')}
         maxLength={2000}
         multiline
@@ -2156,12 +2153,10 @@ function TextSheetV2({
   visible,
   title,
   message,
-  value,
-  onChange,
+  field,
   placeholder,
   maxLength,
   multiline,
-  inputRef,
   onShow,
   onCancel,
   save,
@@ -2170,12 +2165,11 @@ function TextSheetV2({
   visible: boolean;
   title: string;
   message: string;
-  value: string;
-  onChange: (text: string) => void;
+  /** From useSearchText: it holds its own text (SEARCH-5). */
+  field: SearchText['field'];
   placeholder: string;
   maxLength: number;
   multiline?: boolean;
-  inputRef?: React.RefObject<TextInput | null>;
   onShow?: () => void;
   onCancel: () => void;
   save: { label: string; onPress: () => void; disabled?: boolean };
@@ -2196,9 +2190,7 @@ function TextSheetV2({
       <View style={v2.sheetBody}>
         <Text style={[typeV2.meta, { color: palette.secondary }]}>{message}</Text>
         <TextInput
-          ref={inputRef}
-          value={value}
-          onChangeText={onChange}
+          {...field}
           placeholder={placeholder}
           placeholderTextColor={palette.secondary}
           maxLength={maxLength}
