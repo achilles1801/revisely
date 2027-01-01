@@ -32,6 +32,7 @@ import {
   memorizedJuzGroups,
   memorizedSurahGroups,
   pageCountLabel,
+  unbroken,
 } from '../../lib/planDisplay';
 import { partlyMemorizedAyahs } from '../../lib/memorizedAyahs';
 import { describePageRange, describePassage, spokenText } from '../../lib/passages';
@@ -234,7 +235,7 @@ export const PlanBuilderSheet = forwardRef<PlanBuilderHandle, Props>(function Pl
       key: `juz:${g.juz}`,
       index: String(g.juz),
       title: t('common.juzN', { n: g.juz }),
-      subtitle: `${describePassage(g.pages, { form: 'short', wholeJuz: false, max: 2 })}${between()}${pageCountLabel(g.pages.length)}`,
+      subtitle: `${describePassage(g.pages, { form: 'short', wholeJuz: false, max: 2 })}${between()}${unbroken(pageCountLabel(g.pages.length))}`,
       trailing: g.name,
       search: `${g.juz}`,
       checked: startJuz != null ? g.juz === startJuz : startKey === `juz:${g.juz}`,

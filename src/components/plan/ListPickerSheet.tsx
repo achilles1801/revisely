@@ -72,7 +72,9 @@ function normalize(s: string): string {
     .toLowerCase()
     .normalize('NFD')
     .replace(/[̀-ͯ]/g, '')
-    .replace(/[-'ʼ’`]/g, '')
+    // Names and counts are held together by no-break hyphens and spaces ("An-Naml", "20 pages").
+    .replace(/[-\u2011'ʼ’`]/g, '')
+    .replace(/\u00a0/g, ' ')
     .trim();
 }
 
@@ -146,7 +148,7 @@ export const ListPickerSheet = forwardRef<BottomSheetModal, ListPickerSheetProps
               {item.title}
             </Text>
             {item.subtitle ? (
-              <Text style={[typeV2.meta, { color: palette.secondary }]} numberOfLines={1}>
+              <Text style={[typeV2.meta, { color: palette.secondary }]} numberOfLines={2}>
                 {item.subtitle}
               </Text>
             ) : null}

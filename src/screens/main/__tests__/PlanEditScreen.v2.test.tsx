@@ -679,6 +679,15 @@ describe('the plan’s name in the header (SCHED-7)', () => {
     // The picker opens on the ajzaʼ, today's checked, and says a pick means its whole juz.
     fireEvent.press(builder().getByLabelText(/^Today starts at /));
     expect(screen.getByText(/Today is the juz that holds your choice/)).toBeTruthy();
+    // Where it runs wraps on a small phone, its count whole (on an iPhone SE it read "An-Naml to Al-'Ankabut · 20 pa…").
+    const runs = within(screen.getByTestId('picker-item-juz:20')).getByText(/Naml to/);
+    expect(runs.props.numberOfLines).toBe(2);
+    expect(runs.props.children).toBe("An\u2011Naml to Al\u2011'Ankabut · 20\u00a0pages");
+    // Typed with an ordinary hyphen and space, both are found.
+    for (const typed of ['An-Naml', '20 pages']) {
+      fireEvent.changeText(screen.getByPlaceholderText(/Search surahs/), typed);
+      expect(screen.getByTestId('picker-item-juz:20')).toBeTruthy();
+    }
     fireEvent.press(within(screen.getAllByTestId('gorhom-sheet')[1]).getByText('Juz 20'));
     expect(label()).toMatch(/^Today starts at Juz 20, .*382/);
     await act(async () => {
