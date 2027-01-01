@@ -25,7 +25,9 @@ import {
 } from '../../lib/algorithm';
 import { createCustomPlanFromDraft } from '../../lib/schedulePlans';
 import { userWithNewSchedule } from '../../lib/planChange';
+import { alsoTomorrow, comesUpIn, todayHoldsOtherPages, tomorrowCount, waitingPastTomorrow } from '../../lib/addedToPlan';
 import {
+  AddedToPlan,
   defaultStartPage,
   effectiveDailyPages,
   addPagesToPlan,
@@ -40,7 +42,7 @@ import { liveScheduleDays, scheduleAmount } from '../../lib/scheduleSummary';
 import { useRevoFootprint } from '../../lib/revo/presence';
 import { draftScheduleDays, validDraft, type ScheduleDraft } from '../../lib/revo/scheduleDraft';
 import { devAreaOn } from '../../lib/release/devFeatures';
-import { pageCountLabel, summarizeDay } from '../../lib/planDisplay';
+import { pageCountLabel, summarizeDay, unbroken } from '../../lib/planDisplay';
 import { CustomPlan, SavedPlan, User } from '../../types';
 import { GroupedRow, GroupedSection } from '../../components/plan/Grouped';
 import { CHROME_SCALE } from '../../components/v2/NameValue';
@@ -57,7 +59,7 @@ import {
   PlanBuilderHandle,
   PlanBuilderSheet,
 } from '../../components/plan/PlanBuilderSheet';
-import { TopBar } from '../../components/v2/TopBar';
+import { Toggle, TopBar } from '../../components/v2/TopBar';
 import { PillButton } from '../../components/v2/PillButton';
 import { PillTabs } from '../../components/v2/PillTabs';
 import { ActionSheet } from '../../components/v2/ActionSheet';
@@ -67,7 +69,7 @@ import { getRevisionDateForUser } from '../../lib/fajrBoundary';
 import { partlyMemorizedAyahs, revisablePages } from '../../lib/memorizedAyahs';
 import { describePagesToRevise } from '../../lib/passages';
 import { sittingsEnabled } from '../../lib/sitting';
-import { t } from '../../i18n';
+import { between, dayMonth, t } from '../../i18n';
 
 type NavigationProp = NativeStackNavigationProp<HomeStackParamList, 'PlanEdit'>;
 type RouteProps = RouteProp<HomeStackParamList, 'PlanEdit'>;
@@ -200,11 +202,109 @@ export default function PlanEditScreen() {
     () => (outsidePlan.length > 0 ? describePagesToRevise(outsidePlan, partlyMemorizedAyahs(pages), { max: 2 }) : ''),
     [outsidePlan, pages],
   );
-  // Tomorrow is the cycle's second day: the editor keeps today first.
-  const addOutsideTo = (how: 'tomorrow' | 'own') => {
-    const pagesToAdd = outsidePlan;
-    if (pagesToAdd.length > 0) setDays((prev) => addPagesToPlan(prev, pagesToAdd, how));
+  // The user as Save would keep them with these days. The sheet and the switch read the days ahead from it, so what they say
+  // is what is saved.
+  const savedWith = useCallback(
+    (next: number[][], nextTurn: readonly number[]): User | null => {
+      if (!user || next.length === 0) return null;
+      const customPlan: CustomPlan = createCustomPlanFromDraft(next, direction, revisionDate, planName);
+      // An older version's "push back a day" could leave the live anchor in the
+      // future, and the draft wasn't rotated (see rotateCustomPlanToToday): keep
+      // that anchor so saving an edit doesn't silently undo it.
+      const liveStart = user.customPlan?.cycleStartDate;
+      if (!newPlan && liveStart && liveStart > customPlan.cycleStartDate) customPlan.cycleStartDate = liveStart;
+      return userWithNewSchedule(user, { customPlan }, { revisionDate, memorized: memorizedPages, logs, newPlan, fromNextTurn: nextTurn });
+    },
+    [user, direction, revisionDate, planName, newPlan, memorizedPages, logs],
+  );
+  // Added here and not saved yet, and those of them inside today's own day, which join it from its next turn (MEM-6).
+  const [added, setAdded] = useState<number[]>([]);
+  const [fromNextTurn, setFromNextTurn] = useState<number[]>([]);
+  const [tomorrowToo, setTomorrowToo] = useState(true);
+  // The pages Add is open for: all of those outside the plan, or the ones Activity opened it for (MEM-5).
+  const [adding, setAdding] = useState<number[] | null>(null);
+  const toAdd = useMemo(() => (adding ? outsidePlan.filter((p) => adding.includes(p)) : outsidePlan), [adding, outsidePlan]);
+  const nameOf = useCallback((list: number[]) => (list.length > 0 ? describePagesToRevise(list, partlyMemorizedAyahs(pages), { max: 2 }) : ''), [pages]);
+  const context = useMemo(() => ({ revisionDate, memorized: memorizedPages }), [revisionDate, memorizedPages]);
+  // When `list` comes up once saved, whether some of it waits past tomorrow, and tomorrow's pages without and with those.
+  const comingUp = useCallback(
+    (saved: User | null, list: number[]) =>
+      saved && {
+        when: comesUpIn(saved, list, context),
+        waits: waitingPastTomorrow(saved, list, context).length > 0,
+        own: tomorrowCount(saved, context),
+        withThem: tomorrowCount(alsoTomorrow(saved, list, context), context),
+      },
+    [context],
+  );
+  // Each way to add them, with what it gives: where they belong in the mushaf, either way.
+  const choices = useMemo(() => {
+    if (!user || toAdd.length === 0) return [];
+    const most = planStats(days).maxPerDay;
+    const insideToday = todayHoldsOtherPages(user, revisionDate) ? 'after' : 'join';
+    const made = (['join', 'own'] as const).map((how) => {
+      const plan = addPagesToPlan(days, toAdd, how, direction, insideToday);
+      return { how, plan, ...comingUp(savedWith(plan.days, [...fromNextTurn, ...plan.fromNextTurn]), toAdd) };
+    });
+    const [join, own] = made;
+    // Nothing goes on a day of its own (they belong inside today's), or nothing joins one: the one choice there is.
+    const only = own.plan.days.length === days.length ? [join] : join.plan.joined.length === 0 ? [own] : null;
+    // First the one that keeps the days' size, when joining would make the biggest day of the plan.
+    return only ?? (planStats(join.plan.days).maxPerDay > most ? [own, join] : [join, own]);
+  }, [user, toAdd, days, revisionDate, direction, savedWith, fromNextTurn, comingUp]);
+  const addOutside = ({ plan }: { plan: AddedToPlan }) => {
+    const now = toAdd;
+    setDays(plan.days);
+    setFromNextTurn((had) => [...had, ...plan.fromNextTurn]);
+    setAdded((had) => [...new Set([...had, ...now])]);
   };
+  // What was added and is still in the days, once Add has closed: when it comes up, and whether it also comes tomorrow.
+  const addedNow = useMemo(() => {
+    const planned = new Set(days.flat());
+    const here = added.filter((p) => planned.has(p));
+    const coming = here.length > 0 ? comingUp(savedWith(days, fromNextTurn), here) : null;
+    return coming && { pages: here, ...coming };
+  }, [days, added, fromNextTurn, savedWith, comingUp]);
+  // Opened from a day's Memorized block (MEM-5): Add is open for its pages.
+  useEffect(() => {
+    const pagesToAdd = route.params?.add;
+    if (!pagesToAdd || !user) return;
+    navigation.setParams({ add: undefined });
+    if (!outsidePlan.some((p) => pagesToAdd.includes(p))) return;
+    setAdding(pagesToAdd);
+    setNotInPlanOpen(true);
+  }, [route.params?.add, user, navigation, outsidePlan]);
+  // Short where two dates, or a date in a day's row, would run over the line ("Fri 6 Nov").
+  const dayWords = (n: number, length: 'long' | 'short' = 'long') =>
+    n === 0
+      ? t('plan.edit.today')
+      : n === 1
+        ? t('plan.edit.tomorrow')
+        : unbroken(dayMonth(new Date(revisionDate.getFullYear(), revisionDate.getMonth(), revisionDate.getDate() + n), { weekday: length, month: length }));
+  const whenWords = (when: { first: number; last: number } | null | undefined) =>
+    !when
+      ? null
+      : when.first === when.last
+        ? t('plan.edit.comesUp', { day: dayWords(when.first) })
+        : t('plan.edit.comesUpBetween', { first: dayWords(when.first, 'short'), last: dayWords(when.last, 'short') });
+  // Under each way: the size, the day, and "Also tomorrow, once: 27 pages that day".
+  const choiceWords = ({ how, plan, when, waits, own = 0, withThem = 0 }: (typeof choices)[number]) => {
+    const size =
+      how === 'own'
+        ? t('plan.edit.cycleBecomes', { n: plan.days.length })
+        : plan.joined.length === 1
+          ? t('plan.edit.thenTotal', { now: pageCountLabel(plan.joined[0].before), after: pageCountLabel(plan.joined[0].after) })
+          : t('plan.edit.daysGetBigger', { count: plan.joined.length });
+    const also = waits ? t(own === 0 ? 'plan.edit.alsoTomorrowRest' : 'plan.edit.alsoTomorrow', { pages: pageCountLabel(withThem) }) : null;
+    return [size, whenWords(when), also].filter(Boolean).join('\n');
+  };
+  // In "Your days", what those days hold that the plan's own pages don't say: the added ones tomorrow has once, and those in
+  // today's day that wait for its next turn.
+  const dayNotes: Record<number, string> = {};
+  const later = addedNow ? fromNextTurn.filter((p) => days[0]?.includes(p)) : [];
+  const laterFrom = later.length > 0 ? comingUp(savedWith(days, fromNextTurn), later)?.when?.first : null;
+  if (laterFrom) dayNotes[0] = t('plan.edit.fromLater', { count: later.length, day: dayWords(laterFrom, 'short') });
+  if (addedNow?.waits && tomorrowToo) dayNotes[1] = t('plan.edit.onceToo', { n: addedNow.withThem - addedNow.own });
 
   // ---- Leaving with unsaved edits ------------------------------------------
   // The swipe back is off while there are edits, and any way out goes through the confirm below. usePreventRemove, not a
@@ -242,14 +342,9 @@ export default function PlanEditScreen() {
   // ---- Save ------------------------------------------------------------------
   // Today switches to the new schedule at once: pages already revised today
   // stay on it (done), then the new day's pages (lib/planChange).
-  const saveSchedule = async (customPlan: CustomPlan | null, isNewPlan: boolean, amount: Partial<User> = {}) => {
-    if (!user) return;
+  const saveSchedule = async (next: User) => {
     setSaving(true);
     try {
-      const next: User = {
-        ...userWithNewSchedule(user, { customPlan }, { revisionDate, memorized: memorizedPages, logs, newPlan: isNewPlan }),
-        ...amount,
-      };
       await saveUser(next);
       haptics.success();
       leave();
@@ -261,12 +356,8 @@ export default function PlanEditScreen() {
 
   const handleSave = () => {
     if (!user || saving || !isDirty || days.length === 0) return;
-    const plan: CustomPlan = createCustomPlanFromDraft(days, direction, revisionDate, planName);
-    // An older version's "push back a day" could leave the live anchor in the
-    // future, and the draft wasn't rotated (see rotateCustomPlanToToday): keep
-    // that anchor so saving an edit doesn't silently undo it.
-    const liveStart = user.customPlan?.cycleStartDate;
-    if (!newPlan && liveStart && liveStart > plan.cycleStartDate) plan.cycleStartDate = liveStart;
+    const saved = savedWith(days, fromNextTurn);
+    if (!saved) return;
     // REVO-43: Revo's draft saves its daily amount with its days, so Daily amount, Home and Revo agree afterwards: pages a
     // day as the most on any of its days (a round with rest days spreads them, "7–8 pages"), or its juz a day.
     const amount: Partial<User> = !revoDraft
@@ -274,7 +365,8 @@ export default function PlanEditScreen() {
       : revoDraft.mode === 'juz'
         ? { scheduleMode: 'juz', dailyJuzCount: revoDraft.perDay }
         : { scheduleMode: 'pages', dailyPageCapacity: Math.max(1, planStats(days).maxPerDay) };
-    saveSchedule(plan, newPlan, amount);
+    // Also revise them tomorrow (MEM-6): the added pages that would wait longer go first tomorrow, once.
+    saveSchedule({ ...(tomorrowToo ? alsoTomorrow(saved, added, context) : saved), ...amount });
   };
 
   // ---- Day actions -------------------------------------------------------------
@@ -322,6 +414,10 @@ export default function PlanEditScreen() {
     setPlanName(name);
     setRemoved(null);
     setExpanded(false);
+    // Pages added to the plan it replaces: it has them, or lists them again.
+    setAdded([]);
+    setFromNextTurn([]);
+    setTomorrowToo(true);
   }, []);
   const applyBuiltPlan = useCallback((next: number[][], dir: PlanDirection) => startPlan(next, dir), [startPlan]);
 
@@ -477,7 +573,8 @@ export default function PlanEditScreen() {
         {
           text: t('plan.edit.useAutomatic'),
           style: 'destructive',
-          onPress: () => saveSchedule(null, true),
+          onPress: () =>
+            saveSchedule(userWithNewSchedule(user, { customPlan: null }, { revisionDate, memorized: memorizedPages, logs, newPlan: true })),
         },
       ],
     );
@@ -619,13 +716,47 @@ export default function PlanEditScreen() {
           >
             <GroupedRow
               title={outsideName}
+              titleLines={3}
               subtitle={pageCountLabel(outsidePlan.length)}
               icon="leaf-outline"
               value={t('plan.edit.add')}
               accessory="chevron"
-              onPress={() => setNotInPlanOpen(true)}
+              onPress={() => {
+                setAdding(null);
+                setNotInPlanOpen(true);
+              }}
               testID="plan-not-in-plan"
             />
+          </GroupedSection>
+        ) : null}
+
+        {addedNow ? (
+          <GroupedSection header={t('plan.edit.added')}>
+            <GroupedRow
+              title={nameOf(addedNow.pages)}
+              titleLines={3}
+              subtitle={[pageCountLabel(addedNow.pages.length), whenWords(addedNow.when)].filter(Boolean).join(between())}
+              icon="leaf-outline"
+              testID="plan-added"
+            />
+            {addedNow.waits ? (
+              <GroupedRow
+                title={t('plan.edit.tomorrowToo', { count: addedNow.pages.length })}
+                titleLines={2}
+                subtitle={
+                  tomorrowToo
+                    ? addedNow.own === 0
+                      ? t('plan.edit.tomorrowTooRest', { pages: unbroken(pageCountLabel(addedNow.withThem)) })
+                      : t('plan.edit.tomorrowTooOn', { pages: unbroken(pageCountLabel(addedNow.withThem)) })
+                    : addedNow.own === 0
+                      ? t('plan.edit.tomorrowTooOffRest')
+                      : t('plan.edit.tomorrowTooOff', { pages: pageCountLabel(addedNow.own) })
+                }
+                icon="sunny-outline"
+                trailing={<Toggle value={tomorrowToo} onValueChange={setTomorrowToo} accessibilityLabel={t('plan.edit.tomorrowToo', { count: addedNow.pages.length })} testID="plan-tomorrow-too" />}
+                testID="plan-tomorrow-too-row"
+              />
+            ) : null}
           </GroupedSection>
         ) : null}
 
@@ -638,6 +769,7 @@ export default function PlanEditScreen() {
           >
             <ReorderableDayList
               days={days}
+              notes={dayNotes}
               limit={showAll ? undefined : COLLAPSED_DAYS}
               today={today}
               scroll={scrollLink}
@@ -739,29 +871,17 @@ export default function PlanEditScreen() {
       <ActionSheet
         visible={notInPlanOpen}
         onClose={() => setNotInPlanOpen(false)}
-        title={t('plan.edit.addOutside', { name: outsideName })}
-        actions={[
-          {
-            key: 'tomorrow',
-            label: t('plan.edit.withTomorrow'),
-            subtitle:
-              days.length > 1
-                ? t('plan.edit.thenTotal', {
-                    now: pageCountLabel(days[1].length),
-                    after: pageCountLabel(days[1].length + outsidePlan.length),
-                  })
-                : undefined,
-            icon: 'add-circle-outline',
-            onPress: () => addOutsideTo('tomorrow'),
-          },
-          {
-            key: 'own',
-            label: t('plan.edit.ownDay'),
-            subtitle: t('plan.edit.cycleBecomes', { n: days.length + 1 }),
-            icon: 'calendar-outline',
-            onPress: () => addOutsideTo('own'),
-          },
-        ]}
+        title={t('plan.edit.addToPlan')}
+        // Under the title, where the longest names have the room they need (a title is cut after two lines).
+        message={[nameOf(toAdd), unbroken(pageCountLabel(toAdd.length))].filter(Boolean).join(between())}
+        messageMaxScale={CHROME_SCALE}
+        actions={choices.map((choice) => ({
+          key: choice.how,
+          label: choice.how === 'join' ? t('plan.edit.withAround', { count: toAdd.length }) : t('plan.edit.newDay', { count: choice.plan.days.length - days.length }),
+          subtitle: choiceWords(choice),
+          icon: choice.how === 'join' ? ('add-circle-outline' as const) : ('calendar-outline' as const),
+          onPress: () => addOutside(choice),
+        }))}
         testID="plan-not-in-plan-menu"
       />
 
