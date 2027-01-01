@@ -33,6 +33,11 @@ let quietAt: number | null = null;
 let longSpeed = 1;
 /** The stand-in checker has gone quiet once already (it does so only once a take). */
 let wentQuiet = false;
+/**
+ * Capture only (capture/ads-2027-01, never merged): the ads' "similar verses" take instead of the recorded one
+ * (revisely://e2e/recite-live?on=1&ad=similar).
+ */
+let adSimilar = false;
 
 export function handleReciteLiveLink(url: string): boolean {
   const m = /^[a-z-]+:\/\/e2e\/recite-live\?on=([01])/.exec(url);
@@ -44,6 +49,7 @@ export function handleReciteLiveLink(url: string): boolean {
   quietAt = longMinutes && quiet ? Number(quiet[1]) : null;
   const speed = /[?&]speed=(\d+)/.exec(url);
   longSpeed = longMinutes && speed ? Math.max(1, Math.min(10, Number(speed[1]))) : 1;
+  adSimilar = on && /[?&]ad=similar(&|$)/.test(url);
   // eslint-disable-next-line no-console
   console.log(`[e2e] recite-live ${on ? 'on' : 'off'}`);
   if (on) void putPage379();
@@ -235,11 +241,82 @@ function placeTake(start: StartFrame): ReplayLog | null {
   return { events };
 }
 
+/**
+ * Capture only (capture/ads-2027-01, never merged): the ads' "similar verses" film. Mark mistakes from the top of page 379
+ * at a reciter's pace: An-Naml 23, then 24 as far as «فَصَدَّهُمْ عَنِ ٱلسَّبِيلِ», and then the words that follow those in
+ * Al-'Ankabut 38, «وَكَانُوا۟ مُسْتَبْصِرِينَ». The mark is the one the checker sends for a jump into a look-alike passage
+ * (revisely-internal's checker/live.py, `_la_name`; on in the store app's pack, `LOOKALIKE_LIVE`): on the word due next, a
+ * wrong word (`replaced`, clear), `heard` the place's first word, `into` the place, about a second after the first wrong
+ * word. After it the reciter is quiet.
+ */
+function similarTake(): ReplayLog | null {
+  const { getQuranWords } = require('../recite/quranWords') as typeof import('../recite/quranWords');
+  const words = getQuranWords();
+  if (!words) return null;
+  const first = words.verseFirstWord(27, 23);
+  /** «فَهُمْ», due after «عَنِ ٱلسَّبِيلِ»; and «وَكَانُوا۟», which follows the same two words in Al-'Ankabut 38. */
+  const fork = words.verseRange(27, 24)[1] - 3;
+  const there = words.verseRange(29, 38)[1] - 2;
+  const events: ReplayLog['events'] = [
+    { t: 0.3, type: 'ready', v: 2, take: 'e2e-similar', engine: 'e2e', protocol: 6 },
+    // Listening… until the checker is sure where the reciter started.
+    { t: 2.2, type: 'locked', w: first, s: 27, a: 23 },
+  ];
+  let mistakes = 0;
+  const score = (at: number, upTo: number) =>
+    events.push({ t: at, type: 'score', reached: upTo - first + 1, mistakes, tajweed: 0, accuracy: 1 - mistakes / (upTo - first + 1) });
+  let t = 2.4;
+  for (let w = first; w < fork; w++) {
+    events.push({ t, type: 'at', w });
+    if (w - 1 >= first) {
+      events.push({ t: t + 0.12, type: 'said', upTo: w - 1 });
+      score(t + 0.2, w - 1);
+    }
+    const r = words.ref(w);
+    const ayahEnd = words.verseRange(r.sura, r.ayah)[1] - 1 === w;
+    if (ayahEnd) {
+      // The breath: the ayah's last word decided as the voice stops, then a moment of quiet.
+      events.push({ t: t + 0.85, type: 'said', upTo: w });
+      t += 1.9;
+    } else t += [0.78, 0.95, 0.84][w % 3];
+  }
+  // «ٱلسَّبِيلِ» is said; something else is said where «فَهُمْ» goes; a second on, the checker has heard enough of
+  // Al-'Ankabut 38's words to name it.
+  events.push({ t: t + 0.05, type: 'said', upTo: fork - 1 });
+  score(t + 0.1, fork - 1);
+  events.push({ t: t + 0.15, type: 'off', w: fork });
+  const mark = {
+    id: `${fork}:word:replaced`,
+    w: fork,
+    ayah: [27, 24],
+    kind: 'word',
+    detail: 'replaced',
+    heard: words.uthmani(there),
+    heardExact: true,
+    sure: 'clear',
+    into: { w: there, ayah: [29, 38] },
+  };
+  mistakes = 1;
+  events.push({ t: t + 1.05, type: 'said', upTo: fork });
+  events.push({ t: t + 1.1, type: 'mark', mark });
+  score(t + 1.15, fork);
+  const reached = fork - first + 1;
+  events.push({
+    t: 600,
+    type: 'done',
+    result: { v: 2, take: 'e2e-similar', from: first, to: fork + 1, start: first, secs: Math.round(t + 3), marks: [mark], score: { reached, mistakes, tajweed: 0, accuracy: 1 - mistakes / reached } },
+  });
+  // eslint-disable-next-line no-console
+  console.log(`[e2e] recite-live similar take: the mark at ${Math.round((t + 1.1) * 10) / 10} s`);
+  return { events };
+}
+
 /** The recorded take, played as a checker would send it (a spot test gets one of its own). */
 export function e2eLiveConnect(): LiveConnect {
   return (start, handlers) => {
     const place = start.startBy && start.s2 != null ? placeTake(start) : null;
-    return replayFeed(place ?? take(start.follow === true))(start, handlers);
+    const similar = !place && adSimilar && start.follow !== true ? similarTake() : null;
+    return replayFeed(place ?? similar ?? take(start.follow === true))(start, handlers);
   };
 }
 

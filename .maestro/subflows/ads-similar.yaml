@@ -1,0 +1,226 @@
+# Capture only (capture/ads-2027-01, never merged): the ads' "similar verses" film. A new account with Premium. Off
+# camera, Al-'Ankabut 38's page (400) is opened once, so it is on the phone, and the app started again on An-Naml 23
+# (page 379). Then one take is filmed (lib/e2e/reciteLive's similarTake): the band following a reciter through An-Naml
+# 23 and 24 until they go on as Al-'Ankabut 38 does, the mark and the bar's line naming it, its card, Stop, the summary's
+# "You continued with …", and that ayah in a reader of its own. Nothing looks at the screen around the slip
+# (capture-hold.js), so the app draws undisturbed.
+#   env THEME  light or dark
+#   env NAME   the recording's name
+appId: com.revisionbuddy.app
+---
+- runFlow:
+    file: new-account.yaml
+    env:
+      CLOCK: 2026-11-14T10:00
+      BOUNDARY: midnight
+- runScript:
+    file: ../scripts/server-revo.js
+    env:
+      MODE: tester
+- runScript:
+    file: ../scripts/warm-premium.js
+- runFlow:
+    when:
+      true: ${THEME == 'dark'}
+    commands:
+      - openLink:
+          link: revisely://e2e/theme?choice=dark
+          optional: true
+      - runFlow: open-link-prompt.yaml
+- runFlow: relaunch.yaml
+# Off camera: the other ayah's page, fetched once.
+- openLink:
+    link: revisely://read?page=400
+    optional: true
+- repeat:
+    while:
+      notVisible:
+        id: reader-background
+    times: 6
+    commands:
+      - runFlow: open-link-prompt.yaml
+      - extendedWaitUntil:
+          visible:
+            id: reader-background
+          timeout: 4000
+          optional: true
+      - runFlow:
+          when:
+            notVisible:
+              id: reader-background
+          commands:
+            - openLink:
+                link: revisely://read?page=400
+                optional: true
+- runScript:
+    file: ../scripts/capture-hold.js
+    env:
+      MS: 8000
+- takeScreenshot: ${NAME}-page-400
+- runFlow: relaunch.yaml
+- openLink:
+    link: revisely://e2e/recite-live?on=1&ad=similar
+    optional: true
+- runFlow: open-link-prompt.yaml
+- openLink:
+    link: revisely://read?page=379
+    optional: true
+- repeat:
+    while:
+      notVisible:
+        id: reader-background
+    times: 6
+    commands:
+      - runFlow: open-link-prompt.yaml
+      - extendedWaitUntil:
+          visible:
+            id: reader-background
+          timeout: 4000
+          optional: true
+      - runFlow:
+          when:
+            notVisible:
+              id: reader-background
+          commands:
+            - openLink:
+                link: revisely://read?page=379
+                optional: true
+- runFlow: reader-controls.yaml
+# Premium on, off camera (the free grant in the functions emulator).
+- longPressOn:
+    id: recite-mic
+- extendedWaitUntil:
+    visible:
+      id: recite-mode-menu
+    timeout: 5000
+- runFlow:
+    when:
+      visible:
+        id: recite-mistakes-locked
+    commands:
+      - tapOn:
+          id: recite-mistakes
+      - extendedWaitUntil:
+          visible:
+            id: check-intro
+          timeout: 5000
+      - tapOn:
+          id: check-intro-get
+      - extendedWaitUntil:
+          visible: "Turn on"
+          timeout: 5000
+      - tapOn: "Turn on"
+      - extendedWaitUntil:
+          notVisible:
+            id: check-intro
+          timeout: 30000
+- runFlow:
+    when:
+      visible:
+        id: recite-mode-menu
+    commands:
+      - runFlow: close-sheet.yaml
+- runFlow: reader-controls.yaml
+- extendedWaitUntil:
+    visible:
+      id: recite-mic
+    timeout: 5000
+- takeScreenshot: ${NAME}-before-film
+
+# The film.
+- startRecording: ${NAME}
+- runScript:
+    file: ../scripts/capture-hold.js
+    env:
+      MS: 3000
+- longPressOn:
+    id: recite-mic
+- extendedWaitUntil:
+    visible:
+      id: recite-mistakes-on
+    timeout: 10000
+- runScript:
+    file: ../scripts/capture-hold.js
+    env:
+      MS: 1500
+- tapOn:
+    id: recite-mode-recite
+# The account's first take meets the AI notice (cut from the ad; the take starts once it is agreed).
+- extendedWaitUntil:
+    visible:
+      id: "recite-notice-agree|recite-words"
+    timeout: 8000
+- runFlow:
+    when:
+      visible:
+        id: recite-notice-agree
+    commands:
+      - tapOn:
+          id: recite-notice-agree
+          waitToSettleTimeoutMs: 500
+- extendedWaitUntil:
+    visible:
+      id: recite-words
+    timeout: 10000
+# The take: the mark comes 26.0 s in, and its line stays 8 s. Nothing looks at the screen until 1.5 s after it.
+- runScript:
+    file: ../scripts/capture-hold.js
+    env:
+      MS: 27500
+- takeScreenshot: ${NAME}-named
+- tapOn:
+    id: recite-note
+    optional: true
+- runScript:
+    file: ../scripts/capture-hold.js
+    env:
+      MS: 1500
+# If the line had gone before the tap, the mark itself opens the same card.
+- runFlow:
+    when:
+      notVisible:
+        id: mark-card
+    commands:
+      - tapOn:
+          id: live-mark-word
+          optional: true
+- runScript:
+    file: ../scripts/capture-hold.js
+    env:
+      MS: 4500
+- takeScreenshot: ${NAME}-card
+- runFlow:
+    when:
+      visible:
+        id: mark-card
+    commands:
+      - runFlow: close-sheet.yaml
+- runScript:
+    file: ../scripts/capture-hold.js
+    env:
+      MS: 2000
+- runFlow: recite-stop-summary.yaml
+- runScript:
+    file: ../scripts/capture-hold.js
+    env:
+      MS: 5000
+- takeScreenshot: ${NAME}-summary
+- scrollUntilVisible:
+    element:
+      id: take-summary-into
+    direction: DOWN
+    timeout: 8000
+    optional: true
+- runScript:
+    file: ../scripts/capture-hold.js
+    env:
+      MS: 1500
+- tapOn:
+    id: take-summary-into
+    optional: true
+- runScript:
+    file: ../scripts/capture-hold.js
+    env:
+      MS: 7000
+- takeScreenshot: ${NAME}-other-ayah
+- stopRecording

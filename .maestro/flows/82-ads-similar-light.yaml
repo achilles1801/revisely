@@ -1,0 +1,8 @@
+# Capture only (capture/ads-2027-01, never merged): the ads' "similar verses" film, light.
+appId: com.revisionbuddy.app
+---
+- runFlow:
+    file: ../subflows/ads-similar.yaml
+    env:
+      THEME: light
+      NAME: ads-similar-light
