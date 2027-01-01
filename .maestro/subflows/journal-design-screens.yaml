@@ -116,10 +116,11 @@ appId: com.revisionbuddy.app
       NAME: 23-chosen-${THEME}
 - tapOn:
     id: elsewhere-search
-# iOS: typed once the keyboard is up and still. Its keys are in the hierarchy before it slides up, and what is typed
-# as it slides can be lost: the field held only "a" (run 53050032052: listed by 23:09:43.05, sliding from 43.40 to 44.78,
-# "hzab" typed at 43.78). The sheet has its strip under the keyboard once iOS says the slide has begun, so the screen is
-# still again only when it has ended.
+# iOS: "a" once the keyboard is up and still, and the rest once the app shows what "a" finds. Under load the phone stalls on the
+# first letter, and Maestro sends the rest half a second later whether or not it has recovered: the letters then came in one burst,
+# iOS dropped them, and the field held only "a" (runs 53050032052 and 53058485203; the sheet has its strip under the keyboard once
+# iOS says it is coming up). Nothing is typed twice.
+# This works around that stall, and so hides it: with the stall gone, `inputText: ahzab` alone does, as on Android.
 - runFlow:
     when:
       platform: iOS
@@ -129,7 +130,17 @@ appId: com.revisionbuddy.app
             id: add-revised-sheet-under-keyboard
           timeout: 10000
       - waitForAnimationToEnd
-- inputText: ahzab
+      - inputText: a
+      - extendedWaitUntil:
+          visible:
+            id: elsewhere-result-surah-1
+          timeout: 15000
+      - inputText: hzab
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - inputText: ahzab
 # All of it: a letter lost fails here, not as a surah that isn't found.
 - extendedWaitUntil:
     visible:
