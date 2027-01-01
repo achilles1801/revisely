@@ -133,7 +133,9 @@ describe('the journal’s new look', () => {
     expect(shownIn(field())).toBe('');
 
     await app.act(async () => typeIn(app.mods.rtl.fireEvent, field(), 'mulk'));
-    await app.act(async () => void app.mods.rtl.fireEvent.press(app.screen.getAllByLabelText('Close').pop()!));
+    const { fireEvent, within } = app.mods.rtl;
+    const handle = within(app.screen.getByTestId('add-revised-sheet-grab')).getByTestId('sheet-handle');
+    await app.act(async () => void fireEvent(handle, 'accessibilityAction', { nativeEvent: { actionName: 'activate' } }));
     await app.until(() => app.screen.queryByTestId('elsewhere-search') == null, 'the sheet to close');
     await add.open();
     await add.choose('revised');
