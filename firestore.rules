@@ -20,6 +20,7 @@ rules_version = '2';
  * - config/app - Supported and latest app versions (read by every install)
  * - entitlements/{userId} - Revisely Premium (the owner reads; only the functions write)
  * - supportApplications/{userId} - The support program (the owner reads; only the functions write)
+ * - marketingVideos/{id}, marketingReviews/{id} - The marketing videos and what Majd thinks of each (Revisely Dev; his claim only)
  * - supportDecisions/{id}, consoleAudit/{id} - Revisely Console's audit log (closed: the console reads it through its callables)
  */
 service cloud.firestore {
@@ -1077,6 +1078,34 @@ service cloud.firestore {
 
     match /consoleAudit/{entryId} {
       allow read, write: if false;
+    }
+
+    // The marketing videos (Revisely Dev's console, admin/videos.html), for the `marketingVideos` claim alone
+    // (scripts/marketing-videos.js access): a console role, owner included, opens nothing here.
+    // marketingVideos/{id}: a video's title, captions and files, written by the admin SDK only.
+    // marketingReviews/{id}: what Majd thinks of it and where he posted it, written from the page.
+    function seesMarketingVideos() {
+      return isAuthenticated() && request.auth.token.get('marketingVideos', false) == true;
+    }
+
+    match /marketingVideos/{videoId} {
+      allow read: if seesMarketingVideos();
+      allow write: if false;
+    }
+
+    match /marketingReviews/{videoId} {
+      allow read: if seesMarketingVideos();
+      allow create, update: if seesMarketingVideos() &&
+                               videoId.matches('^[a-z0-9-]{1,60}$') &&
+                               incomingData().keys().hasOnly(['verdict', 'note', 'version', 'posts', 'updatedAt']) &&
+                               incomingData().get('verdict', null) in [null, 'like', 'changes'] &&
+                               incomingData().get('note', '') is string &&
+                               incomingData().get('note', '').size() <= 4000 &&
+                               incomingData().get('version', 1) is int &&
+                               incomingData().get('posts', []) is list &&
+                               incomingData().get('posts', []).size() <= 100 &&
+                               incomingData().updatedAt == request.time;
+      allow delete: if false;
     }
 
     // Tester resets (functions resetMyData): how often each account reset.

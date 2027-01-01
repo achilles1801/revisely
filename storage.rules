@@ -14,6 +14,8 @@ rules_version = '2';
  * - packs/recite/: Recite's sealed pack (Revisely Dev): closed; phones read it through recitePack's signed URLs.
  * - lab-reciters/: lab reciters' verse files (Revisely Dev, lib/labReciters): read only by accounts with the
  *   labReciters claim (functions/scripts/set-lab-reciters.js), written only by the admin SDK.
+ * - marketing/: the marketing videos (Revisely Dev, admin/videos): read only by accounts with the marketingVideos claim
+ *   (scripts/marketing-videos.js access), written only by the admin SDK.
  * - The mushaf page images and the speech model are public objects served from
  *   storage.googleapis.com, outside these rules.
  * - Everything else is closed.
@@ -60,6 +62,15 @@ service firebase.storage {
     match /lab-reciters/{allPaths=**} {
       allow read: if request.auth != null && request.auth.token.labReciters == true;
       allow write: if false;
+    }
+
+    // The marketing videos (Revisely Dev's console, admin/videos.html): the videos, their covers and small copies. Majd's
+    // alone: a console role isn't enough, only the `marketingVideos` claim (scripts/marketing-videos.js access) reads
+    // them, a file at a time, never a list. The page sends the ID token with each request and never makes a download
+    // link, which would open for anyone who had it. Nobody writes from a client. Nothing lives there on production.
+    match /marketing/{allPaths=**} {
+      allow get: if request.auth != null && request.auth.token.marketingVideos == true;
+      allow list, write: if false;
     }
 
     // Recite's sealed pack (functions recitePack, Revisely Dev): no client reads it through these rules. A phone gets

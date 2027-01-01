@@ -77,6 +77,8 @@ export async function boot() {
     app,
     auth,
     project: config.projectId,
+    bucket: config.storageBucket,
+    emulators,
     env: environmentOf(config.projectId, emulators),
     ownAuthDomain,
     call: async (name, data, timeout) => (await httpsCallable(fns, name, timeout ? { timeout } : undefined)(data)).data,
@@ -177,6 +179,8 @@ export function forgetDevice() {
   } catch {
     // nothing kept
   }
+  // The marketing videos' covers and small copies (videos.js).
+  if ('caches' in window) caches.delete('rvc.videos').catch(() => {});
 }
 
 export function signOutNow(ctx) {

@@ -189,6 +189,8 @@ async function start() {
   // Labelling recitations is its own page (/label, made for a phone), so its tab is a plain link.
   $('labelsTab').hidden = !me.labels;
   $('tabs').hidden = views.length + (me.labels ? 1 : 0) < 2;
+  // The marketing videos are one account's, by a claim of their own (videos.js): no role shows them.
+  user.getIdTokenResult().then(({ claims }) => { $('videosTab').hidden = claims.marketingVideos !== true; }, () => {});
   $('boot').hidden = true;
   $('console').hidden = false;
   route();

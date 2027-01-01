@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="apple-mobile-web-app-title" content="Videos">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+<title>Videos</title>
+<link rel="stylesheet" href="/videos.css">
+<script type="importmap">{ "imports": { "mediabunny": "/vendor/mediabunny.min.mjs" } }</script>
+</head>
+<body>
+<p class="boot" id="boot" aria-live="polite">Loading…</p>
+
+<section class="no" id="no" hidden>
+  <h1>This page isn’t open to you</h1>
+  <p id="noText"></p>
+  <button class="btn" id="noSignOut" type="button">Use another account</button>
+</section>
+
+<!-- Every video -->
+<main id="list" hidden>
+  <header class="list-top">
+    <h1>Videos</h1>
+    <p id="count"></p>
+  </header>
+  <nav class="chips" id="chips" aria-label="Show"></nav>
+  <div class="grid" id="grid"></div>
+  <p class="empty" id="empty" hidden></p>
+  <footer class="foot"><a href="/">Console</a><button type="button" id="signOutBtn">Sign out</button></footer>
+</main>
+
+<!-- One video -->
+<main id="one" hidden>
+  <header class="bar"><button class="back" type="button" data-back>‹ Videos</button></header>
+  <div class="stage" id="stage"><video id="player" playsinline controls preload="auto" controlslist="nodownload noremoteplayback" disablepictureinpicture></video><p class="stage-note" id="stageNote" hidden></p></div>
+  <div class="page" id="onePage"></div>
+</main>
+
+<!-- His own sound on it -->
+<main id="sound" hidden>
+  <header class="bar"><button class="back" type="button" data-back>‹ Back</button></header>
+  <div class="stage" id="soundStage"><video id="soundPlayer" playsinline muted preload="auto" disablepictureinpicture></video></div>
+  <div class="page" id="soundPage"></div>
+</main>
+
+<input type="file" id="pickVideo" accept="video/*" hidden>
+<input type="file" id="pickAudio" accept="audio/*" hidden>
+<div class="toast" id="toast" role="status" hidden></div>
+<script type="module" src="/videos.js"></script>
+</body>
+</html>
