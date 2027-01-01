@@ -163,6 +163,9 @@ export function e2eToneSecond(second: number): Int16Array {
  * A spot test's take (a span with an end, its start looked for in its first two ayahs): the reciter carries on after the
  * verse shown, says every word to the test's end with no mistake, and the take stops by itself there.
  */
+/** Capture only: how many spot tests this launch has started. */
+let placeTakes = 0;
+
 function placeTake(start: StartFrame): ReplayLog | null {
   const { getQuranWords } = require('../recite/quranWords') as typeof import('../recite/quranWords');
   const words = getQuranWords();
@@ -179,7 +182,10 @@ function placeTake(start: StartFrame): ReplayLog | null {
     { t: 2.4, type: 'locked', w: first, s: nextS, a: nextA },
   ];
   const count = last - first + 1;
-  const slip = count > 40 ? first + 14 : -1;
+  // The account's first spot test is the one that agrees to the AI notice, off camera, and is stopped at once: no slip in it,
+  // so nothing is remembered on the page before the film's test.
+  placeTakes += 1;
+  const slip = count > 40 && placeTakes > 1 ? first + 14 : -1;
   const slowUntil = first + 44;
   const slowFrom = last - 9;
   const slipRef = slip >= 0 ? words.ref(slip) : null;
