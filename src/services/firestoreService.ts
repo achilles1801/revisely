@@ -403,6 +403,23 @@ export async function applyUserFields(fields: Record<string, unknown>, userId?: 
   });
 }
 
+/**
+ * The user's own document changed from what the server has now, in one write: `change` gives the fields, or null for no
+ * change. A transaction, so two phones at once do it once, and offline it fails at once and never waits to be sent.
+ */
+export async function changeUserOnServer(
+  userId: string,
+  change: (fsUser: FirestoreUser) => Record<string, unknown> | null,
+): Promise<boolean> {
+  return runTransaction(db, async (tx) => {
+    const snap = await tx.get(getUserRef(userId));
+    const fields = snap.exists() ? change(snap.data() as FirestoreUser) : null;
+    if (!fields) return false;
+    tx.update(getUserRef(userId), { ...fields, updatedAt: serverTimestamp() });
+    return true;
+  });
+}
+
 export async function updateUser(updates: UpdateUserInput, userId?: string): Promise<void> {
   await applyUserFields(userUpdateFields(updates), userId);
 }

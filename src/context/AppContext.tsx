@@ -13,7 +13,7 @@ import * as firestoreService from '../services/firestoreService';
 import { updateAuthDisplayName } from '../lib/firebase';
 import { generateId } from '../lib/utils';
 import { activityBlocksEnabled } from '../lib/activityBlocks';
-import { recomputePagesFromLogs, type HandAddedRevision } from '../lib/algorithm';
+import { recomputePagesFromLogs, scheduleStartingByToday, type HandAddedRevision } from '../lib/algorithm';
 import {
   customPlanFromFirestore,
   customPlanToFirestore,
@@ -45,6 +45,7 @@ import { removeAheadPages } from '../lib/aheadCredit';
 import { CURRENT_RELEASE } from '../lib/help/whatsNew';
 import { homeSwitch, isBeginnerHomeField } from '../lib/paths';
 import { keepPlace } from '../lib/jump';
+import { toMushafJuz } from '../lib/juzSwitch';
 import { getRevisionDateForUser } from '../lib/fajrBoundary';
 import { revisablePages } from '../lib/memorizedAyahs';
 import { readMemorizing } from '../lib/memorizing/prefs';
@@ -214,6 +215,11 @@ interface AppContextType extends AppState {
   retryConnection: () => void;
   saveUser: (user: User) => Promise<void>;
   savePages: (pages: UserPage[], changedPageNumbers?: number[]) => Promise<void>;
+  /**
+   * An account from before moves to the mushaf's own ajzaʼ (SCHED-2, lib/juzSwitch), from what the server has: 'moved' (here or
+   * on another phone), 'waits' (today can't be held as it is: another day), or 'notYet' (something of today is still on its way).
+   */
+  moveToMushafJuz: () => Promise<'moved' | 'waits' | 'notYet'>;
   updatePage: (page: UserPage) => Promise<void>;
   updatePages: (pages: UserPage[], changedPageNumbers?: number[]) => Promise<void>;
   /** `checked`: every page the session holds as revised, catch-up pages included (SESS-7). */
@@ -1209,6 +1215,31 @@ export function AppProvider({ children }: { children: ReactNode }) {
     });
   }, [user, logs, pages, forThisUid, answerHasCopySessions, revisionDay, revisionDate]);
 
+  const moveToMushafJuz = useCallback(async (): Promise<'moved' | 'waits' | 'notYet'> => {
+    const b = baseRef.current;
+    if (!b || b.uid !== uidRef.current || b.uid !== signedInUid) return 'notYet';
+    if (!b.pagesFresh || !b.sessionsFresh || !answerHasCopySessions(b)) return 'notYet';
+    if (serverReachableRef.current === false || pendingEntries(b.uid).length > 0) return 'notYet';
+    const memorized = revisablePages(pagesRef.current);
+    const revised = viewRef.current?.sessions.map(firestoreSessionToLog) ?? [];
+    let answer: 'moved' | 'waits' | 'notYet' = 'moved';
+    await firestoreService.changeUserOnServer(b.uid, (fsUser) => {
+      answer = 'moved';
+      if (fsUser.juzDays !== undefined) return null;
+      const now = firestoreUserToLocal(fsUser);
+      const date = getRevisionDateForUser(now, new Date());
+      // Its start mended, or leftovers going on to today: those are saved first, each reckoned from the days as they were.
+      if (scheduleStartingByToday(now, date) || rollCarryOver(now, revised, date, memorized) !== now) {
+        answer = 'notYet';
+        return null;
+      }
+      const move = toMushafJuz(now, date, memorized);
+      if (!move) answer = 'waits';
+      return move;
+    });
+    return answer;
+  }, [signedInUid, answerHasCopySessions]);
+
   // ============================================================================
   // LOAD DATA (pull to refresh)
   // ============================================================================
@@ -1495,6 +1526,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         retryConnection,
         saveUser,
         savePages,
+        moveToMushafJuz,
         updatePage,
         updatePages,
         addLog,

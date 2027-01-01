@@ -181,6 +181,7 @@ export function TodayRing({
   activeSurah,
   ringOpens = false,
   tomorrow = null,
+  note = null,
 }: {
   name: string;
   initial: string;
@@ -230,6 +231,8 @@ export function TodayRing({
    * "i don't see an easy way for me to know what im gonna revise tomorrow"). It opens Today.
    */
   tomorrow?: { text: string; label: string } | null;
+  /** A quiet line under today's own, on the day the plan's days change (SCHED-2). */
+  note?: string | null;
 }) {
   const { palette } = useTheme();
   const grace = streakGrace ?? null;
@@ -264,6 +267,7 @@ export function TodayRing({
           ) : null}
         </Text>
       ) : null}
+      {note ? <Note text={note} /> : null}
     </>
   );
 
@@ -316,6 +320,7 @@ export function TodayRing({
             onOpen={() => setOpen(true)}
             footer={footer}
             tomorrow={tomorrow}
+            note={note}
           />
         ) : (
         <View style={[styles.body, (memorizing && onTimeline) || goalLine ? styles.bodyFlush : null]} testID="today-ring-body">
@@ -438,6 +443,7 @@ function RingOpens({
   onOpen,
   footer,
   tomorrow,
+  note,
 }: {
   state: RingState;
   title: string;
@@ -451,6 +457,7 @@ function RingOpens({
   onOpen: () => void;
   footer?: React.ReactNode;
   tomorrow?: { text: string; label: string } | null;
+  note?: string | null;
 }) {
   const { palette } = useTheme();
   const revised = status === 'completed';
@@ -521,6 +528,7 @@ function RingOpens({
             </Text>
           </Tap>
         ) : null}
+        {note ? <Note text={note} /> : null}
       </View>
       {(!revised || carriedLeft) && lines.cta ? (
         <PillButton title={lines.cta} onPress={onPrimary} variant={lines.solid ? 'solid' : 'outline'} style={styles.cta} testID="today-cta" />
@@ -530,6 +538,16 @@ function RingOpens({
       {memorizing && onMemorize && !activeSurah && onChooseSurah ? <ChooseSurahLink onPress={onChooseSurah} /> : null}
       {footer}
     </View>
+  );
+}
+
+/** Grey and small, under today's lines: said once, nothing to tap. */
+function Note({ text }: { text: string }) {
+  const { palette } = useTheme();
+  return (
+    <Text style={[typeV2.meta, styles.center, styles.note, { color: palette.secondary }]} maxFontSizeMultiplier={LINES_MAX_SCALE} testID="today-note">
+      {text}
+    </Text>
   );
 }
 
@@ -556,4 +574,5 @@ const styles = StyleSheet.create({
   separator: { height: StyleSheet.hairlineWidth },
   opens: { fontSize: 13, lineHeight: 17, fontWeight: '600', marginTop: 2 },
   tomorrow: { alignSelf: 'stretch', marginTop: 2 },
+  note: { alignSelf: 'stretch', marginTop: 6 },
 });

@@ -296,3 +296,25 @@ describe.each(Object.keys(PHONES) as (keyof typeof PHONES)[])('[HOME-16] on an %
     });
   });
 });
+
+describe.each(Object.keys(PHONES) as (keyof typeof PHONES)[])('[SCHED-2] the day an account’s juz a day changes, on an %s', (phone) => {
+  describe.each(['en', 'ar'] as const)('in %s', (lang) => {
+    it.each(Object.keys(SIZES) as (keyof typeof SIZES)[])('at the %s text: one grey line under today’s, on both rings, before and after today is done; never cut', async (size) => {
+      await i18n.changeLanguage(lang);
+      jest.spyOn(Dimensions, 'get').mockReturnValue({ ...PHONES[phone], scale: 3, fontScale: SIZES[size] });
+      const note = i18n.t('home.today.juzDaysChange');
+      for (const show of [opens, ring]) {
+        for (const status of ['not_started', 'completed'] as const) {
+          const { tree } = await show({ note }, status, range(562, 570), status === 'completed' ? range(562, 570) : []);
+          expect(within(screen.getByTestId('today-summary')).getByTestId('today-note')).toHaveTextContent(note);
+          const line = find(tree, 'today-note')!;
+          expect(line.props.numberOfLines ?? null).toBeNull();
+          expect(tooWide(line, PHONES[phone].width - 48, SIZES[size])).toEqual([]);
+          screen.unmount();
+        }
+      }
+      await opens({}, 'not_started', range(562, 570));
+      expect(screen.queryByTestId('today-note')).toBeNull();
+    });
+  });
+});
