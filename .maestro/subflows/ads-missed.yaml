@@ -1,0 +1,81 @@
+# Capture only (capture/ads-2027-01, never merged): the ads' "missed days" film. The screenshots account (Asiyah, a juz a
+# day, today Juz 28 on Thursday 17 December), then the clock three days on with nothing revised in between: Home's ring,
+# Today with "Missed 3 days … Add to today", the tap, Home afterwards, and Today again.
+#   env THEME  light or dark
+#   env NAME   the recording's name
+appId: com.revisionbuddy.app
+---
+- runFlow:
+    file: capture-account.yaml
+    env:
+      THEME: ${THEME}
+- extendedWaitUntil:
+    visible:
+      id: today-post
+    timeout: 30000
+- takeScreenshot: ${NAME}-day0
+# Sunday 20 December, early evening: the 17th, 18th and 19th went by with no session.
+- runFlow:
+    file: set-clock-and-relaunch.yaml
+    env:
+      AT: 2026-12-20T18:47
+- runFlow: backup-notice.yaml
+- extendedWaitUntil:
+    visible:
+      id: today-ring-button
+    timeout: 30000
+- runScript:
+    file: ../scripts/capture-hold.js
+    env:
+      MS: 2500
+- startRecording: ${NAME}
+- runScript:
+    file: ../scripts/capture-hold.js
+    env:
+      MS: 3500
+- tapOn:
+    id: today-ring-button
+- extendedWaitUntil:
+    visible:
+      id: today-sheet
+    timeout: 10000
+- runScript:
+    file: ../scripts/capture-hold.js
+    env:
+      MS: 3500
+- takeScreenshot: ${NAME}-today
+- runFlow:
+    when:
+      visible:
+        id: today-sheet-carry-over
+    commands:
+      - tapOn:
+          id: today-sheet-carry-over
+- extendedWaitUntil:
+    notVisible:
+      id: today-sheet
+    timeout: 10000
+    optional: true
+- runScript:
+    file: ../scripts/capture-hold.js
+    env:
+      MS: 4500
+- takeScreenshot: ${NAME}-added
+- tapOn:
+    id: today-ring-button
+- extendedWaitUntil:
+    visible:
+      id: today-sheet
+    timeout: 10000
+    optional: true
+- runScript:
+    file: ../scripts/capture-hold.js
+    env:
+      MS: 3500
+- takeScreenshot: ${NAME}-today-after
+- runFlow: close-sheet.yaml
+- runScript:
+    file: ../scripts/capture-hold.js
+    env:
+      MS: 2500
+- stopRecording
