@@ -2158,8 +2158,8 @@ microphone's purpose string (in the binary) names searching only from 1.0.4.
 - **SEARCH-5.** A search field keeps every letter typed, however fast and while the results are drawn: the field holds its own
   text, and the app listens to it and writes into it only on purpose (the clear button, a sheet opened again, a search heard or
   picked again). The results are always for what the field shows, in Arabic and after the keyboard corrects a word too. The ten:
-  the Qur'an search, All activity, Revised elsewhere, the find sheet, Your surahs' Edit (which keeps its search when closed and
-  opened again), Answer first, the translation picker, the schedule's picker, Revo's Add to chat and Revo's history.
+  the Qur'an search, All activity, Revised elsewhere, the find sheet, Your surahs' Edit (which keeps its search, and shows it,
+  when closed and opened again), Answer first, the translation picker, the schedule's picker, Revo's Add to chat and Revo's history.
 
 ## Translations
 
