@@ -80,20 +80,20 @@ appId: com.revisionbuddy.app
       MS: 2200
 - takeScreenshot: ads-ramadan-amount-10
 - tapOn:
-    point: 90.3%, 87.2%
+    point: 90%, 87%
 - runScript:
     file: ../scripts/capture-hold.js
     env:
       MS: 900
 - tapOn:
-    point: 90.3%, 87.2%
+    point: 90%, 87%
 - runScript:
     file: ../scripts/capture-hold.js
     env:
       MS: 2200
 - takeScreenshot: ads-ramadan-amount-12
 - tapOn:
-    point: 91.5%, 75.2%
+    point: 92%, 75%
 - extendedWaitUntil:
     notVisible:
       text: "Pages per day"
