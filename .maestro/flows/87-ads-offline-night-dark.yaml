@@ -1,0 +1,8 @@
+# Capture only (capture/ads-a, never merged): Home with no connection at night, for the ad "No signal", dark.
+appId: com.revisionbuddy.app
+---
+- runFlow:
+    file: ../subflows/ads-offline-night.yaml
+    env:
+      THEME: dark
+      NAME: ads-offline-night-dark

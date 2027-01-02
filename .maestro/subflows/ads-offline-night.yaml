@@ -1,0 +1,72 @@
+# Capture only (capture/ads-a, never merged): Home with no connection, at night, for the ad "No signal". ads-offline.yaml
+# films Home at 9:41 in the morning, and its prayer line ("Dhuhr 11:48 AM") shows under the ad's night sky. Here the
+# screenshots account (Asiyah, today Juz 28 on Thursday 17 December) is seeded as before, then the app's clock is moved to
+# 9:41 that evening and the app cold-started, so Home's next prayer is the night's. Then the phone loses its connection as
+# in ads-offline.yaml: the simulator's status bar shows no Wi-Fi and empty signal bars, and the test build's network is cut.
+# One film:
+#   <NAME>-home  Home with its own line, "Offline", for five seconds.
+#   env THEME  light or dark
+#   env NAME   the recording's name
+appId: com.revisionbuddy.app
+---
+- runFlow:
+    file: ads-statusbar.yaml
+    env:
+      LOOK: usual
+- runFlow:
+    file: capture-account.yaml
+    env:
+      THEME: ${THEME}
+- runFlow: backup-notice.yaml
+- runScript:
+    file: ../scripts/server-revo.js
+    env:
+      MODE: tester
+- runScript:
+    file: ../scripts/warm-premium.js
+- runFlow: app-sent.yaml
+# The same day, 9:41 in the evening: a cold start, so every screen reads the new time.
+- runFlow:
+    file: set-clock-and-relaunch.yaml
+    env:
+      AT: 2026-12-17T21:41
+- runFlow: backup-notice.yaml
+- runFlow: ads-store-home.yaml
+- takeScreenshot: ${NAME}-home-online
+- runFlow: app-sent.yaml
+
+# No connection from here.
+- runFlow:
+    file: ads-statusbar.yaml
+    env:
+      LOOK: nosignal
+- runFlow:
+    file: network.yaml
+    env:
+      OFFLINE: '1'
+- extendedWaitUntil:
+    visible:
+      id: offline-note
+    timeout: 30000
+    optional: true
+- runScript:
+    file: ../scripts/capture-hold.js
+    env:
+      MS: 2500
+- startRecording: ${NAME}-home
+- runScript:
+    file: ../scripts/capture-hold.js
+    env:
+      MS: 5500
+- takeScreenshot: ${NAME}-home-offline
+- stopRecording
+
+# The connection back, for whatever runs next on this simulator.
+- runFlow:
+    file: network.yaml
+    env:
+      OFFLINE: '0'
+- runFlow:
+    file: ads-statusbar.yaml
+    env:
+      LOOK: usual
