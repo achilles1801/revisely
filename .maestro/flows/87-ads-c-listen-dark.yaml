@@ -1,0 +1,8 @@
+# Capture only (capture/ads-c, never merged): the ads' "hear yourself" film (recordings and Listen back), dark.
+appId: com.revisionbuddy.app
+---
+- runFlow:
+    file: ../subflows/ads-c-listen.yaml
+    env:
+      THEME: dark
+      NAME: ads-c-listen-dark

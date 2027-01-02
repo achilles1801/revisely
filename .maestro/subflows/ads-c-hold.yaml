@@ -1,0 +1,9 @@
+# Capture only (capture/ads-c, never merged): waits MS without looking at the screen (capture-hold.js), so the app draws
+# undisturbed while a film is recorded.
+#   env MS
+appId: com.revisionbuddy.app
+---
+- runScript:
+    file: ../scripts/capture-hold.js
+    env:
+      MS: ${MS}

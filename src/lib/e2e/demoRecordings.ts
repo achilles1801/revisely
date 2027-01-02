@@ -30,6 +30,8 @@ interface Demo {
   createdAt: number;
   durationMs: number;
   pageMarks: PageMark[];
+  /** Capture only (capture/ads-c): the audio is as long as durationMs says (fixtures/silence372), so Listen back plays through it. */
+  long?: boolean;
 }
 
 /**
@@ -64,13 +66,30 @@ const SETS: Record<string, Demo[]> = {
   ],
 };
 
+// Capture only (capture/ads-c, never merged): the ads' "hear yourself" film. One recording made while reading Al-Mulk
+// on the morning of Thursday 24 September 2026 (6:12 AM in Chicago), 6:12 long, its second page coming at 3:10.
+SETS.ad = [
+  { kind: 'reading', day: '2026-09-24', createdAt: Date.UTC(2026, 8, 24, 11, 12), durationMs: 372_000, pageMarks: [{ atMs: 0, page: 562 }, { atMs: 190_000, page: 563 }], long: true },
+];
+
 let pending: Demo[] | null = null;
 let timer: ReturnType<typeof setInterval> | null = null;
 
-async function audioFile(n: number): Promise<string> {
+async function audioFile(n: number, long = false): Promise<string> {
   // eslint-disable-next-line @typescript-eslint/no-var-requires
   const { Asset } = require('expo-asset') as typeof import('expo-asset');
   const { File, Paths } = files();
+  if (long) {
+    // Capture only (capture/ads-c): the long silence, written from the bundle (fixtures/silence372.ts).
+    /* eslint-disable @typescript-eslint/no-var-requires */
+    const legacy = require('expo-file-system/legacy') as typeof import('expo-file-system/legacy');
+    const { SILENCE_372_M4A_BASE64 } = require('./fixtures/silence372') as typeof import('./fixtures/silence372');
+    /* eslint-enable @typescript-eslint/no-var-requires */
+    const made = new File(Paths.cache, `e2e-demo-recording-long-${Date.now()}-${n}.m4a`);
+    if (made.exists) made.delete();
+    await legacy.writeAsStringAsync(made.uri, SILENCE_372_M4A_BASE64, { encoding: legacy.EncodingType.Base64 });
+    return made.uri;
+  }
   const asset = Asset.fromModule(require('../../../assets/audio/silence.m4a'));
   await asset.downloadAsync();
   const source = new File(asset.localUri ?? asset.uri);
@@ -86,7 +105,7 @@ async function write(demos: Demo[]): Promise<void> {
   let n = 0;
   for (const d of demos) {
     if (have.some((r) => r.kind === d.kind && r.day === d.day && r.createdAt === d.createdAt)) continue;
-    const uri = await audioFile(n++);
+    const uri = await audioFile(n++, d.long === true);
     await appendSegment(null, uri, {
       kind: d.kind,
       day: d.day,

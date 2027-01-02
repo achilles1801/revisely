@@ -1,0 +1,8 @@
+# Capture only (capture/ads-c, never merged): the ads' beginner path film (learn), dark.
+appId: com.revisionbuddy.app
+---
+- runFlow:
+    file: ../subflows/ads-c-learn.yaml
+    env:
+      THEME: dark
+      NAME: ads-c-learn-dark

@@ -1,0 +1,8 @@
+# Capture only (capture/ads-c, never merged): the ads' "It's Friday" film (the Al-Kahf card), dark.
+appId: com.revisionbuddy.app
+---
+- runFlow:
+    file: ../subflows/ads-c-kahf.yaml
+    env:
+      THEME: dark
+      NAME: ads-c-kahf-dark

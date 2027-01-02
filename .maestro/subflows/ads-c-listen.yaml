@@ -1,0 +1,199 @@
+# Capture only (capture/ads-c, never merged): the ads' "hear yourself" film (recordings and Listen back, REC-4). The
+# screenshots account (Asiyah) on Thursday 24 September 2026, with one recording the test build writes itself
+# (lib/e2e/demoRecordings, set "ad"): made that morning at 6:12 while reading Al-Mulk, 6:12 long, over its first two
+# pages. A simulator has no microphone, so its sound is silence and its bars are the demo's, drawn as a recitation's.
+# Off camera, those two pages are opened once, so they are on the phone. Two films:
+#   (NAME)          Home, Activity, the day, the recording under it with a chip for each page, a hold on it, its menu,
+#                   "Listen back with the pages", the recording playing over Al-Mulk's first page, a tap half way along
+#                   its bars, and the page turning by itself where the second page came.
+#   (NAME)-record   Al-Mulk's first page in the reader, a hold on the mic, its menu, Record, the recording running, a
+#                   page turned, Stop, "Recording saved".
+#   env THEME  light or dark
+#   env NAME   the recordings' name
+appId: com.revisionbuddy.app
+---
+- runFlow:
+    file: ads-c-account.yaml
+    env:
+      THEME: ${THEME}
+- runFlow: backup-notice.yaml
+# Off camera: Al-Mulk's first two pages, fetched once.
+- runFlow:
+    file: ads-c-open-page.yaml
+    env:
+      PAGE: 562
+- runFlow:
+    file: ads-c-hold.yaml
+    env:
+      MS: 8000
+- takeScreenshot: ${NAME}-page-562
+- swipe:
+    start: 12%, 50%
+    end: 88%, 50%
+    duration: 400
+- runFlow:
+    file: ads-c-hold.yaml
+    env:
+      MS: 8000
+- takeScreenshot: ${NAME}-page-563
+# A cold start that asks for the demo recording, written once the account is signed in.
+- runFlow:
+    file: relaunch-recordings.yaml
+    env:
+      SET: ad
+- runFlow: ads-c-home.yaml
+- runFlow:
+    file: ads-c-hold.yaml
+    env:
+      MS: 6000
+- takeScreenshot: ${NAME}-0-home
+
+# The film: Listen back.
+- startRecording: ${NAME}
+- runFlow:
+    file: ads-c-hold.yaml
+    env:
+      MS: 3500
+- tapOn:
+    id: tab-ActivityTab
+    retryTapIfNoChange: false
+- runFlow:
+    file: ads-c-hold.yaml
+    env:
+      MS: 5000
+- extendedWaitUntil:
+    visible:
+      id: activity-blocks-views
+    timeout: 15000
+- takeScreenshot: ${NAME}-1-activity
+- tapOn:
+    id: calendar-day-2026-09-24
+    retryTapIfNoChange: false
+- runFlow:
+    file: ads-c-hold.yaml
+    env:
+      MS: 3500
+- tapOn:
+    id: preview-open
+    retryTapIfNoChange: false
+- runFlow:
+    file: ads-c-hold.yaml
+    env:
+      MS: 6000
+- extendedWaitUntil:
+    visible:
+      id: recording-when-.*
+    timeout: 15000
+- takeScreenshot: ${NAME}-2-day
+- longPressOn:
+    id: recording-when-.*
+- runFlow:
+    file: ads-c-hold.yaml
+    env:
+      MS: 3500
+- takeScreenshot: ${NAME}-3-menu
+- tapOn:
+    id: sheet-action-listen
+    retryTapIfNoChange: false
+# Listen back opens and plays from the start, over Al-Mulk's first page.
+- runFlow:
+    file: ads-c-hold.yaml
+    env:
+      MS: 9000
+- takeScreenshot: ${NAME}-4-listen
+# Half way along its bars: 3:06. The second page came at 3:10, and the page turns by itself.
+- tapOn:
+    id: listen-back-waveform
+    retryTapIfNoChange: false
+    waitToSettleTimeoutMs: 500
+- runFlow:
+    file: ads-c-hold.yaml
+    env:
+      MS: 16000
+- takeScreenshot: ${NAME}-5-turned
+- tapOn:
+    id: listen-back-play
+    retryTapIfNoChange: false
+    waitToSettleTimeoutMs: 500
+    optional: true
+- runFlow:
+    file: ads-c-hold.yaml
+    env:
+      MS: 2500
+- stopRecording
+
+# The film: recording.
+- runFlow:
+    file: ads-c-open-page.yaml
+    env:
+      PAGE: 562
+- runFlow:
+    file: ads-c-hold.yaml
+    env:
+      MS: 3000
+- runFlow: reader-controls.yaml
+- startRecording: ${NAME}-record
+- runFlow:
+    file: ads-c-hold.yaml
+    env:
+      MS: 2500
+- longPressOn:
+    id: recite-mic
+- extendedWaitUntil:
+    visible:
+      id: recite-mode-menu
+    timeout: 5000
+- runFlow:
+    file: ads-c-hold.yaml
+    env:
+      MS: 2500
+- takeScreenshot: ${NAME}-6-mic-menu
+- tapOn:
+    id: recite-mode-record
+    waitToSettleTimeoutMs: 500
+    retryTapIfNoChange: false
+- runFlow:
+    file: ads-c-hold.yaml
+    env:
+      MS: 5000
+# If the microphone's alert comes up (its grant didn't take: CI), Allow, as a user would, and record if that didn't start it.
+- runFlow:
+    when:
+      notVisible:
+        id: record-stop
+    commands:
+      - runFlow: system-alert.yaml
+      - extendedWaitUntil:
+          visible:
+            id: record-stop
+          timeout: 3000
+          optional: true
+      - tapOn:
+          id: "record-start|recite-mic"
+          optional: true
+          waitToSettleTimeoutMs: 500
+- runFlow:
+    file: ads-c-hold.yaml
+    env:
+      MS: 7000
+- takeScreenshot: ${NAME}-7-recording
+# A page turned while it records (the mushaf runs right to left).
+- swipe:
+    start: 12%, 50%
+    end: 88%, 50%
+    duration: 500
+- runFlow:
+    file: ads-c-hold.yaml
+    env:
+      MS: 6000
+- tapOn:
+    id: record-stop
+    waitToSettleTimeoutMs: 500
+    retryTapIfNoChange: false
+    optional: true
+- runFlow:
+    file: ads-c-hold.yaml
+    env:
+      MS: 4500
+- takeScreenshot: ${NAME}-8-saved
+- stopRecording

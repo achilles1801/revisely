@@ -1,0 +1,8 @@
+# Capture only (capture/ads-c, never merged): the ads' "What does it mean?" film (Revo and the tafsir), dark.
+appId: com.revisionbuddy.app
+---
+- runFlow:
+    file: ../subflows/ads-c-revo.yaml
+    env:
+      THEME: dark
+      NAME: ads-c-revo-dark

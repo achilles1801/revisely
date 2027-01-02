@@ -1,0 +1,303 @@
+# Capture only (capture/ads-c, never merged): the ads' "What does it mean?" film (Revo and the tafsir). As the website's
+# tafsir picture was made (site-tafsir.yaml): a new account, Revo turned on from Home, the reader on An-Naml's page 379
+# with the R at its foot, and a typed question about the page, "Why did she send Sulayman a gift?". The answer is the
+# emulator's recorded reply, which is the real model's answer to that request from Ibn Kathir alone
+# (functions/test-recordings/anthropic/revo-tafsir.json: "the real API, the request revoAsk builds for the gift question
+# on page 379"). Filmed: the page, a tap on the R, Revo about the page, the question typed and sent, the answer as it
+# comes, its "From the tafsir" quotes, and a quote opened to its passage. After the film's main part, with nothing
+# depending on them: a held ayah's menu (Ask Revo first), and Settings → Revo AI → Tafsir.
+#   env THEME  light or dark
+#   env NAME   the recording's name
+appId: com.revisionbuddy.app
+---
+- runFlow:
+    file: new-account.yaml
+    env:
+      CLOCK: 2026-11-14T10:00
+      BOUNDARY: midnight
+- runScript:
+    file: ../scripts/server-revo.js
+    env:
+      MODE: tester
+- runScript:
+    file: ../scripts/server-revo.js
+    env:
+      MODE: warm
+- runFlow:
+    when:
+      true: ${THEME == 'dark'}
+    commands:
+      - openLink:
+          link: revisely://e2e/theme?choice=dark
+          optional: true
+      - runFlow: open-link-prompt.yaml
+- runFlow: relaunch.yaml
+# Revo on, from Home's button (as flow 09), then closed: off camera.
+- extendedWaitUntil:
+    visible:
+      id: revo-button
+    timeout: 15000
+- runFlow:
+    file: tap-to-open.yaml
+    env:
+      ID: revo-button
+      OPENS: "whats-new-moment-skip|whats-new-revo-moment|revo-optin"
+- runFlow: revo-moment-skip.yaml
+- extendedWaitUntil:
+    visible: "Meet Revo"
+    timeout: 40000
+- tapOn:
+    id: revo-turn-on
+- extendedWaitUntil:
+    visible:
+      id: revo-input
+    timeout: 90000
+- runFlow: close-sheet.yaml
+- extendedWaitUntil:
+    notVisible:
+      id: revo-input
+    timeout: 10000
+# Page 379 on the phone (the recite-live link puts An-Naml's page there).
+- openLink:
+    link: revisely://e2e/recite-live?on=1
+    optional: true
+- runFlow: open-link-prompt.yaml
+- openLink:
+    link: revisely://read?page=379
+    optional: true
+- repeat:
+    while:
+      notVisible:
+        id: reader-background
+    times: 6
+    commands:
+      - runFlow: open-link-prompt.yaml
+      - extendedWaitUntil:
+          visible:
+            id: reader-background
+          timeout: 4000
+          optional: true
+      - runFlow:
+          when:
+            notVisible:
+              id: reader-background
+          commands:
+            - openLink:
+                link: revisely://read?page=379
+                optional: true
+- extendedWaitUntil:
+    visible:
+      id: reader-revo
+    timeout: 15000
+- runFlow:
+    file: ads-c-hold.yaml
+    env:
+      MS: 3000
+- takeScreenshot: ${NAME}-0-page
+
+# The film.
+- startRecording: ${NAME}
+- runFlow:
+    file: ads-c-hold.yaml
+    env:
+      MS: 4000
+- tapOn:
+    id: reader-revo
+# Revo opens about the page; nothing looks at the screen while it does.
+- runFlow:
+    file: ads-c-hold.yaml
+    env:
+      MS: 6500
+- extendedWaitUntil:
+    visible:
+      id: revo-input
+    timeout: 30000
+- tapOn:
+    id: revo-input
+- runFlow:
+    file: ads-c-hold.yaml
+    env:
+      MS: 1200
+- inputText: "Why did she send Sulayman a gift?"
+- runFlow:
+    file: ads-c-hold.yaml
+    env:
+      MS: 1500
+- tapOn:
+    id: revo-send
+# The answer comes as the model wrote it; nothing looks at the screen meanwhile.
+- runFlow:
+    file: ads-c-hold.yaml
+    env:
+      MS: 20000
+- extendedWaitUntil:
+    visible:
+      id: revo-tafsir-sources
+    timeout: 120000
+- runFlow:
+    file: ads-c-hold.yaml
+    env:
+      MS: 3000
+- hideKeyboard
+- runFlow:
+    file: ads-c-hold.yaml
+    env:
+      MS: 3500
+- takeScreenshot: ${NAME}-2-answer-end
+# Back up the conversation, slowly: From the tafsir, the answer, the question.
+- swipe:
+    start: 50%, 32%
+    end: 50%, 58%
+    duration: 1400
+- runFlow:
+    file: ads-c-hold.yaml
+    env:
+      MS: 3000
+- takeScreenshot: ${NAME}-3-up1
+- swipe:
+    start: 50%, 32%
+    end: 50%, 58%
+    duration: 1400
+- runFlow:
+    file: ads-c-hold.yaml
+    env:
+      MS: 3000
+- takeScreenshot: ${NAME}-4-up2
+- swipe:
+    start: 50%, 32%
+    end: 50%, 64%
+    duration: 1400
+- runFlow:
+    file: ads-c-hold.yaml
+    env:
+      MS: 3000
+- takeScreenshot: ${NAME}-5-up3
+- swipe:
+    start: 50%, 32%
+    end: 50%, 64%
+    duration: 1400
+- runFlow:
+    file: ads-c-hold.yaml
+    env:
+      MS: 3000
+- takeScreenshot: ${NAME}-6-up4
+# Down again to the books' words, and one quote opened to its passage.
+- swipe:
+    start: 50%, 60%
+    end: 50%, 30%
+    duration: 1400
+- runFlow:
+    file: ads-c-hold.yaml
+    env:
+      MS: 2500
+- swipe:
+    start: 50%, 60%
+    end: 50%, 30%
+    duration: 1400
+- runFlow:
+    file: ads-c-hold.yaml
+    env:
+      MS: 2500
+- takeScreenshot: ${NAME}-7-down
+- tapOn:
+    text: ".*Tap for the passage"
+    index: 0
+    optional: true
+- runFlow:
+    file: ads-c-hold.yaml
+    env:
+      MS: 5000
+- takeScreenshot: ${NAME}-8-passage
+- stopRecording
+
+# Extras, each on its own film, nothing depending on them.
+# 1. A held ayah's menu: Ask Revo first (REVO-45).
+- runFlow: close-sheet.yaml
+- extendedWaitUntil:
+    notVisible:
+      id: revo-input
+    timeout: 10000
+    optional: true
+- startRecording: ${NAME}-hold
+- runFlow:
+    file: ads-c-hold.yaml
+    env:
+      MS: 2500
+- longPressOn:
+    point: "50%,33%"
+- runFlow:
+    file: ads-c-hold.yaml
+    env:
+      MS: 4000
+- takeScreenshot: ${NAME}-9-held
+- tapOn:
+    text: "Ask Revo.*"
+    optional: true
+- runFlow:
+    file: ads-c-hold.yaml
+    env:
+      MS: 6000
+- takeScreenshot: ${NAME}-10-ayah-revo
+- stopRecording
+- runFlow:
+    when:
+      visible:
+        id: revo-input
+    commands:
+      - runFlow: close-sheet.yaml
+- runFlow:
+    when:
+      visible:
+        id: verse-menu-copy
+    commands:
+      - tapOn:
+          point: "50%,10%"
+# 2. Settings → Revo AI → Tafsir: the four books (REVO-47).
+- runFlow:
+    file: reader-controls.yaml
+- tapOn:
+    id: reader-back
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: open-settings
+    timeout: 15000
+    optional: true
+- tapOn:
+    id: open-settings
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: settings-page-revo
+    timeout: 15000
+    optional: true
+- startRecording: ${NAME}-books
+- runFlow:
+    file: ads-c-hold.yaml
+    env:
+      MS: 2000
+- tapOn:
+    id: settings-page-revo
+    optional: true
+- runFlow:
+    file: ads-c-hold.yaml
+    env:
+      MS: 3500
+- takeScreenshot: ${NAME}-11-revo-settings
+- tapOn:
+    text: "Tafsir.*"
+    optional: true
+- runFlow:
+    file: ads-c-hold.yaml
+    env:
+      MS: 4000
+- takeScreenshot: ${NAME}-12-books
+- tapOn:
+    text: "All four.*"
+    optional: true
+- runFlow:
+    file: ads-c-hold.yaml
+    env:
+      MS: 3500
+- takeScreenshot: ${NAME}-13-all-four
+- stopRecording

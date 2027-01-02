@@ -1,0 +1,236 @@
+# Capture only (capture/ads-c, never merged): the ads' beginner setup film (PATH-1, BEGIN-1). A fresh install, signed up;
+# then setup as a new user meets it in the store app: "None yet, or a few surahs", "Which surahs do you know?" with
+# Al-Fatihah and An-Nas back to Al-Kafirun ticked, Continue, the day's start, the reminder, and the beginner's Home
+# with Al-Kawthar to learn next. A test build shows the store's setup and Home only once its links say so
+# (e2e/beginner-path, e2e/home-ring, e2e/home-v3), so iOS's "Open in Revisely?" shows in the film where they are sent:
+# the ad cuts round it.
+#   env THEME  light or dark
+#   env NAME   the recording's name
+appId: com.revisionbuddy.app
+---
+- runFlow:
+    file: launch.yaml
+    env:
+      CLOCK: 2026-11-03T12:00
+- runFlow: signup.yaml
+- assertVisible:
+    id: welcome
+# Dark from the next launch (setup has no way to Settings), as 25-beginner-picker.
+- runFlow:
+    when:
+      true: ${THEME == 'dark'}
+    commands:
+      - openLink:
+          link: revisely://e2e/theme?choice=dark
+          optional: true
+      - runFlow: open-link-prompt.yaml
+      - runFlow: relaunch.yaml
+      - extendedWaitUntil:
+          visible:
+            id: welcome
+          timeout: 30000
+- openLink:
+    link: revisely://e2e/beginner-path?on=1
+    optional: true
+- runFlow: open-link-prompt.yaml
+- runFlow:
+    file: ads-c-hold.yaml
+    env:
+      MS: 2500
+
+# The film.
+- startRecording: ${NAME}
+- runFlow:
+    file: ads-c-hold.yaml
+    env:
+      MS: 3000
+- runFlow:
+    file: tap-to-open.yaml
+    env:
+      ID: welcome-begin
+      OPENS: journey-select
+# The beginner's answer shows once e2e/beginner-path has landed: confirmed whenever iOS asks, sent again if neither came.
+- repeat:
+    while:
+      notVisible:
+        id: journey-beginner
+    times: 10
+    commands:
+      - runFlow: open-link-prompt.yaml
+      - extendedWaitUntil:
+          visible:
+            id: journey-beginner
+          timeout: 3000
+          optional: true
+      - runFlow:
+          when:
+            notVisible: "Open"
+          commands:
+            - runFlow:
+                when:
+                  notVisible:
+                    id: journey-beginner
+                commands:
+                  - openLink:
+                      link: revisely://e2e/beginner-path?on=1
+                      optional: true
+- assertVisible:
+    id: journey-beginner
+- runFlow:
+    file: ads-c-hold.yaml
+    env:
+      MS: 4000
+- takeScreenshot: ${NAME}-0-journey
+- tapOn:
+    id: journey-beginner
+    retryTapIfNoChange: false
+- runFlow:
+    file: ads-c-hold.yaml
+    env:
+      MS: 4500
+- extendedWaitUntil:
+    visible:
+      id: beginner-surahs-continue
+    timeout: 15000
+- takeScreenshot: ${NAME}-1-none
+# Al-Fatihah, then An-Nas back to Al-Kafirun: seven.
+- runFlow:
+    file: tick-line.yaml
+    env:
+      ID: beginner-surah-1
+      LINE: beginner-more
+      BEFORE: "Know another surah.*"
+      AFTER: "1 surah chosen.*"
+- runFlow:
+    file: tick-line.yaml
+    env:
+      ID: beginner-surah-114
+      LINE: beginner-more
+      BEFORE: "1 surah chosen.*"
+      AFTER: "2 surahs chosen.*"
+- runFlow:
+    file: tick-line.yaml
+    env:
+      ID: beginner-surah-113
+      LINE: beginner-more
+      BEFORE: "2 surahs chosen.*"
+      AFTER: "3 surahs chosen.*"
+- runFlow:
+    file: tick-line.yaml
+    env:
+      ID: beginner-surah-112
+      LINE: beginner-more
+      BEFORE: "3 surahs chosen.*"
+      AFTER: "4 surahs chosen.*"
+- runFlow:
+    file: tick-line.yaml
+    env:
+      ID: beginner-surah-111
+      LINE: beginner-more
+      BEFORE: "4 surahs chosen.*"
+      AFTER: "5 surahs chosen.*"
+- runFlow:
+    file: tick-line.yaml
+    env:
+      ID: beginner-surah-110
+      LINE: beginner-more
+      BEFORE: "5 surahs chosen.*"
+      AFTER: "6 surahs chosen.*"
+- runFlow:
+    file: tick-line.yaml
+    env:
+      ID: beginner-surah-109
+      LINE: beginner-more
+      BEFORE: "6 surahs chosen.*"
+      AFTER: "7 surahs chosen.*"
+- runFlow:
+    file: ads-c-hold.yaml
+    env:
+      MS: 3500
+- takeScreenshot: ${NAME}-2-seven
+- runFlow:
+    file: tap-to-open.yaml
+    env:
+      ID: beginner-surahs-continue
+      OPENS: day-start
+- runFlow:
+    file: ads-c-hold.yaml
+    env:
+      MS: 2500
+- takeScreenshot: ${NAME}-3-day-start
+- retry:
+    maxRetries: 2
+    commands:
+      - runFlow:
+          when:
+            notVisible:
+              id: reminder
+          commands:
+            - scrollUntilVisible:
+                element:
+                  id: day-midnight
+                direction: DOWN
+                timeout: 15000
+            - tapOn:
+                id: day-midnight
+                retryTapIfNoChange: false
+      - extendedWaitUntil:
+          visible:
+            id: reminder
+          timeout: 20000
+- runFlow:
+    file: ads-c-hold.yaml
+    env:
+      MS: 2000
+- retry:
+    maxRetries: 2
+    commands:
+      - runFlow:
+          when:
+            visible:
+              id: reminder-on
+              enabled: true
+          commands:
+            - tapOn:
+                id: reminder-on
+                retryTapIfNoChange: false
+      - extendedWaitUntil:
+          visible:
+            id: "today-post|today-ring-button"
+          timeout: 30000
+- runFlow:
+    file: ads-c-hold.yaml
+    env:
+      MS: 2500
+- takeScreenshot: ${NAME}-4-home-first
+# The store's Home (the ring, Home v3) and the beginner's: links, kept in memory only.
+- openLink:
+    link: revisely://e2e/home-ring?on=1
+    optional: true
+- runFlow: open-link-prompt.yaml
+- openLink:
+    link: revisely://e2e/beginner-path?on=1
+    optional: true
+- runFlow: open-link-prompt.yaml
+- openLink:
+    link: revisely://e2e/home-v3?on=1
+    optional: true
+- runFlow: open-link-prompt.yaml
+- runFlow:
+    file: ads-c-hold.yaml
+    env:
+      MS: 6000
+- takeScreenshot: ${NAME}-5-home
+- scrollUntilVisible:
+    element:
+      id: learn-next-cta
+    direction: DOWN
+    centerElement: true
+    timeout: 30000
+    optional: true
+- runFlow:
+    file: ads-c-hold.yaml
+    env:
+      MS: 4000
+- takeScreenshot: ${NAME}-6-learn-next
+- stopRecording

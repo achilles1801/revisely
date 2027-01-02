@@ -1,0 +1,163 @@
+# Capture only (capture/ads-c, never merged): the ads' "It's Friday" film (the Al-Kahf card, KAHF-1 and KAHF-2). The
+# screenshots account (Asiyah, in Chicago) on Thursday 24 September 2026, a day whose maghrib there is 6:44 pm, and
+# Friday's 6:42 pm. Off camera, Al-Kahf's first two pages are opened once, so they are on the phone. Three films:
+#   -thursday  Home on Thursday from about 6:43 pm, left open: at maghrib the card comes by itself, "Friday began at
+#              maghrib. Read Surah Al-Kahf."
+#   -friday    Home on Friday at 1:05 pm, "It's Friday. Read Surah Al-Kahf.": Read opens the surah's first page, a page
+#              is turned, back to Home, Mark as read, 20 minutes, and the card says "Done for this Friday."
+#   -sunset    Home on Friday from about 6:41 pm, left open: at maghrib the card goes by itself.
+# Nothing looks at the screen while a card comes or goes (capture-hold.js).
+#   env THEME  light or dark
+#   env NAME   the recordings' name
+appId: com.revisionbuddy.app
+---
+- runFlow:
+    file: ads-c-account.yaml
+    env:
+      THEME: ${THEME}
+- runFlow: backup-notice.yaml
+# Off camera: Al-Kahf's first two pages, fetched once.
+- runFlow:
+    file: ads-c-open-page.yaml
+    env:
+      PAGE: 293
+- runFlow:
+    file: ads-c-hold.yaml
+    env:
+      MS: 8000
+- takeScreenshot: ${NAME}-page-293
+- swipe:
+    start: 12%, 50%
+    end: 88%, 50%
+    duration: 400
+- runFlow:
+    file: ads-c-hold.yaml
+    env:
+      MS: 8000
+- takeScreenshot: ${NAME}-page-294
+
+# Thursday, three minutes before maghrib (6:44 pm).
+- runFlow:
+    file: set-clock-and-relaunch.yaml
+    env:
+      AT: 2026-09-24T18:41
+- runFlow: ads-c-home.yaml
+- takeScreenshot: ${NAME}-thursday-before
+# Until the app's clock reads 6:43 (its status line), looked at every few seconds; from there nothing looks.
+- repeat:
+    while:
+      notVisible:
+        id: e2e-status
+        text: "e2e 2026-09-24 18:4[3-9].*"
+    times: 60
+    commands:
+      - runScript:
+          file: ../scripts/capture-hold.js
+          env:
+            MS: 3000
+- startRecording: ${NAME}-thursday
+- repeat:
+    times: 4
+    commands:
+      - runScript:
+          file: ../scripts/capture-hold.js
+          env:
+            MS: 22000
+- takeScreenshot: ${NAME}-thursday-after
+- stopRecording
+
+# Friday, early afternoon.
+- runFlow:
+    file: set-clock-and-relaunch.yaml
+    env:
+      AT: 2026-09-25T13:05
+- runFlow: ads-c-home.yaml
+- extendedWaitUntil:
+    visible:
+      id: kahf-post
+    timeout: 30000
+- runFlow:
+    file: ads-c-hold.yaml
+    env:
+      MS: 3000
+- takeScreenshot: ${NAME}-friday
+- startRecording: ${NAME}-friday
+- runFlow:
+    file: ads-c-hold.yaml
+    env:
+      MS: 5000
+- tapOn:
+    id: kahf-read
+    retryTapIfNoChange: false
+- runFlow:
+    file: ads-c-hold.yaml
+    env:
+      MS: 7000
+- takeScreenshot: ${NAME}-friday-reader
+# The next page (the mushaf runs right to left).
+- swipe:
+    start: 12%, 50%
+    end: 88%, 50%
+    duration: 500
+- runFlow:
+    file: ads-c-hold.yaml
+    env:
+      MS: 5000
+- runFlow: reader-controls.yaml
+- runFlow:
+    file: ads-c-hold.yaml
+    env:
+      MS: 1500
+- tapOn:
+    id: reader-back
+    retryTapIfNoChange: false
+- runFlow:
+    file: ads-c-hold.yaml
+    env:
+      MS: 4500
+- tapOn:
+    id: kahf-mark
+    retryTapIfNoChange: false
+- runFlow:
+    file: ads-c-hold.yaml
+    env:
+      MS: 4000
+- takeScreenshot: ${NAME}-friday-minutes
+- tapOn:
+    id: sheet-action-m20
+    retryTapIfNoChange: false
+- runFlow:
+    file: ads-c-hold.yaml
+    env:
+      MS: 7000
+- takeScreenshot: ${NAME}-friday-done
+- stopRecording
+
+# Friday, three minutes before maghrib (6:42 pm): the card, done, goes by itself.
+- runFlow:
+    file: set-clock-and-relaunch.yaml
+    env:
+      AT: 2026-09-25T18:39
+- runFlow: ads-c-home.yaml
+- takeScreenshot: ${NAME}-sunset-before
+- repeat:
+    while:
+      notVisible:
+        id: e2e-status
+        text: "e2e 2026-09-25 18:4[1-9].*"
+    times: 60
+    commands:
+      - runScript:
+          file: ../scripts/capture-hold.js
+          env:
+            MS: 3000
+- startRecording: ${NAME}-sunset
+- repeat:
+    times: 4
+    commands:
+      - runScript:
+          file: ../scripts/capture-hold.js
+          env:
+            MS: 22000
+- takeScreenshot: ${NAME}-sunset-after
+- stopRecording

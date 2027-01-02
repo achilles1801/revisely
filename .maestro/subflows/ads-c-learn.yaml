@@ -1,0 +1,156 @@
+# Capture only (capture/ads-c, never merged): the ads' Learn film (the beginner path, BEGIN-6 to BEGIN-8). A new account
+# put on the beginner path knowing Al-Fatihah and An-Nas back to Al-Kafirun (seed-ads-learn.js), so Home's Learn next
+# is Al-Kawthar, three ayahs, "7 of 38 learned". Filmed: a beginner's Home, Learn next, Learn on Al-Kawthar (Listen
+# playing, the next ayahs, Repeat, Without looking and Show the ayah), "I can recite it", Learned, and Home after it.
+# The recitation is Al-Husary's, played by the app from EveryAyah as on a phone (the film keeps no sound).
+#   env THEME  light or dark
+#   env NAME   the recording's name
+appId: com.revisionbuddy.app
+---
+- runFlow:
+    file: new-account.yaml
+    env:
+      CLOCK: 2026-11-03T12:00
+      BOUNDARY: midnight
+# What the app holds goes out first: a change sent after the seed would go over it (app-sent.yaml).
+- runFlow: app-sent.yaml
+- runScript:
+    file: ../scripts/seed-ads-learn.js
+# Through Settings, as 30-learn-dark: the e2e/theme link, sent just before a cold start, was lost once.
+- runFlow:
+    when:
+      true: ${THEME == 'dark'}
+    file: theme.yaml
+    env:
+      THEME: Dark
+- runFlow: beginner-open.yaml
+- extendedWaitUntil:
+    visible:
+      id: today-ring-button
+    timeout: 30000
+    optional: true
+- runFlow:
+    file: ads-c-hold.yaml
+    env:
+      MS: 3000
+- takeScreenshot: ${NAME}-0-home
+
+# The film.
+- startRecording: ${NAME}
+- runFlow:
+    file: ads-c-hold.yaml
+    env:
+      MS: 4000
+- scrollUntilVisible:
+    element:
+      id: learn-next-cta
+    direction: DOWN
+    centerElement: true
+    timeout: 60000
+- runFlow:
+    file: ads-c-hold.yaml
+    env:
+      MS: 4000
+- takeScreenshot: ${NAME}-1-learn-next
+- tapOn:
+    id: learn-next-cta
+    retryTapIfNoChange: false
+# Learn opens on Al-Kawthar, its first ayah chosen, its meaning loading from QuranEnc.
+- runFlow:
+    file: ads-c-hold.yaml
+    env:
+      MS: 7000
+- extendedWaitUntil:
+    visible:
+      id: learn-arabic
+    timeout: 20000
+- takeScreenshot: ${NAME}-2-learn
+# Listen: the ayah three times, slowly.
+- tapOn:
+    id: learn-play
+    retryTapIfNoChange: false
+- runFlow:
+    file: ads-c-hold.yaml
+    env:
+      MS: 10000
+- takeScreenshot: ${NAME}-3-listening
+- tapOn:
+    id: learn-next-ayah
+    retryTapIfNoChange: false
+- runFlow:
+    file: ads-c-hold.yaml
+    env:
+      MS: 2500
+- tapOn:
+    id: learn-play
+    retryTapIfNoChange: false
+- runFlow:
+    file: ads-c-hold.yaml
+    env:
+      MS: 6000
+- tapOn:
+    id: learn-next-ayah
+    retryTapIfNoChange: false
+- runFlow:
+    file: ads-c-hold.yaml
+    env:
+      MS: 3000
+- takeScreenshot: ${NAME}-4-third
+# Repeat: the same, with a pause after each play.
+- tapOn:
+    id: learn-step-repeat
+    retryTapIfNoChange: false
+- runFlow:
+    file: ads-c-hold.yaml
+    env:
+      MS: 2500
+- tapOn:
+    id: learn-play
+    retryTapIfNoChange: false
+- runFlow:
+    file: ads-c-hold.yaml
+    env:
+      MS: 7000
+- takeScreenshot: ${NAME}-5-repeat
+# Without looking: the ayahs hidden, then shown.
+- tapOn:
+    id: learn-step-recall
+    retryTapIfNoChange: false
+- runFlow:
+    file: ads-c-hold.yaml
+    env:
+      MS: 4500
+- takeScreenshot: ${NAME}-6-recall
+- tapOn:
+    id: learn-show
+    retryTapIfNoChange: false
+    optional: true
+- runFlow:
+    file: ads-c-hold.yaml
+    env:
+      MS: 3500
+- takeScreenshot: ${NAME}-7-shown
+# I can recite it: Learned.
+- tapOn:
+    id: learn-recite
+    retryTapIfNoChange: false
+- runFlow:
+    file: ads-c-hold.yaml
+    env:
+      MS: 6500
+- extendedWaitUntil:
+    visible:
+      id: learn-learned
+    timeout: 20000
+    optional: true
+- takeScreenshot: ${NAME}-8-learned
+- tapOn:
+    id: learn-done
+    retryTapIfNoChange: false
+    optional: true
+- runFlow:
+    file: ads-c-hold.yaml
+    env:
+      MS: 6000
+- takeScreenshot: ${NAME}-9-home-after
+- stopRecording
