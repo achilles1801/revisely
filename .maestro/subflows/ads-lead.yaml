@@ -173,11 +173,12 @@ appId: com.revisionbuddy.app
 - tapOn:
     id: recite-eye
     optional: true
-# The words come; the hesitation's mark lands 28.7 s in, and its line stays in the bar 8 s.
+# The words come; the hesitation's mark lands 28.7 s in, and its line stays in the bar 8 s. (Run 53243012474: these steps ran
+# about 9 s behind the take's clock, so the hold is shorter than the clock says, and the reciter's two waits are long.)
 - runScript:
     file: ../scripts/capture-hold.js
     env:
-      MS: 27500
+      MS: 19000
 - takeScreenshot: ${NAME}-hesitated
 - tapOn:
     id: recite-note
@@ -206,11 +207,11 @@ appId: com.revisionbuddy.app
         id: mark-card
     commands:
       - runFlow: close-sheet.yaml
-# The reciter went on 37.7 s in. Nothing is said from 49 s to 57 s: the word is shown with the bar's own button in between.
+# The reciter goes on 46.7 s in. Nothing is said from 58 s to 80 s: the word is shown with the bar's own button in between.
 - runScript:
     file: ../scripts/capture-hold.js
     env:
-      MS: 12000
+      MS: 21000
 - tapOn:
     id: recite-next-word
     optional: true
@@ -219,11 +220,11 @@ appId: com.revisionbuddy.app
     env:
       MS: 3000
 - takeScreenshot: ${NAME}-peeked
-# The take's last word is said 70 s in.
+# The take's last word is said 93 s in.
 - runScript:
     file: ../scripts/capture-hold.js
     env:
-      MS: 15500
+      MS: 24000
 - takeScreenshot: ${NAME}-end
 - tapOn:
     id: recite-stop

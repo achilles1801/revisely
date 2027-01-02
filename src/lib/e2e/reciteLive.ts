@@ -329,8 +329,8 @@ function similarTake(): ReplayLog | null {
  *   RECITE-6), and the reciter says it and goes on to the end of 19:6.
  */
 const LEAD_LOCK = 7;
-const LEAD_CARD = 9;
-const LEAD_BLANK = 8;
+const LEAD_CARD = 18;
+const LEAD_BLANK = 22;
 function leadTake(): ReplayLog | null {
   const { getQuranWords } = require('../recite/quranWords') as typeof import('../recite/quranWords');
   const words = getQuranWords();
