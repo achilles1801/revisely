@@ -324,13 +324,19 @@ function similarTake(): ReplayLog | null {
  * - A hesitation: in 19:4, after «شَيْبًا», the reciter starts the next ayah's «وَإِنِّى» before finding «وَلَمْ». What the
  *   checker sends for that is an extra word on the word it came after (`added`, clear; revisely-internal's checker/live.py),
  *   a second after something else is said where «وَلَمْ» goes (`off`: the hidden page's red cover). The app shows it on
- *   «وَلَمْ», "Hesitated here" (RECITE-2). Then a wait, for the film to open the mark's card, and the reciter goes on.
+ *   «وَلَمْ», "Hesitated here" (RECITE-2). LEAD_FIND seconds on, the reciter finds «وَلَمْ» and says it, so it shows with
+ *   its mark; then nothing is said for LEAD_CARD seconds, for the film's finger to open the mark's card and close it.
  * - A blank: in 19:5, before «عَاقِرًا», nothing is said for LEAD_BLANK seconds. The film's finger shows the word (‹,
  *   RECITE-6), and the reciter says it and goes on to the end of 19:6.
+ * The waits are long (capture/ads-a-lead): the film's steps are set by the clock from the take's start
+ * (.maestro/scripts/capture-until.js), each in the middle of its wait, so a slow step still lands inside it. The first
+ * word comes LEAD_LOCK seconds in, so the page is hidden before it however slow that first step is (run 53248227799: the
+ * film's steps came up to 9 s after the take's clock).
  */
-const LEAD_LOCK = 7;
-const LEAD_CARD = 18;
-const LEAD_BLANK = 22;
+const LEAD_LOCK = 18;
+const LEAD_FIND = 1.6;
+const LEAD_CARD = 50;
+const LEAD_BLANK = 45;
 function leadTake(): ReplayLog | null {
   const { getQuranWords } = require('../recite/quranWords') as typeof import('../recite/quranWords');
   const words = getQuranWords();
@@ -351,6 +357,7 @@ function leadTake(): ReplayLog | null {
     events.push({ t: at, type: 'score', reached: upTo - first + 1, mistakes, tajweed: 0, accuracy: 1 - mistakes / (upTo - first + 1) });
   let t = LEAD_LOCK + 0.2;
   let markAt = 0;
+  let foundAt = 0;
   let blankAt = 0;
   for (let w = first; w <= last; w++) {
     if (w === reach) {
@@ -362,7 +369,14 @@ function leadTake(): ReplayLog | null {
       markAt = t + 1.3;
       events.push({ t: markAt, type: 'mark', mark });
       score(markAt + 0.05, w - 1);
-      t = markAt + LEAD_CARD;
+      // The word is found and said, so it shows (with its mark); then quiet, while its card is looked at.
+      t = markAt + LEAD_FIND;
+      events.push({ t, type: 'at', w });
+      events.push({ t: t + 0.7, type: 'said', upTo: w });
+      score(t + 0.75, w);
+      foundAt = t;
+      t += 0.7 + LEAD_CARD;
+      continue;
     } else if (w === blank) {
       // «ٱمْرَأَتِى» is said, and then nothing: the word isn't there.
       events.push({ t: t + 0.05, type: 'said', upTo: w - 1 });
@@ -392,7 +406,7 @@ function leadTake(): ReplayLog | null {
     result: { v: 2, take: 'e2e-lead', from: first, to: last + 1, start: first, secs: Math.round(t + 2), marks: [mark], score: { reached, mistakes, tajweed: 0, accuracy: 1 - mistakes / reached } },
   });
   // eslint-disable-next-line no-console
-  console.log(`[e2e] recite-live lead take: the mark at ${Math.round(markAt * 10) / 10} s, the blank from ${Math.round(blankAt * 10) / 10} s for ${LEAD_BLANK} s, the end at ${Math.round(t * 10) / 10} s`);
+  console.log(`[e2e] recite-live lead take: the mark at ${Math.round(markAt * 10) / 10} s, the word found at ${Math.round(foundAt * 10) / 10} s and quiet for ${LEAD_CARD} s, the blank from ${Math.round(blankAt * 10) / 10} s for ${LEAD_BLANK} s, the end at ${Math.round(t * 10) / 10} s`);
   return { events };
 }
 

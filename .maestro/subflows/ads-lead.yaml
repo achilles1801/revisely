@@ -1,4 +1,4 @@
-# Capture only (capture/ads-b, never merged): the film of the ad "before you lead". A new account with Premium. Off camera,
+# Capture only (capture/ads-a-lead, cut from capture/ads-b; never merged): the film of the ad "before you lead". A new account with Premium. Off camera,
 # Maryam's first page (305) is opened once, so it is on the phone, and the app started again on it. Then one take is filmed
 # (lib/e2e/reciteLive's leadTake, whose clock the holds below follow): the page hidden as the take starts, the words coming
 # as they are recited, a hesitation in 19:4 (the red cover, then "Hesitated here" on the word) and its card, a blank in 19:5
@@ -165,41 +165,47 @@ appId: com.revisionbuddy.app
       id: recite-words
     timeout: 10000
     optional: true
-# The take's clock starts about here. The page is hidden before its first word (7 s in).
+# The take's clock starts 2 to 10 s before this step is reached. From here every step is set by the clock from this moment
+# (capture-until.js), in the middle of the reciter's long waits, so a slow step still lands inside one.
+#   The take (lib/e2e/reciteLive's leadTake), in seconds of its own clock: the first word 18.2 · the cover red 38.6 · the
+#   mark 39.7 · the word found 41.3 · quiet until 92.0 · the blank from 102.4 to 147.4 · the last word 160.6.
+- runScript: ../scripts/capture-t0.js
 - runScript:
-    file: ../scripts/capture-hold.js
+    file: ../scripts/capture-until.js
     env:
       MS: 1200
 - tapOn:
     id: recite-eye
     optional: true
-# The words come; the hesitation's mark lands 28.7 s in, and its line stays in the bar 8 s. (Run 53243012474: these steps ran
-# about 9 s behind the take's clock, so the hold is shorter than the clock says, and the reciter's two waits are long.)
+# The words come; the hesitation; the word found, with its mark. Its card, in the quiet after it.
 - runScript:
-    file: ../scripts/capture-hold.js
+    file: ../scripts/capture-until.js
     env:
-      MS: 19000
+      MS: 47000
 - takeScreenshot: ${NAME}-hesitated
+- runScript:
+    file: ../scripts/capture-until.js
+    env:
+      MS: 55000
 - tapOn:
-    id: recite-note
+    id: live-mark-added
     optional: true
 - runScript:
     file: ../scripts/capture-hold.js
     env:
-      MS: 1500
-# If the line had gone before the tap, the mark itself opens the same card.
+      MS: 2500
+# If the mark's own target did not answer: the word's place on the page (line 5 of page 305).
 - runFlow:
     when:
       notVisible:
         id: mark-card
     commands:
       - tapOn:
-          id: live-mark-word
-          optional: true
+          point: 52%, 34%
 - runScript:
     file: ../scripts/capture-hold.js
     env:
-      MS: 4000
+      MS: 6000
 - takeScreenshot: ${NAME}-card
 - runFlow:
     when:
@@ -207,24 +213,29 @@ appId: com.revisionbuddy.app
         id: mark-card
     commands:
       - runFlow: close-sheet.yaml
-# The reciter goes on 46.7 s in. Nothing is said from 58 s to 80 s: the word is shown with the bar's own button in between.
+# The reciter goes on 92 s in. Nothing is said from 102.4 to 147.4 s: the word is shown with the bar's own button in between.
 - runScript:
-    file: ../scripts/capture-hold.js
+    file: ../scripts/capture-until.js
     env:
-      MS: 21000
+      MS: 108000
+- takeScreenshot: ${NAME}-blank
+- runScript:
+    file: ../scripts/capture-until.js
+    env:
+      MS: 115000
 - tapOn:
     id: recite-next-word
     optional: true
 - runScript:
     file: ../scripts/capture-hold.js
     env:
-      MS: 3000
+      MS: 4000
 - takeScreenshot: ${NAME}-peeked
-# The take's last word is said 93 s in.
+# The take's last word is said 160.6 s in.
 - runScript:
-    file: ../scripts/capture-hold.js
+    file: ../scripts/capture-until.js
     env:
-      MS: 24000
+      MS: 168000
 - takeScreenshot: ${NAME}-end
 - tapOn:
     id: recite-stop
@@ -255,18 +266,16 @@ appId: com.revisionbuddy.app
 - runScript:
     file: ../scripts/capture-hold.js
     env:
-      MS: 5500
+      MS: 6500
 - takeScreenshot: ${NAME}-summary
-- scrollUntilVisible:
-    element:
-      id: take-summary-peeked-row
-    direction: DOWN
-    timeout: 12000
+# The summary's second step: the word that was shown by hand.
+- tapOn:
+    id: take-summary-step-next
     optional: true
 - runScript:
     file: ../scripts/capture-hold.js
     env:
-      MS: 4000
+      MS: 6500
 - takeScreenshot: ${NAME}-summary-peeked
 - tapOn:
     id: take-summary-peeked-row
