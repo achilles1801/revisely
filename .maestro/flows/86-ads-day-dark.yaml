@@ -1,0 +1,8 @@
+# Capture only (capture/ads-a, never merged): the film of the ad "Twenty students", dark: Tuesday's day in Activity.
+appId: com.revisionbuddy.app
+---
+- runFlow:
+    file: ../subflows/ads-day.yaml
+    env:
+      THEME: dark
+      NAME: ads-day-dark

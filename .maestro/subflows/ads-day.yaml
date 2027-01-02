@@ -1,0 +1,131 @@
+# Capture only (capture/ads-a, never merged): the film of the ad "Twenty students" that ads-same.yaml missed. Its tap on
+# Tuesday used an id the store's week doesn't have (week-<date> is the older calendar's; the week on the one Activity
+# page names its days calendar-day-<date>), so it opened today. The screenshots account (Asiyah, today Thursday 17
+# December) with Premium and the month of takes (scripts/seed-ads-takes.js). One film:
+#   <NAME>  Activity: this week, Tuesday 15 December picked (its card), its day opened at Recited: the evening's three
+#           takes of Al-Infitar as one row ("3 takes · 8:10 PM–8:31 PM · 2, 1, 0 mistakes"), opened to its takes and
+#           closed again; then the same a little higher on the screen.
+#   env THEME  light or dark
+#   env NAME   the recording's name
+appId: com.revisionbuddy.app
+---
+- runFlow:
+    file: ads-statusbar.yaml
+    env:
+      LOOK: usual
+- runFlow:
+    file: capture-account.yaml
+    env:
+      THEME: ${THEME}
+- runFlow: backup-notice.yaml
+- runScript:
+    file: ../scripts/server-revo.js
+    env:
+      MODE: tester
+- runScript:
+    file: ../scripts/warm-premium.js
+- runFlow: app-sent.yaml
+- runScript:
+    file: ../scripts/seed-ads-takes.js
+- runFlow: relaunch.yaml
+- runFlow: backup-notice.yaml
+- runFlow: ads-store-home.yaml
+# As ads-same.yaml does before its Activity film: the reader once, so the account's takes are on the phone.
+- runFlow:
+    file: ads-reader.yaml
+    env:
+      AD: same
+      PAGE: 582
+- extendedWaitUntil:
+    visible:
+      id: past-mark-word
+    timeout: 45000
+    optional: true
+- runFlow: ads-to-home.yaml
+- runFlow: app-sent.yaml
+
+- tapOn:
+    id: tab-ActivityTab
+- extendedWaitUntil:
+    visible:
+      id: activity-blocks-views
+    timeout: 20000
+- tapOn:
+    id: tab-ActivityTab
+- waitForAnimationToEnd
+- runScript:
+    file: ../scripts/capture-hold.js
+    env:
+      MS: 2500
+- startRecording: ${NAME}
+- runScript:
+    file: ../scripts/capture-hold.js
+    env:
+      MS: 3000
+- takeScreenshot: ${NAME}-week
+# Tuesday 15 December: three takes of Al-Infitar in one evening.
+- tapOn:
+    id: calendar-day-2026-12-15
+- runScript:
+    file: ../scripts/capture-hold.js
+    env:
+      MS: 3500
+- takeScreenshot: ${NAME}-tuesday
+- tapOn:
+    id: preview-open
+- extendedWaitUntil:
+    visible:
+      id: activity-day-v2
+    timeout: 15000
+    optional: true
+- runScript:
+    file: ../scripts/capture-hold.js
+    env:
+      MS: 3000
+- takeScreenshot: ${NAME}-day-top
+- scrollUntilVisible:
+    element:
+      id: activity-passage-head
+    direction: DOWN
+    timeout: 15000
+    centerElement: true
+    optional: true
+- runScript:
+    file: ../scripts/capture-hold.js
+    env:
+      MS: 4500
+- takeScreenshot: ${NAME}-row
+- tapOn:
+    id: activity-passage-head
+    optional: true
+- runScript:
+    file: ../scripts/capture-hold.js
+    env:
+      MS: 5000
+- takeScreenshot: ${NAME}-row-open
+- tapOn:
+    id: activity-passage-head
+    optional: true
+- runScript:
+    file: ../scripts/capture-hold.js
+    env:
+      MS: 3000
+# The same a little higher on the screen, if the day is long enough to move.
+- swipe:
+    start: 50%, 62%
+    end: 50%, 42%
+    duration: 900
+- runScript:
+    file: ../scripts/capture-hold.js
+    env:
+      MS: 3000
+- takeScreenshot: ${NAME}-row-higher
+- tapOn:
+    id: activity-passage-head
+    optional: true
+- runScript:
+    file: ../scripts/capture-hold.js
+    env:
+      MS: 5000
+- takeScreenshot: ${NAME}-row-higher-open
+- stopRecording
