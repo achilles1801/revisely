@@ -397,7 +397,7 @@ function adTake(name: string, first: number, last: number, marks: AdMark[], skip
  * Capture only (capture/ads-a): batch 2's takes. What the app is sent for each slip has the shape the store app's checker
  * sends (revisely-internal's checker/engine.py, `marks`).
  * - `vowel` ("Right word. Wrong vowel."): An-Naml 23 and the start of 24 from the top of page 379. «وَجَدتُّ» is said with a
- *   fatha for its damma: a `harakat` mark with what was expected and heard, 3.9 s after the word (the checker's median
+ *   fatha for its damma: a `harakat` mark with what was expected and heard and the sounds heard, 3.9 s after the word (the checker's median
  *   from slip to mark on its planted-harakat bench). The ayah's last word is said as «كَرِيمٌ» for «عَظِيمٌ»: a `word` mark
  *   as the ayah ends.
  * - `offline` ("No signal"): Al-Mulk 1-3 from the top of page 562, «طِبَاقًا» left out: a `skipped` mark once two more
@@ -413,7 +413,9 @@ function batchTwoTake(which: 'vowel' | 'offline' | 'same'): ReplayLog | null {
     const wajadtu = first + 1;
     const azim = words.verseRange(27, 23)[1] - 1;
     return adTake('e2e-vowel', first, words.verseFirstWord(27, 24) + 6, [
-      { after: wajadtu, delay: 3.9, mark: { id: `${wajadtu}:harakat:`, w: wajadtu, ayah: [27, 23], kind: 'harakat', slip: { expected: '\u064F', heard: '\u064E' }, sure: 'clear' } },
+      // `heard`: the sounds as the checker spells them (engine.py `spell`: the د merged into the doubled ت), never shown as a word;
+      // the card lines them up with the page's word to find the letter the slip is on (lib/reciteLive/letterPlace).
+      { after: wajadtu, delay: 3.9, mark: { id: `${wajadtu}:harakat:`, w: wajadtu, ayah: [27, 23], kind: 'harakat', slip: { expected: '\u064F', heard: '\u064E' }, heard: '\u0648\u064E\u062C\u064E\u062A\u0651\u064E', heardExact: false, sure: 'clear' } },
       { after: azim, delay: 0.15, mark: { id: `${azim}:word:sound`, w: azim, ayah: [27, 23], kind: 'word', detail: 'sound', heard: '\u0643\u064E\u0631\u0650\u064A\u0645\u064C', heardExact: true, sure: 'likely' } },
     ]);
   }
