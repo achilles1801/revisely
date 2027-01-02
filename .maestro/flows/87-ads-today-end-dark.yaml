@@ -1,0 +1,12 @@
+# Capture only (capture/ads-b, never merged): the END of the ad "604 pages. Which one today?", dark, half an hour later in
+# the morning than flow 85 (the same account and the same steps). The ad takes its start from flow 85's film (6:13) and the
+# end card and Home with the day done from this one (about 6:46), so the phone's own clock and Home's prayer line say how
+# long twenty pages take.
+appId: com.revisionbuddy.app
+---
+- runFlow:
+    file: ../subflows/ads-today.yaml
+    env:
+      THEME: dark
+      CLOCK: 2027-01-12T06:40
+      NOW: '2027-01-12T12:40:00Z'

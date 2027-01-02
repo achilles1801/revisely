@@ -3,13 +3,17 @@
 # 2027: Home ("20 pages today", "Starts at Yusuf"), Today, Start revision, the day's first pages (film 1); then the rest of
 # the day's pages off camera; then the last page swiped onto the end card, and Home with the day done and tomorrow's line (film 2).
 #   env THEME  light or dark
+#   env CLOCK  the phone's time when the account is made, local (2027-01-12T06:10: Home is filmed about three minutes later)
+#   env NOW    the same moment in UTC, for the seed (2027-01-12T12:10:00Z)
+# Flow 87 runs this half an hour later in the morning, for the ad's end: 20 pages take about that long, and the flow
+# swipes through them in four minutes, so the end card and Home's prayer line of flow 85's own film said 6:17.
 appId: com.revisionbuddy.app
 ---
 - runFlow:
     file: ads-b-account.yaml
     env:
-      CLOCK: 2027-01-12T06:10
-      NOW: '2027-01-12T12:10:00Z'
+      CLOCK: ${CLOCK}
+      NOW: ${NOW}
       KIND: today
       THEME: ${THEME}
       RAMADAN: 'off'

@@ -5,3 +5,5 @@ appId: com.revisionbuddy.app
     file: ../subflows/ads-today.yaml
     env:
       THEME: dark
+      CLOCK: 2027-01-12T06:10
+      NOW: '2027-01-12T12:10:00Z'
