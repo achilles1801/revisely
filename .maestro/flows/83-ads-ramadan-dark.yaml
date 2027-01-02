@@ -1,5 +1,5 @@
 # Capture only (capture/ads-b, never merged): the Ramadan ad's film, dark ("It's almost next year").
-# The made-up account "Maryam" (Ya-Sin to An-Nas, 165 pages, 10 pages a day) at dusk on Thursday 28 January 2027, the Ramadan
+# The made-up account "Maryam" (Ya-Sin to An-Nas, 165 pages, 10 pages a day) at dusk on Wednesday 27 January 2027, the Ramadan
 # theme on as the store app has it: Home, Settings, Edit schedule ("10 pages a day", "Every page comes round every 17 days",
 # and the long-gap line under its days), Daily amount from 10 to 12, Save ("every 14 days"), Home again ("12 pages today"),
 # Today, and the day's first page. Nothing here fails once the film has started: a step that can't be done is left out, and
@@ -9,8 +9,8 @@ appId: com.revisionbuddy.app
 - runFlow:
     file: ../subflows/ads-b-account.yaml
     env:
-      CLOCK: 2027-01-28T17:35
-      NOW: '2027-01-28T23:35:00Z'
+      CLOCK: 2027-01-27T17:35
+      NOW: '2027-01-27T23:35:00Z'
       KIND: ramadan
       THEME: dark
       RAMADAN: 'on'
@@ -64,7 +64,8 @@ appId: com.revisionbuddy.app
     file: ../scripts/capture-hold.js
     env:
       MS: 3000
-# Daily amount: 10, then + twice, and the sheet's own Save (the screen's Save is "Save schedule" to the phone).
+# Daily amount: 10, then + twice, and the sheet's own Save. By their places on this iPhone's screen: the stepper's buttons
+# and the sheet's Save don't answer to their names (run 53243012474: the sheet stayed at 10 and the rest of the film was lost).
 - tapOn:
     id: plan-quota
     optional: true
@@ -79,24 +80,20 @@ appId: com.revisionbuddy.app
       MS: 2200
 - takeScreenshot: ads-ramadan-amount-10
 - tapOn:
-    text: "Increase pages per day"
-    optional: true
+    point: 90.3%, 87.2%
 - runScript:
     file: ../scripts/capture-hold.js
     env:
       MS: 900
 - tapOn:
-    text: "Increase pages per day"
-    optional: true
+    point: 90.3%, 87.2%
 - runScript:
     file: ../scripts/capture-hold.js
     env:
       MS: 2200
 - takeScreenshot: ads-ramadan-amount-12
 - tapOn:
-    text: "Save"
-    rightOf: "Cancel"
-    optional: true
+    point: 91.5%, 75.2%
 - extendedWaitUntil:
     notVisible:
       text: "Pages per day"
