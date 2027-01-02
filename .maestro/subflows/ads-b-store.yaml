@@ -22,6 +22,24 @@ appId: com.revisionbuddy.app
     link: revisely://e2e/ramadan?choice=${RAMADAN}
     optional: true
 - runFlow: open-link-prompt.yaml
+# The theme's first showing says what it is, once (What's new): Got it. (Run 53237121630: left up, it covered Home's ring.)
+- runFlow:
+    when:
+      true: ${RAMADAN == 'on'}
+    commands:
+      - extendedWaitUntil:
+          visible:
+            id: ramadan-intro-done
+          timeout: 10000
+          optional: true
+      - tapOn:
+          id: ramadan-intro-done
+          optional: true
+      - extendedWaitUntil:
+          notVisible:
+            id: ramadan-intro-done
+          timeout: 8000
+          optional: true
 - extendedWaitUntil:
     visible:
       id: today-ring-button
