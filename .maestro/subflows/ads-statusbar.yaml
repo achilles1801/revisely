@@ -1,0 +1,23 @@
+# Capture only (capture/ads-a, never merged): the simulator's status bar as LOOK, set on the runner by
+# capture-seeder.sh when capture-statusbar.js asks: "nosignal" (no Wi-Fi, empty signal bars) or "usual".
+#   env LOOK
+appId: com.revisionbuddy.app
+---
+- runScript:
+    file: ../scripts/capture-statusbar.js
+    env:
+      ASK: '1'
+      LOOK: ${LOOK}
+- repeat:
+    while:
+      true: ${output.statusbar != LOOK}
+    times: 20
+    commands:
+      - runScript:
+          file: ../scripts/capture-hold.js
+          env:
+            MS: 1500
+      - runScript:
+          file: ../scripts/capture-statusbar.js
+          env:
+            LOOK: ${LOOK}

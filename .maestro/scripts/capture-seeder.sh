@@ -22,5 +22,26 @@ except Exception: pass" 2>/dev/null)
       -d "{\"fields\":{\"email\":{\"stringValue\":\"$E\"}}}" "$FS/capture/done" > /dev/null
     echo "seeded $E"
   fi
+  # Capture only (capture/ads-a): a flow asks for the status bar's look (capture-statusbar.js writes capture/statusbar
+  # {look}): "nosignal" is no Wi-Fi and empty signal bars, for the film of a take with no connection; anything else is
+  # the run's usual bar. Answered in capture/statusbar-done.
+  B=$(curl -s -H 'Authorization: Bearer owner' "$FS/capture/statusbar" | python3 -c "import json,sys
+try: print(json.load(sys.stdin)['fields']['look']['stringValue'])
+except Exception: pass" 2>/dev/null)
+  if [ -n "$B" ]; then
+    curl -s -X DELETE -H 'Authorization: Bearer owner' "$FS/capture/statusbar" > /dev/null
+    if [ -n "${UDID:-}" ] && [ "$(uname)" = Darwin ]; then
+      if [ "$B" = nosignal ]; then
+        xcrun simctl status_bar "$UDID" override --time 9:41 --dataNetwork hide --wifiMode failed --cellularMode active \
+          --cellularBars 0 --batteryState discharging --batteryLevel 100 || true
+      else
+        xcrun simctl status_bar "$UDID" override --time 9:41 --dataNetwork wifi --wifiMode active --wifiBars 3 \
+          --cellularMode active --cellularBars 4 --batteryState discharging --batteryLevel 100 || true
+      fi
+    fi
+    echo "status bar: $B at $(date -u +%T)"
+    curl -s -X PATCH -H 'Authorization: Bearer owner' -H 'Content-Type: application/json' \
+      -d "{\"fields\":{\"look\":{\"stringValue\":\"$B\"}}}" "$FS/capture/statusbar-done" > /dev/null
+  fi
   sleep 2
 done

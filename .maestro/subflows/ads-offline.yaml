@@ -1,0 +1,151 @@
+# Capture only (capture/ads-a, never merged): the films of the ad "No signal". The screenshots account (Asiyah, today
+# Juz 28 on Thursday 17 December) with Premium. Online and off camera: the store's Home, then Al-Mulk's first page (562)
+# opened once, so its picture is on the phone, and back to Home. Then the phone loses its connection: the simulator's
+# status bar shows no Wi-Fi and empty signal bars (ads-statusbar.yaml), and the test build's network is cut
+# (network.yaml), so the app sees what a phone without a connection sees. Two films:
+#   <NAME>-home  Home with its own line, "Offline", for five seconds;
+#   <NAME>       the reader on Al-Mulk and one take (lib/e2e/reciteLive's `offline`): the band following a reciter
+#                through ayat 1 to 3, «طِبَاقًا» left out and marked (27.1 s into the take), quiet from 37.3 s; its card,
+#                Stop and the summary.
+# A take on the store app's own engine needs no connection (lib/reciteLive/localFeed); a simulator has no microphone, so
+# here the take is played from a script as in the other ads' films.
+#   env THEME  light or dark
+#   env NAME   the recordings' name
+appId: com.revisionbuddy.app
+---
+- runFlow:
+    file: ads-statusbar.yaml
+    env:
+      LOOK: usual
+- runFlow:
+    file: capture-account.yaml
+    env:
+      THEME: ${THEME}
+- runFlow: backup-notice.yaml
+- runScript:
+    file: ../scripts/server-revo.js
+    env:
+      MODE: tester
+- runScript:
+    file: ../scripts/warm-premium.js
+- runFlow: ads-store-home.yaml
+- takeScreenshot: ${NAME}-home-online
+- runFlow:
+    file: ads-reader.yaml
+    env:
+      AD: offline
+      PAGE: 562
+- takeScreenshot: ${NAME}-page-online
+- runFlow: ads-to-home.yaml
+- runFlow: app-sent.yaml
+
+# No connection from here.
+- runFlow:
+    file: ads-statusbar.yaml
+    env:
+      LOOK: nosignal
+- runFlow:
+    file: network.yaml
+    env:
+      OFFLINE: '1'
+- extendedWaitUntil:
+    visible:
+      id: offline-note
+    timeout: 30000
+    optional: true
+- runScript:
+    file: ../scripts/capture-hold.js
+    env:
+      MS: 2500
+- startRecording: ${NAME}-home
+- runScript:
+    file: ../scripts/capture-hold.js
+    env:
+      MS: 5500
+- takeScreenshot: ${NAME}-home-offline
+- stopRecording
+
+# The reader again, still with no connection.
+- openLink:
+    link: revisely://read?page=562
+    optional: true
+- repeat:
+    while:
+      notVisible:
+        id: reader-background
+    times: 6
+    commands:
+      - runFlow: open-link-prompt.yaml
+      - extendedWaitUntil:
+          visible:
+            id: reader-background
+          timeout: 4000
+          optional: true
+      - runFlow:
+          when:
+            notVisible:
+              id: reader-background
+          commands:
+            - openLink:
+                link: revisely://read?page=562
+                optional: true
+- runFlow: reader-controls.yaml
+- runScript:
+    file: ../scripts/capture-hold.js
+    env:
+      MS: 2000
+- startRecording: ${NAME}
+- runScript:
+    file: ../scripts/capture-hold.js
+    env:
+      MS: 3500
+- runFlow: ads-take-start.yaml
+# The take: the word left out is marked 27.1 s in; quiet from 37.3 s.
+- runScript:
+    file: ../scripts/capture-hold.js
+    env:
+      MS: 40500
+- takeScreenshot: ${NAME}-marks
+- tapOn:
+    id: live-mark-skipped
+    optional: true
+- runScript:
+    file: ../scripts/capture-hold.js
+    env:
+      MS: 4500
+- takeScreenshot: ${NAME}-card
+- runFlow:
+    when:
+      visible:
+        id: mark-card
+    commands:
+      - runFlow: close-sheet.yaml
+- runScript:
+    file: ../scripts/capture-hold.js
+    env:
+      MS: 2000
+- runFlow: recite-stop-summary.yaml
+- runScript:
+    file: ../scripts/capture-hold.js
+    env:
+      MS: 6000
+- takeScreenshot: ${NAME}-summary
+- tapOn:
+    id: take-summary-done
+    optional: true
+- runScript:
+    file: ../scripts/capture-hold.js
+    env:
+      MS: 3500
+- takeScreenshot: ${NAME}-after
+- stopRecording
+
+# The connection back, for whatever runs next on this simulator.
+- runFlow:
+    file: network.yaml
+    env:
+      OFFLINE: '0'
+- runFlow:
+    file: ads-statusbar.yaml
+    env:
+      LOOK: usual

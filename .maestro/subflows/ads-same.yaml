@@ -1,0 +1,307 @@
+# Capture only (capture/ads-a, never merged): the films of two ads, "The same word" and "Twenty students". The
+# screenshots account (Asiyah, today Thursday 17 December) with Premium and a month of takes (scripts/seed-ads-takes.js):
+# An-Naba 1–16 six times with ayah 9's سُبَاتًا said wrong in five and right yesterday, Al-Infitar and Al-Falaq beside it.
+# Two films:
+#   <NAME>           the reader on An-Naba (page 582): the page with what it remembers (سُبَاتًا lighter red, مَآءً lighter
+#                    amber), the red word's card and its takes (See all), then one take today with nothing wrong
+#                    (lib/e2e/reciteLive's `same`: سُبَاتًا is reached 26.3 s in, quiet from 38.5 s), Stop, the summary
+#                    (the word cleared, the passage's earlier takes) and the passage's progress;
+#   <NAME>-activity  Activity: this week, Tuesday's day with its three takes of Al-Infitar as one row (2, 1, 0
+#                    mistakes), then Recitation's page: the score, its chart, and what keeps slipping.
+#   env THEME  light or dark
+#   env NAME   the recordings' name
+appId: com.revisionbuddy.app
+---
+- runFlow:
+    file: ads-statusbar.yaml
+    env:
+      LOOK: usual
+- runFlow:
+    file: capture-account.yaml
+    env:
+      THEME: ${THEME}
+- runFlow: backup-notice.yaml
+- runScript:
+    file: ../scripts/server-revo.js
+    env:
+      MODE: tester
+- runScript:
+    file: ../scripts/warm-premium.js
+- runFlow: app-sent.yaml
+- runScript:
+    file: ../scripts/seed-ads-takes.js
+- runFlow: relaunch.yaml
+- runFlow: backup-notice.yaml
+- runFlow: ads-store-home.yaml
+- runFlow:
+    file: ads-reader.yaml
+    env:
+      AD: same
+      PAGE: 582
+# The takes are read from the account once the reader asks: the page's remembered marks come a moment later.
+- extendedWaitUntil:
+    visible:
+      id: past-mark-word
+    timeout: 45000
+    optional: true
+- takeScreenshot: ${NAME}-before-film
+
+# Film 1: the page, the word's card and its takes, today's take, the summary, the passage's progress.
+- startRecording: ${NAME}
+- runScript:
+    file: ../scripts/capture-hold.js
+    env:
+      MS: 4000
+- tapOn:
+    id: past-mark-word
+    optional: true
+- runScript:
+    file: ../scripts/capture-hold.js
+    env:
+      MS: 6000
+- takeScreenshot: ${NAME}-past-card
+- tapOn:
+    id: past-card-see-all
+    optional: true
+- runScript:
+    file: ../scripts/capture-hold.js
+    env:
+      MS: 6000
+- takeScreenshot: ${NAME}-word-takes
+# Whatever is open is closed: the takes' sheet, then the card.
+- runFlow:
+    when:
+      visible:
+        id: progress-sheet
+    commands:
+      - runFlow: close-sheet.yaml
+      - runScript:
+          file: ../scripts/capture-hold.js
+          env:
+            MS: 1500
+- runFlow:
+    when:
+      visible:
+        id: "past-card|mark-card"
+    commands:
+      - runFlow: close-sheet.yaml
+      - runScript:
+          file: ../scripts/capture-hold.js
+          env:
+            MS: 1500
+- runFlow: reader-controls.yaml
+- runScript:
+    file: ../scripts/capture-hold.js
+    env:
+      MS: 2500
+- runFlow: ads-take-start.yaml
+# The take: سُبَاتًا is reached 26.3 s in and nothing is marked; quiet from 38.5 s.
+- runScript:
+    file: ../scripts/capture-hold.js
+    env:
+      MS: 41500
+- takeScreenshot: ${NAME}-take-end
+- runFlow: recite-stop-summary.yaml
+- runScript:
+    file: ../scripts/capture-hold.js
+    env:
+      MS: 7000
+- takeScreenshot: ${NAME}-summary
+- scrollUntilVisible:
+    element:
+      id: take-summary-history
+    direction: DOWN
+    timeout: 6000
+    optional: true
+- runScript:
+    file: ../scripts/capture-hold.js
+    env:
+      MS: 4500
+- takeScreenshot: ${NAME}-summary-history
+- tapOn:
+    id: take-summary-progress
+    optional: true
+- runScript:
+    file: ../scripts/capture-hold.js
+    env:
+      MS: 7000
+- takeScreenshot: ${NAME}-progress
+- stopRecording
+
+# Back to Home, off camera.
+- runFlow:
+    when:
+      visible:
+        id: progress-sheet
+    commands:
+      - runFlow: close-sheet.yaml
+      - runScript:
+          file: ../scripts/capture-hold.js
+          env:
+            MS: 1500
+- runFlow:
+    when:
+      visible:
+        id: take-summary
+    commands:
+      - tapOn:
+          id: take-summary-done
+          optional: true
+      - runScript:
+          file: ../scripts/capture-hold.js
+          env:
+            MS: 1500
+- runFlow:
+    when:
+      visible:
+        id: take-summary
+    commands:
+      - runFlow: close-sheet.yaml
+- takeScreenshot: ${NAME}-page-after
+- runFlow: ads-to-home.yaml
+- runFlow: app-sent.yaml
+
+# Film 2: Activity.
+- tapOn:
+    id: tab-ActivityTab
+- extendedWaitUntil:
+    visible:
+      id: activity-blocks-views
+    timeout: 20000
+- tapOn:
+    id: tab-ActivityTab
+- waitForAnimationToEnd
+- runScript:
+    file: ../scripts/capture-hold.js
+    env:
+      MS: 2500
+- startRecording: ${NAME}-activity
+- runScript:
+    file: ../scripts/capture-hold.js
+    env:
+      MS: 4500
+- takeScreenshot: ${NAME}-activity-top
+# Tuesday 15 December: three takes of Al-Infitar in one evening.
+- tapOn:
+    id: week-2026-12-15
+    optional: true
+- runScript:
+    file: ../scripts/capture-hold.js
+    env:
+      MS: 3500
+- takeScreenshot: ${NAME}-activity-tuesday
+- tapOn:
+    id: preview-open
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: activity-day-v2
+    timeout: 15000
+    optional: true
+- runScript:
+    file: ../scripts/capture-hold.js
+    env:
+      MS: 3000
+- scrollUntilVisible:
+    element:
+      id: "activity-passage-head|activity-take-head"
+    direction: DOWN
+    timeout: 12000
+    centerElement: true
+    optional: true
+- runScript:
+    file: ../scripts/capture-hold.js
+    env:
+      MS: 4500
+- takeScreenshot: ${NAME}-day-recited
+- tapOn:
+    id: activity-passage-head
+    optional: true
+- runScript:
+    file: ../scripts/capture-hold.js
+    env:
+      MS: 4500
+- takeScreenshot: ${NAME}-day-recited-open
+- stopRecording
+
+# Film 3: Recitation's page.
+- tapOn:
+    id: back
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: activity-blocks-views
+    timeout: 15000
+    optional: true
+- tapOn:
+    id: tab-ActivityTab
+- waitForAnimationToEnd
+- scrollUntilVisible:
+    element:
+      id: insights-range
+    direction: DOWN
+    timeout: 20000
+    optional: true
+- runFlow:
+    when:
+      visible:
+        id: insights-range
+    commands:
+      - runFlow:
+          file: tap-to-open.yaml
+          env:
+            ID: insights-range
+            OPENS: sheet-action-range-30
+      - tapOn:
+          id: sheet-action-range-30
+- scrollUntilVisible:
+    element:
+      id: insights-row-recitation
+    direction: DOWN
+    centerElement: true
+    timeout: 45000
+- runScript:
+    file: ../scripts/capture-hold.js
+    env:
+      MS: 2000
+- startRecording: ${NAME}-recitation
+- runScript:
+    file: ../scripts/capture-hold.js
+    env:
+      MS: 3500
+- takeScreenshot: ${NAME}-sections
+- runFlow:
+    file: tap-to-open.yaml
+    env:
+      ID: insights-row-recitation
+      OPENS: activity-section
+- runScript:
+    file: ../scripts/capture-hold.js
+    env:
+      MS: 6000
+- takeScreenshot: ${NAME}-recitation-top
+- scrollUntilVisible:
+    element:
+      id: insights-recitation-chart
+    direction: DOWN
+    centerElement: true
+    timeout: 20000
+    optional: true
+- runScript:
+    file: ../scripts/capture-hold.js
+    env:
+      MS: 5000
+- takeScreenshot: ${NAME}-recitation-chart
+- scrollUntilVisible:
+    element:
+      id: insights-recitation-slip-78-9
+    direction: DOWN
+    centerElement: true
+    timeout: 20000
+    optional: true
+- runScript:
+    file: ../scripts/capture-hold.js
+    env:
+      MS: 5000
+- takeScreenshot: ${NAME}-recitation-slips
+- stopRecording

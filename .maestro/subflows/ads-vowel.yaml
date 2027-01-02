@@ -1,0 +1,126 @@
+# Capture only (capture/ads-a, never merged): the film of the ad "Right word. Wrong vowel." A new account with Premium,
+# the reader on An-Naml 23 (page 379), and one take (lib/e2e/reciteLive's `vowel`): the band following a reciter along
+# the first line, «وَجَدتُّ» marked amber a few words after it was said with a fatha (8.0 s into the take), the ayah's last
+# word marked red as it ends (12.0 s), a few words of ayah 24, then quiet (18.9 s). Then the amber mark's card, the red
+# one's, Stop, the summary and its second finding, and the amber word's card once more after the take. Nothing looks at
+# the screen while the take runs (capture-hold.js), so the app draws undisturbed.
+#   env THEME  light or dark
+#   env NAME   the recording's name
+appId: com.revisionbuddy.app
+---
+- runFlow:
+    file: new-account.yaml
+    env:
+      CLOCK: 2026-11-14T10:00
+      BOUNDARY: midnight
+- runScript:
+    file: ../scripts/server-revo.js
+    env:
+      MODE: tester
+- runScript:
+    file: ../scripts/warm-premium.js
+- runFlow:
+    when:
+      true: ${THEME == 'dark'}
+    commands:
+      - openLink:
+          link: revisely://e2e/theme?choice=dark
+          optional: true
+      - runFlow: open-link-prompt.yaml
+- runFlow: relaunch.yaml
+- runFlow:
+    file: ads-reader.yaml
+    env:
+      AD: vowel
+      PAGE: 379
+- takeScreenshot: ${NAME}-before-film
+
+# The film.
+- startRecording: ${NAME}
+- runScript:
+    file: ../scripts/capture-hold.js
+    env:
+      MS: 3000
+- runFlow: ads-take-start.yaml
+# The take: amber 8.0 s in, red 12.0 s in, quiet from 18.9 s.
+- runScript:
+    file: ../scripts/capture-hold.js
+    env:
+      MS: 22000
+- takeScreenshot: ${NAME}-marks
+- tapOn:
+    id: live-mark-harakat
+    optional: true
+- runScript:
+    file: ../scripts/capture-hold.js
+    env:
+      MS: 5500
+- takeScreenshot: ${NAME}-card-haraka
+- runFlow:
+    when:
+      visible:
+        id: mark-card
+    commands:
+      - runFlow: close-sheet.yaml
+- runScript:
+    file: ../scripts/capture-hold.js
+    env:
+      MS: 2000
+- tapOn:
+    id: live-mark-word
+    optional: true
+- runScript:
+    file: ../scripts/capture-hold.js
+    env:
+      MS: 4500
+- takeScreenshot: ${NAME}-card-word
+- runFlow:
+    when:
+      visible:
+        id: mark-card
+    commands:
+      - runFlow: close-sheet.yaml
+- runScript:
+    file: ../scripts/capture-hold.js
+    env:
+      MS: 2000
+- runFlow: recite-stop-summary.yaml
+- runScript:
+    file: ../scripts/capture-hold.js
+    env:
+      MS: 5000
+- takeScreenshot: ${NAME}-summary
+- tapOn:
+    id: take-summary-step-next
+    optional: true
+- runScript:
+    file: ../scripts/capture-hold.js
+    env:
+      MS: 4000
+- takeScreenshot: ${NAME}-summary-2
+- tapOn:
+    id: take-summary-done
+    optional: true
+- runScript:
+    file: ../scripts/capture-hold.js
+    env:
+      MS: 3500
+- takeScreenshot: ${NAME}-after
+# After the take the word keeps its mark; its card again, as the page remembers it.
+- tapOn:
+    id: live-mark-harakat
+    optional: true
+- runFlow:
+    when:
+      notVisible:
+        id: "mark-card|past-card"
+    commands:
+      - tapOn:
+          id: past-mark-slip
+          optional: true
+- runScript:
+    file: ../scripts/capture-hold.js
+    env:
+      MS: 5500
+- takeScreenshot: ${NAME}-card-after
+- stopRecording

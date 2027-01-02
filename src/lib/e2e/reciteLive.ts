@@ -38,6 +38,12 @@ let wentQuiet = false;
  * (revisely://e2e/recite-live?on=1&ad=similar).
  */
 let adSimilar = false;
+/**
+ * Capture only (capture/ads-a, never merged): batch 2's films. `vowel`: a wrong haraka and a wrong word in An-Naml 23;
+ * `offline`: Al-Mulk 1-3 with a word left out; `same`: An-Naba 1-16 with nothing wrong
+ * (revisely://e2e/recite-live?on=1&ad=vowel).
+ */
+let adTakeName: 'vowel' | 'offline' | 'same' | null = null;
 
 export function handleReciteLiveLink(url: string): boolean {
   const m = /^[a-z-]+:\/\/e2e\/recite-live\?on=([01])/.exec(url);
@@ -50,6 +56,8 @@ export function handleReciteLiveLink(url: string): boolean {
   const speed = /[?&]speed=(\d+)/.exec(url);
   longSpeed = longMinutes && speed ? Math.max(1, Math.min(10, Number(speed[1]))) : 1;
   adSimilar = on && /[?&]ad=similar(&|$)/.test(url);
+  const ad = /[?&]ad=(vowel|offline|same)(&|$)/.exec(url);
+  adTakeName = on && ad ? (ad[1] as 'vowel' | 'offline' | 'same') : null;
   // eslint-disable-next-line no-console
   console.log(`[e2e] recite-live ${on ? 'on' : 'off'}`);
   if (on) void putPage379();
@@ -311,12 +319,123 @@ function similarTake(): ReplayLog | null {
   return { events };
 }
 
+/** Capture only (capture/ads-a): a mark of an ad's take, sent `delay` seconds after the word `after` was decided. */
+interface AdMark {
+  after: number;
+  delay: number;
+  mark: Record<string, unknown> & { w: number };
+}
+
+/**
+ * Capture only (capture/ads-a, never merged): a Mark mistakes take at a reciter's pace from `first` to `last`, a breath
+ * after each ayah (its last word decided as the voice stops). `skipped` words are never reached: the cursor goes past
+ * them. `quick`: words said faster, for a stretch the ad doesn't dwell on. Each mark is sent `delay` seconds after its
+ * `after` word was decided and counts in the score from then on. After `last` the reciter is quiet until Stop.
+ */
+function adTake(name: string, first: number, last: number, marks: AdMark[], skipped: number[] = [], quick?: [number, number], breath = 1.9): ReplayLog | null {
+  const { getQuranWords } = require('../recite/quranWords') as typeof import('../recite/quranWords');
+  const words = getQuranWords();
+  if (!words) return null;
+  const r0 = words.ref(first);
+  const timed: Array<{ t: number; e: Record<string, unknown> }> = [
+    { t: 0.3, e: { type: 'ready', v: 2, take: name, engine: 'e2e', protocol: 6 } },
+    // Listening… until the checker is sure where the reciter started.
+    { t: 2.2, e: { type: 'locked', w: first, s: r0.sura, a: r0.ayah } },
+  ];
+  const saidAt = new Map<number, number>();
+  let t = 2.4;
+  let prev = -1;
+  for (let w = first; w <= last; w++) {
+    if (skipped.includes(w)) continue;
+    timed.push({ t, e: { type: 'at', w } });
+    if (prev >= 0 && !saidAt.has(prev)) saidAt.set(prev, t + 0.12);
+    const r = words.ref(w);
+    const ayahEnd = words.verseRange(r.sura, r.ayah)[1] - 1 === w;
+    const fast = quick != null && w >= quick[0] && w <= quick[1];
+    if (ayahEnd) {
+      saidAt.set(w, t + (fast ? 0.3 : 0.85));
+      t += fast ? 0.75 : breath;
+    } else t += fast ? 0.34 : [0.78, 0.95, 0.84][w % 3];
+    prev = w;
+  }
+  if (!saidAt.has(last)) saidAt.set(last, t + 0.1);
+  saidAt.forEach((at, w) => timed.push({ t: at, e: { type: 'said', upTo: w } }));
+  for (const m of marks) timed.push({ t: (saidAt.get(m.after) ?? t) + m.delay, e: { type: 'mark', mark: m.mark } });
+  timed.sort((a, b) => a.t - b.t);
+  const events: ReplayLog['events'] = [];
+  let mistakes = 0;
+  for (const { t: at, e } of timed) {
+    events.push({ t: Math.round(at * 100) / 100, ...e } as ReplayLog['events'][number]);
+    if (e.type === 'mark') mistakes += 1;
+    if (e.type === 'said' || e.type === 'mark') {
+      const upTo = e.type === 'said' ? (e.upTo as number) : (e.mark as { w: number }).w;
+      const reached = Math.max(1, upTo - first + 1);
+      events.push({ t: Math.round((at + 0.05) * 100) / 100, type: 'score', reached, mistakes, tajweed: 0, accuracy: 1 - mistakes / reached } as ReplayLog['events'][number]);
+    }
+  }
+  const reached = last - first + 1;
+  events.push({
+    t: 600,
+    type: 'done',
+    result: {
+      v: 2,
+      take: name,
+      from: first,
+      to: last + 1,
+      start: first,
+      secs: Math.round(t + 2),
+      marks: marks.map((m) => m.mark),
+      score: { reached, mistakes: marks.length, tajweed: 0, accuracy: 1 - marks.length / reached },
+    },
+  } as ReplayLog['events'][number]);
+  // eslint-disable-next-line no-console
+  console.log(`[e2e] recite-live ad take ${name}: ${marks.map((m) => `${String(m.mark.kind)} at ${Math.round(((saidAt.get(m.after) ?? t) + m.delay) * 10) / 10} s`).join(', ') || 'no marks'}; quiet from ${Math.round(t * 10) / 10} s`);
+  return { events };
+}
+
+/**
+ * Capture only (capture/ads-a): batch 2's takes. What the app is sent for each slip has the shape the store app's checker
+ * sends (revisely-internal's checker/engine.py, `marks`).
+ * - `vowel` ("Right word. Wrong vowel."): An-Naml 23 and the start of 24 from the top of page 379. «وَجَدتُّ» is said with a
+ *   fatha for its damma: a `harakat` mark with what was expected and heard, 3.9 s after the word (the checker's median
+ *   from slip to mark on its planted-harakat bench). The ayah's last word is said as «كَرِيمٌ» for «عَظِيمٌ»: a `word` mark
+ *   as the ayah ends.
+ * - `offline` ("No signal"): Al-Mulk 1-3 from the top of page 562, «طِبَاقًا» left out: a `skipped` mark once two more
+ *   words are heard.
+ * - `same` ("The same word"): An-Naba 1-16 on page 582 with nothing wrong, quicker after ayah 9.
+ */
+function batchTwoTake(which: 'vowel' | 'offline' | 'same'): ReplayLog | null {
+  const { getQuranWords } = require('../recite/quranWords') as typeof import('../recite/quranWords');
+  const words = getQuranWords();
+  if (!words) return null;
+  if (which === 'vowel') {
+    const first = words.verseFirstWord(27, 23);
+    const wajadtu = first + 1;
+    const azim = words.verseRange(27, 23)[1] - 1;
+    return adTake('e2e-vowel', first, words.verseFirstWord(27, 24) + 6, [
+      { after: wajadtu, delay: 3.9, mark: { id: `${wajadtu}:harakat:`, w: wajadtu, ayah: [27, 23], kind: 'harakat', slip: { expected: '\u064F', heard: '\u064E' }, sure: 'clear' } },
+      { after: azim, delay: 0.15, mark: { id: `${azim}:word:sound`, w: azim, ayah: [27, 23], kind: 'word', detail: 'sound', heard: '\u0643\u064E\u0631\u0650\u064A\u0645\u064C', heardExact: true, sure: 'likely' } },
+    ]);
+  }
+  if (which === 'offline') {
+    const first = words.verseFirstWord(67, 1);
+    const tibaqa = words.verseFirstWord(67, 3) + 4;
+    return adTake('e2e-offline', first, words.verseRange(67, 3)[1] - 1, [
+      { after: tibaqa + 2, delay: 0.2, mark: { id: `${tibaqa}:skipped:`, w: tibaqa, ayah: [67, 3], kind: 'skipped', sure: 'clear' } },
+    ], [tibaqa]);
+  }
+  const first = words.verseFirstWord(78, 1);
+  const last = words.verseRange(78, 16)[1] - 1;
+  return adTake('e2e-same', first, last, [], [], [words.verseFirstWord(78, 10), last], 1.25);
+}
+
 /** The recorded take, played as a checker would send it (a spot test gets one of its own). */
 export function e2eLiveConnect(): LiveConnect {
   return (start, handlers) => {
     const place = start.startBy && start.s2 != null ? placeTake(start) : null;
     const similar = !place && adSimilar && start.follow !== true ? similarTake() : null;
-    return replayFeed(place ?? similar ?? take(start.follow === true))(start, handlers);
+    const batchTwo = !place && !similar && adTakeName && start.follow !== true ? batchTwoTake(adTakeName) : null;
+    return replayFeed(place ?? similar ?? batchTwo ?? take(start.follow === true))(start, handlers);
   };
 }
 

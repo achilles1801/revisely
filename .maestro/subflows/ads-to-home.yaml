@@ -1,0 +1,35 @@
+# Capture only (capture/ads-a, never merged): from the reader back to the store's Home (ads-store-home.yaml's ring).
+appId: com.revisionbuddy.app
+---
+- repeat:
+    while:
+      notVisible:
+        id: today-ring-button
+    times: 4
+    commands:
+      - runFlow:
+          when:
+            visible:
+              id: reader-background
+            notVisible:
+              id: back
+          commands:
+            - runFlow: reader-controls.yaml
+      - tapOn:
+          id: back
+          optional: true
+      - extendedWaitUntil:
+          visible:
+            id: today-ring-button
+          timeout: 6000
+          optional: true
+      - runFlow:
+          when:
+            notVisible:
+              id: "today-ring-button|back|reader-background"
+          commands:
+            - tapOn:
+                id: tab-Home
+                optional: true
+- assertVisible:
+    id: today-ring-button

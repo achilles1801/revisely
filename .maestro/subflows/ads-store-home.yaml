@@ -1,0 +1,16 @@
+# Capture only (capture/ads-a, never merged): Home as the store app has it since 1.0.5 (the ring). A test build keeps the
+# older Home until these links say so, and they are kept in memory only, so they follow each launch.
+appId: com.revisionbuddy.app
+---
+- openLink:
+    link: revisely://e2e/home-ring?on=1
+    optional: true
+- runFlow: open-link-prompt.yaml
+- openLink:
+    link: revisely://e2e/home-v3?on=1
+    optional: true
+- runFlow: open-link-prompt.yaml
+- extendedWaitUntil:
+    visible:
+      id: today-ring-button
+    timeout: 30000

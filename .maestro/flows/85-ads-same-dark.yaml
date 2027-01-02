@@ -1,0 +1,8 @@
+# Capture only (capture/ads-a, never merged): the films of the ads "The same word" and "Twenty students", dark.
+appId: com.revisionbuddy.app
+---
+- runFlow:
+    file: ../subflows/ads-same.yaml
+    env:
+      THEME: dark
+      NAME: ads-same-dark

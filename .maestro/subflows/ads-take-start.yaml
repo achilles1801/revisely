@@ -1,0 +1,32 @@
+# Capture only (capture/ads-a, never merged): on camera, the held mic's menu, Recite, the notice an account's first take
+# meets (cut from the ads), and the take started. Ends as the take's words show.
+appId: com.revisionbuddy.app
+---
+- longPressOn:
+    id: recite-mic
+- extendedWaitUntil:
+    visible:
+      id: recite-mistakes-on
+    timeout: 10000
+- runScript:
+    file: ../scripts/capture-hold.js
+    env:
+      MS: 1500
+- tapOn:
+    id: recite-mode-recite
+- extendedWaitUntil:
+    visible:
+      id: "recite-notice-agree|recite-words"
+    timeout: 8000
+- runFlow:
+    when:
+      visible:
+        id: recite-notice-agree
+    commands:
+      - tapOn:
+          id: recite-notice-agree
+          waitToSettleTimeoutMs: 500
+- extendedWaitUntil:
+    visible:
+      id: recite-words
+    timeout: 10000

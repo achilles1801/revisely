@@ -1,0 +1,78 @@
+# Capture only (capture/ads-a, never merged): the reader open on PAGE with the ad's scripted take ready
+# (lib/e2e/reciteLive, revisely://e2e/recite-live?on=1&ad=AD), its page's picture on the phone, the controls on show and
+# Premium on (the free grant in the functions emulator), all off camera.
+#   env AD    vowel, offline or same
+#   env PAGE  the mushaf page
+appId: com.revisionbuddy.app
+---
+- openLink:
+    link: revisely://e2e/recite-live?on=1&ad=${AD}
+    optional: true
+- runFlow: open-link-prompt.yaml
+- openLink:
+    link: revisely://read?page=${PAGE}
+    optional: true
+- repeat:
+    while:
+      notVisible:
+        id: reader-background
+    times: 6
+    commands:
+      - runFlow: open-link-prompt.yaml
+      - extendedWaitUntil:
+          visible:
+            id: reader-background
+          timeout: 4000
+          optional: true
+      - runFlow:
+          when:
+            notVisible:
+              id: reader-background
+          commands:
+            - openLink:
+                link: revisely://read?page=${PAGE}
+                optional: true
+# The page's picture comes from the public bucket the first time (page 379 is in the build).
+- runScript:
+    file: ../scripts/capture-hold.js
+    env:
+      MS: 8000
+- runFlow: reader-controls.yaml
+- longPressOn:
+    id: recite-mic
+- extendedWaitUntil:
+    visible:
+      id: recite-mode-menu
+    timeout: 5000
+- runFlow:
+    when:
+      visible:
+        id: recite-mistakes-locked
+    commands:
+      - tapOn:
+          id: recite-mistakes
+      - extendedWaitUntil:
+          visible:
+            id: check-intro
+          timeout: 5000
+      - tapOn:
+          id: check-intro-get
+      - extendedWaitUntil:
+          visible: "Turn on"
+          timeout: 5000
+      - tapOn: "Turn on"
+      - extendedWaitUntil:
+          notVisible:
+            id: check-intro
+          timeout: 30000
+- runFlow:
+    when:
+      visible:
+        id: recite-mode-menu
+    commands:
+      - runFlow: close-sheet.yaml
+- runFlow: reader-controls.yaml
+- extendedWaitUntil:
+    visible:
+      id: recite-mic
+    timeout: 5000
