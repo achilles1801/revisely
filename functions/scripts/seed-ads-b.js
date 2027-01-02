@@ -8,7 +8,7 @@
  *   ADS_KIND=ramadan  "Maryam". Ya-Sin to An-Nas memorized (pages 440-604: 165 pages). 10 pages a day in page order, the
  *                     plan starting today: today starts at Ya-Sin, and Edit schedule reads "Every page comes round every
  *                     17 days" (12 a day: 14 days). A thin, uneven history.
- *   ADS_KIND=today    "Yusuf". All 604 pages, 20 pages a day; today starts at Al-Kahf (pages 293-312). Revised every day
+ *   ADS_KIND=today    "Yusuf". All 604 pages, 20 pages a day; today starts at Yusuf (pages 235-254). Revised every day
  *                     for 23 days.
  *   ADS_KIND=months   "Hamza". Juz 1-3, 18 and 28-30, a juz a day (a 7-day cycle); today is Juz 30. Every day revised
  *                     except Juz 18's, skipped thirteen weeks running: Juz 18 was last revised 94 days ago.
@@ -92,8 +92,9 @@ const KINDS = {
     const memorized = range(1, 604);
     const PER = 20;
     const ANCHOR = 30;
-    // The plan's offset today is (days since the anchor x pages a day - shift) mod 604 (buildDefaultPlanDays): 292, page 293.
-    const SHIFT = 308;
+    // The plan's offset today is (days since the anchor x pages a day - shift) mod 604 (buildDefaultPlanDays): 234, page 235,
+    // where Yusuf begins at the top of its page; tomorrow begins at Ibrahim's first page (255).
+    const SHIFT = 366;
     const on = (n) => {
       const o = ((((ANCHOR - n) * PER - SHIFT) % 604) + 604) % 604;
       return range(0, PER - 1).map((k) => memorized[(o + k) % 604]);

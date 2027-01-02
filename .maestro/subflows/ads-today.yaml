@@ -1,6 +1,6 @@
 # Capture only (capture/ads-b, never merged): the film of the ad "604 pages. Which one today?".
 # The made-up account "Yusuf" (all 604 pages, 20 pages a day, revised every day for 23 days) before sunrise on Tuesday 12 January
-# 2027: Home ("20 pages today", "Starts at Al-Kahf"), Today, Start revision, the day's first pages (film 1); then the rest of
+# 2027: Home ("20 pages today", "Starts at Yusuf"), Today, Start revision, the day's first pages (film 1); then the rest of
 # the day's pages off camera; then the last page swiped onto the end card, and Home with the day done and tomorrow's line (film 2).
 #   env THEME  light or dark
 appId: com.revisionbuddy.app
@@ -101,6 +101,9 @@ appId: com.revisionbuddy.app
     env:
       MS: 7000
 - takeScreenshot: ads-today-end-${THEME}
+- tapOn:
+    id: session-back
+    optional: true
 - repeat:
     while:
       notVisible:

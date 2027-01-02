@@ -1,5 +1,5 @@
 # Capture only (capture/ads-b, never merged): the film of the ad about a juz not opened in months, dark.
-# The made-up account "Hamza" (Juz 1-3, 18 and 28-30, a juz a day; Juz 18's day skipped for thirteen weeks) late on Thursday 14
+# The made-up account "Hamza" (Juz 1-3, 18 and 28-30, a juz a day; Juz 18's day skipped for thirteen weeks) late on Tuesday 12
 # January 2027: Home, Activity, Coverage's shelf ("Juz 18 is late", "It has waited 94 days."), Juz 18 picked (its own words and
 # its surahs), put back, "Revise it first tomorrow", and the list of every juz with its date (longest waiting first).
 appId: com.revisionbuddy.app
@@ -7,19 +7,42 @@ appId: com.revisionbuddy.app
 - runFlow:
     file: ../subflows/ads-b-account.yaml
     env:
-      CLOCK: 2027-01-14T22:40
-      NOW: '2027-01-15T04:40:00Z'
+      CLOCK: 2027-01-12T22:40
+      NOW: '2027-01-13T04:40:00Z'
       KIND: months
       THEME: dark
       RAMADAN: 'off'
 - takeScreenshot: ads-months-home
+# Off camera: the Activity tab opened once with the guard (run 53237121630: a plain tap on it was lost and the film never left
+# Home), then Home again.
+- runFlow:
+    file: ../subflows/tap-to-open.yaml
+    env:
+      ID: tab-ActivityTab
+      OPENS: "insights-rows|insights-row-coverage|activity-sections-list"
+- scrollUntilVisible:
+    element:
+      id: insights-row-coverage
+    direction: DOWN
+    centerElement: true
+    timeout: 40000
+- takeScreenshot: ads-months-activity-before
+- tapOn:
+    id: tab-Home
+- extendedWaitUntil:
+    visible:
+      id: today-ring-button
+    timeout: 15000
 - startRecording: ads-months-dark
 - runScript:
     file: ../scripts/capture-hold.js
     env:
       MS: 4000
-- tapOn:
-    id: tab-ActivityTab
+- runFlow:
+    file: ../subflows/tap-to-open.yaml
+    env:
+      ID: tab-ActivityTab
+      OPENS: "insights-rows|insights-row-coverage|activity-sections-list"
 - runScript:
     file: ../scripts/capture-hold.js
     env:
@@ -37,9 +60,11 @@ appId: com.revisionbuddy.app
     env:
       MS: 3500
 - takeScreenshot: ads-months-rows
-- tapOn:
-    id: insights-row-coverage
-    optional: true
+- runFlow:
+    file: ../subflows/tap-to-open.yaml
+    env:
+      ID: insights-row-coverage
+      OPENS: "insights-coverage|shelf"
 - extendedWaitUntil:
     visible:
       id: shelf
