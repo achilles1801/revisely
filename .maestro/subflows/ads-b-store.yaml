@@ -1,0 +1,32 @@
+# Capture only (capture/ads-b, never merged): the store app's own Home in a test build. Home's ring, which opens Today, is
+# everyone's since 1.0.5 (lib/release/homeRing, homeV3), but a test build keeps the older Home until these links say so; they
+# are kept in memory only, so they follow each launch. Pace as One number is the store's pick too (lib/release/devFeatures,
+# picks). The Ramadan theme is on in the store app for a phone that hasn't chosen (THEME-2), and off in a test build until
+# its link.
+#   env RAMADAN  on or off
+appId: com.revisionbuddy.app
+---
+- openLink:
+    link: revisely://e2e/home-ring?on=1
+    optional: true
+- runFlow: open-link-prompt.yaml
+- openLink:
+    link: revisely://e2e/home-v3?on=1
+    optional: true
+- runFlow: open-link-prompt.yaml
+- openLink:
+    link: revisely://e2e/pace-variant?id=one-number
+    optional: true
+- runFlow: open-link-prompt.yaml
+- openLink:
+    link: revisely://e2e/ramadan?choice=${RAMADAN}
+    optional: true
+- runFlow: open-link-prompt.yaml
+- extendedWaitUntil:
+    visible:
+      id: today-ring-button
+    timeout: 30000
+- runScript:
+    file: ../scripts/capture-hold.js
+    env:
+      MS: 2500

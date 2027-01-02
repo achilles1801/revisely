@@ -1,0 +1,189 @@
+# Capture only (capture/ads-b, never merged): the Ramadan ad's film, dark ("It's almost next year").
+# The made-up account "Maryam" (Ya-Sin to An-Nas, 165 pages, 10 pages a day) at dusk on Thursday 28 January 2027, the Ramadan
+# theme on as the store app has it: Home, Settings, Edit schedule ("10 pages a day", "Every page comes round every 17 days",
+# and the long-gap line under its days), Daily amount from 10 to 12, Save ("every 14 days"), Home again ("12 pages today"),
+# Today, and the day's first page. Nothing here fails once the film has started: a step that can't be done is left out, and
+# the screenshots say what the film holds.
+appId: com.revisionbuddy.app
+---
+- runFlow:
+    file: ../subflows/ads-b-account.yaml
+    env:
+      CLOCK: 2027-01-28T17:35
+      NOW: '2027-01-28T23:35:00Z'
+      KIND: ramadan
+      THEME: dark
+      RAMADAN: 'on'
+- takeScreenshot: ads-ramadan-home-10
+- startRecording: ads-ramadan-dark
+- runScript:
+    file: ../scripts/capture-hold.js
+    env:
+      MS: 4500
+- tapOn:
+    id: open-settings
+    optional: true
+- runFlow:
+    file: ../subflows/settings-row.yaml
+    env:
+      PAGE: revision
+      ROW: settings-schedule
+- runScript:
+    file: ../scripts/capture-hold.js
+    env:
+      MS: 1200
+- takeScreenshot: ads-ramadan-settings
+- tapOn:
+    id: settings-schedule
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: plan-edit
+    timeout: 15000
+    optional: true
+- runScript:
+    file: ../scripts/capture-hold.js
+    env:
+      MS: 5000
+- takeScreenshot: ads-ramadan-plan-17
+# Down to the line under the days (a cycle longer than 14 days: "A 17-day cycle is a long gap between revisions ...").
+- swipe:
+    start: 50%, 78%
+    end: 50%, 28%
+    duration: 700
+- runScript:
+    file: ../scripts/capture-hold.js
+    env:
+      MS: 4000
+- takeScreenshot: ads-ramadan-plan-long
+- swipe:
+    start: 50%, 30%
+    end: 50%, 88%
+    duration: 700
+- runScript:
+    file: ../scripts/capture-hold.js
+    env:
+      MS: 3000
+# Daily amount: 10, then + twice, and the sheet's own Save (the screen's Save is "Save schedule" to the phone).
+- tapOn:
+    id: plan-quota
+    optional: true
+- extendedWaitUntil:
+    visible:
+      text: "Pages per day"
+    timeout: 8000
+    optional: true
+- runScript:
+    file: ../scripts/capture-hold.js
+    env:
+      MS: 2200
+- takeScreenshot: ads-ramadan-amount-10
+- tapOn:
+    text: "Increase pages per day"
+    optional: true
+- runScript:
+    file: ../scripts/capture-hold.js
+    env:
+      MS: 900
+- tapOn:
+    text: "Increase pages per day"
+    optional: true
+- runScript:
+    file: ../scripts/capture-hold.js
+    env:
+      MS: 2200
+- takeScreenshot: ads-ramadan-amount-12
+- tapOn:
+    text: "Save"
+    rightOf: "Cancel"
+    optional: true
+- extendedWaitUntil:
+    notVisible:
+      text: "Pages per day"
+    timeout: 8000
+    optional: true
+- runScript:
+    file: ../scripts/capture-hold.js
+    env:
+      MS: 5000
+- takeScreenshot: ads-ramadan-plan-14
+- swipe:
+    start: 50%, 78%
+    end: 50%, 28%
+    duration: 700
+- runScript:
+    file: ../scripts/capture-hold.js
+    env:
+      MS: 3000
+- takeScreenshot: ads-ramadan-plan-14-days
+- swipe:
+    start: 50%, 30%
+    end: 50%, 88%
+    duration: 700
+- runScript:
+    file: ../scripts/capture-hold.js
+    env:
+      MS: 2000
+- repeat:
+    while:
+      notVisible:
+        id: today-ring-button
+    times: 4
+    commands:
+      - tapOn:
+          id: back
+          optional: true
+      - extendedWaitUntil:
+          visible:
+            id: today-ring-button
+          timeout: 4000
+          optional: true
+- runScript:
+    file: ../scripts/capture-hold.js
+    env:
+      MS: 5000
+- takeScreenshot: ads-ramadan-home-12
+- tapOn:
+    id: today-ring-button
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: today-sheet
+    timeout: 10000
+    optional: true
+- runScript:
+    file: ../scripts/capture-hold.js
+    env:
+      MS: 4000
+- takeScreenshot: ads-ramadan-today
+- runFlow: ../subflows/close-sheet.yaml
+- extendedWaitUntil:
+    notVisible:
+      id: today-sheet
+    timeout: 8000
+    optional: true
+- runScript:
+    file: ../scripts/capture-hold.js
+    env:
+      MS: 2500
+- tapOn:
+    text: "Start revision"
+    optional: true
+- extendedWaitUntil:
+    visible:
+      text: "Tap the page for the controls"
+    timeout: 15000
+    optional: true
+- runScript:
+    file: ../scripts/capture-hold.js
+    env:
+      MS: 8000
+- takeScreenshot: ads-ramadan-page
+- tapOn:
+    point: 50%, 50%
+- runScript:
+    file: ../scripts/capture-hold.js
+    env:
+      MS: 4000
+- takeScreenshot: ads-ramadan-page-controls
+- stopRecording

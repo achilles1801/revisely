@@ -1,0 +1,48 @@
+# Capture only (capture/ads-b, never merged): a new account at CLOCK, seeded as one of the ads' made-up accounts
+# (scripts/ads-seed.js, functions/scripts/seed-ads-b.js), a cold start so the app reads it, and then the store app's own
+# Home (ads-b-store.yaml).
+#   env CLOCK    the phone's time, local (2027-01-28T17:35)
+#   env NOW      the same moment in UTC, for the seed (2027-01-28T23:35:00Z)
+#   env KIND     ramadan, today or months
+#   env THEME    light or dark
+#   env RAMADAN  on or off: the Ramadan theme
+appId: com.revisionbuddy.app
+---
+- runFlow:
+    file: new-account.yaml
+    env:
+      CLOCK: ${CLOCK}
+      BOUNDARY: midnight
+- runFlow: backup-notice.yaml
+- runFlow: app-sent.yaml
+- runScript:
+    file: ../scripts/ads-seed.js
+    env:
+      ASK: '1'
+      KIND: ${KIND}
+      NOW: ${NOW}
+- repeat:
+    while:
+      true: ${!output.seeded}
+    times: 60
+    commands:
+      - extendedWaitUntil:
+          visible:
+            id: no-such-thing-hold
+          timeout: 3000
+          optional: true
+      - runScript: ../scripts/ads-seed.js
+- assertTrue: ${output.seeded}
+- runFlow:
+    when:
+      true: ${THEME == 'dark'}
+    commands:
+      - openLink:
+          link: revisely://e2e/theme?choice=dark
+          optional: true
+      - runFlow: open-link-prompt.yaml
+- runFlow: relaunch.yaml
+- runFlow:
+    file: ads-b-store.yaml
+    env:
+      RAMADAN: ${RAMADAN}

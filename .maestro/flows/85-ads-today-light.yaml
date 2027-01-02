@@ -1,0 +1,7 @@
+# Capture only (capture/ads-b, never merged): the film of the ad "604 pages. Which one today?", light.
+appId: com.revisionbuddy.app
+---
+- runFlow:
+    file: ../subflows/ads-today.yaml
+    env:
+      THEME: light

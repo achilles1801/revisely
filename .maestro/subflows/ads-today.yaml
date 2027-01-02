@@ -1,0 +1,141 @@
+# Capture only (capture/ads-b, never merged): the film of the ad "604 pages. Which one today?".
+# The made-up account "Yusuf" (all 604 pages, 20 pages a day, revised every day for 23 days) before sunrise on Tuesday 12 January
+# 2027: Home ("20 pages today", "Starts at Al-Kahf"), Today, Start revision, the day's first pages (film 1); then the rest of
+# the day's pages off camera; then the last page swiped onto the end card, and Home with the day done and tomorrow's line (film 2).
+#   env THEME  light or dark
+appId: com.revisionbuddy.app
+---
+- runFlow:
+    file: ads-b-account.yaml
+    env:
+      CLOCK: 2027-01-12T06:10
+      NOW: '2027-01-12T12:10:00Z'
+      KIND: today
+      THEME: ${THEME}
+      RAMADAN: 'off'
+- takeScreenshot: ads-today-home-${THEME}
+- startRecording: ads-today-${THEME}
+- runScript:
+    file: ../scripts/capture-hold.js
+    env:
+      MS: 5000
+- tapOn:
+    id: today-ring-button
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: today-sheet
+    timeout: 10000
+    optional: true
+- runScript:
+    file: ../scripts/capture-hold.js
+    env:
+      MS: 4000
+- takeScreenshot: ads-today-today-${THEME}
+- runFlow: close-sheet.yaml
+- extendedWaitUntil:
+    notVisible:
+      id: today-sheet
+    timeout: 8000
+    optional: true
+- runScript:
+    file: ../scripts/capture-hold.js
+    env:
+      MS: 2500
+- tapOn:
+    text: "Start revision"
+    optional: true
+- extendedWaitUntil:
+    visible:
+      text: "Tap the page for the controls"
+    timeout: 15000
+    optional: true
+- runScript:
+    file: ../scripts/capture-hold.js
+    env:
+      MS: 8000
+- takeScreenshot: ads-today-page-1-${THEME}
+- swipe:
+    start: 12%, 50%
+    end: 88%, 50%
+    duration: 300
+- runScript:
+    file: ../scripts/capture-hold.js
+    env:
+      MS: 5000
+- takeScreenshot: ads-today-page-2-${THEME}
+- swipe:
+    start: 12%, 50%
+    end: 88%, 50%
+    duration: 300
+- runScript:
+    file: ../scripts/capture-hold.js
+    env:
+      MS: 5000
+- takeScreenshot: ads-today-page-3-${THEME}
+- stopRecording
+# The pages between, off camera, until one is left.
+- repeat:
+    while:
+      notVisible:
+        text: ".*· 19/20"
+    times: 24
+    commands:
+      - runFlow: swipe-page.yaml
+- startRecording: ads-today-end-${THEME}
+- runScript:
+    file: ../scripts/capture-hold.js
+    env:
+      MS: 3500
+- swipe:
+    start: 12%, 50%
+    end: 88%, 50%
+    duration: 300
+- extendedWaitUntil:
+    visible:
+      id: session-end-card
+    timeout: 15000
+    optional: true
+- runScript:
+    file: ../scripts/capture-hold.js
+    env:
+      MS: 7000
+- takeScreenshot: ads-today-end-${THEME}
+- repeat:
+    while:
+      notVisible:
+        id: today-ring-button
+    times: 4
+    commands:
+      - tapOn:
+          id: back
+          optional: true
+      - extendedWaitUntil:
+          visible:
+            id: today-ring-button
+          timeout: 4000
+          optional: true
+- runScript:
+    file: ../scripts/capture-hold.js
+    env:
+      MS: 6000
+- takeScreenshot: ads-today-done-${THEME}
+- tapOn:
+    id: today-ring-button
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: today-sheet
+    timeout: 10000
+    optional: true
+- runScript:
+    file: ../scripts/capture-hold.js
+    env:
+      MS: 4000
+- takeScreenshot: ads-today-done-today-${THEME}
+- runFlow: close-sheet.yaml
+- runScript:
+    file: ../scripts/capture-hold.js
+    env:
+      MS: 2000
+- stopRecording
