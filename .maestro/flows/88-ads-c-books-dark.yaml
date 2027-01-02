@@ -1,0 +1,8 @@
+# Capture only (capture/ads-c, never merged): the ads' tafsir books film (Settings → Revo AI → Tafsir), dark.
+appId: com.revisionbuddy.app
+---
+- runFlow:
+    file: ../subflows/ads-c-books.yaml
+    env:
+      THEME: dark
+      NAME: ads-c-books-dark

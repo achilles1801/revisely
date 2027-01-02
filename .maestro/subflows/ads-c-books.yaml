@@ -1,0 +1,109 @@
+# Capture only (capture/ads-c, never merged): the ads' tafsir books film (REVO-47), for the "What does it mean?" ad. A new
+# account, Revo turned on from Home; then Settings → Revo AI → Tafsir: the four books, Ibn Kathir ticked (everyone's
+# choice until they change it), then "All four" tapped. (Flow 83 tried this from the reader and ended on the Read tab.)
+#   env THEME  light or dark
+#   env NAME   the recording's name
+appId: com.revisionbuddy.app
+---
+- runFlow:
+    file: new-account.yaml
+    env:
+      CLOCK: 2026-11-14T10:00
+      BOUNDARY: midnight
+- runScript:
+    file: ../scripts/server-revo.js
+    env:
+      MODE: tester
+- runScript:
+    file: ../scripts/server-revo.js
+    env:
+      MODE: warm
+- runFlow:
+    when:
+      true: ${THEME == 'dark'}
+    commands:
+      - openLink:
+          link: revisely://e2e/theme?choice=dark
+          optional: true
+      - runFlow: open-link-prompt.yaml
+- runFlow: relaunch.yaml
+- extendedWaitUntil:
+    visible:
+      id: revo-button
+    timeout: 15000
+- runFlow:
+    file: tap-to-open.yaml
+    env:
+      ID: revo-button
+      OPENS: "whats-new-moment-skip|whats-new-revo-moment|revo-optin"
+- runFlow: revo-moment-skip.yaml
+- extendedWaitUntil:
+    visible: "Meet Revo"
+    timeout: 40000
+- tapOn:
+    id: revo-turn-on
+- extendedWaitUntil:
+    visible:
+      id: revo-input
+    timeout: 90000
+- runFlow: close-sheet.yaml
+- extendedWaitUntil:
+    notVisible:
+      id: revo-input
+    timeout: 10000
+# Settings, again if the tap was lost (tap-to-open.yaml), then Revo AI's page.
+- runFlow:
+    file: tap-to-open.yaml
+    env:
+      ID: open-settings
+      OPENS: back
+- runFlow:
+    file: settings-page-row.yaml
+    env:
+      PAGE: revo
+- runFlow:
+    file: ads-c-hold.yaml
+    env:
+      MS: 2000
+- startRecording: ${NAME}
+- runFlow:
+    file: ads-c-hold.yaml
+    env:
+      MS: 2500
+- tapOn:
+    id: settings-page-revo
+    retryTapIfNoChange: false
+- runFlow:
+    file: ads-c-hold.yaml
+    env:
+      MS: 4000
+- takeScreenshot: ${NAME}-0-revo-ai
+- scrollUntilVisible:
+    element:
+      id: settings-revo-tafsir
+    direction: DOWN
+    centerElement: true
+    timeout: 30000
+- runFlow:
+    file: ads-c-hold.yaml
+    env:
+      MS: 3000
+- takeScreenshot: ${NAME}-1-row
+- tapOn:
+    id: settings-revo-tafsir
+    retryTapIfNoChange: false
+- runFlow:
+    file: ads-c-hold.yaml
+    env:
+      MS: 5000
+- takeScreenshot: ${NAME}-2-books
+- tapOn:
+    text: "All four.*"
+    retryTapIfNoChange: false
+    optional: true
+- runFlow:
+    file: ads-c-hold.yaml
+    env:
+      MS: 4500
+- takeScreenshot: ${NAME}-3-all-four
+- stopRecording
