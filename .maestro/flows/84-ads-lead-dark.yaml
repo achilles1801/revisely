@@ -1,0 +1,8 @@
+# Capture only (capture/ads-b, never merged): the film of the ad "before you lead", dark.
+appId: com.revisionbuddy.app
+---
+- runFlow:
+    file: ../subflows/ads-lead.yaml
+    env:
+      THEME: dark
+      NAME: ads-lead-dark

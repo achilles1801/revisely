@@ -1,0 +1,278 @@
+# Capture only (capture/ads-b, never merged): the film of the ad "before you lead". A new account with Premium. Off camera,
+# Maryam's first page (305) is opened once, so it is on the phone, and the app started again on it. Then one take is filmed
+# (lib/e2e/reciteLive's leadTake, whose clock the holds below follow): the page hidden as the take starts, the words coming
+# as they are recited, a hesitation in 19:4 (the red cover, then "Hesitated here" on the word) and its card, a blank in 19:5
+# and the word shown with the bar's own button, the end, Stop, and the summary with its hesitation and its peeked word.
+#   env THEME  light or dark
+#   env NAME   the recording's name
+appId: com.revisionbuddy.app
+---
+- runFlow:
+    file: new-account.yaml
+    env:
+      CLOCK: 2026-11-14T10:00
+      BOUNDARY: midnight
+- runScript:
+    file: ../scripts/server-revo.js
+    env:
+      MODE: tester
+- runScript:
+    file: ../scripts/warm-premium.js
+- runFlow:
+    when:
+      true: ${THEME == 'dark'}
+    commands:
+      - openLink:
+          link: revisely://e2e/theme?choice=dark
+          optional: true
+      - runFlow: open-link-prompt.yaml
+- runFlow: relaunch.yaml
+# Off camera: Maryam's first page (305), fetched once so it is on the phone.
+- openLink:
+    link: revisely://read?page=305
+    optional: true
+- repeat:
+    while:
+      notVisible:
+        id: reader-background
+    times: 6
+    commands:
+      - runFlow: open-link-prompt.yaml
+      - extendedWaitUntil:
+          visible:
+            id: reader-background
+          timeout: 4000
+          optional: true
+      - runFlow:
+          when:
+            notVisible:
+              id: reader-background
+          commands:
+            - openLink:
+                link: revisely://read?page=305
+                optional: true
+- runScript:
+    file: ../scripts/capture-hold.js
+    env:
+      MS: 8000
+- takeScreenshot: ${NAME}-page-305
+- runFlow: relaunch.yaml
+- openLink:
+    link: revisely://e2e/recite-live?on=1&ad=lead
+    optional: true
+- runFlow: open-link-prompt.yaml
+- openLink:
+    link: revisely://read?page=305
+    optional: true
+- repeat:
+    while:
+      notVisible:
+        id: reader-background
+    times: 6
+    commands:
+      - runFlow: open-link-prompt.yaml
+      - extendedWaitUntil:
+          visible:
+            id: reader-background
+          timeout: 4000
+          optional: true
+      - runFlow:
+          when:
+            notVisible:
+              id: reader-background
+          commands:
+            - openLink:
+                link: revisely://read?page=305
+                optional: true
+- runFlow: reader-controls.yaml
+# Premium on, off camera (the free grant in the functions emulator).
+- longPressOn:
+    id: recite-mic
+- extendedWaitUntil:
+    visible:
+      id: recite-mode-menu
+    timeout: 5000
+- runFlow:
+    when:
+      visible:
+        id: recite-mistakes-locked
+    commands:
+      - tapOn:
+          id: recite-mistakes
+      - extendedWaitUntil:
+          visible:
+            id: check-intro
+          timeout: 5000
+      - tapOn:
+          id: check-intro-get
+      - extendedWaitUntil:
+          visible: "Turn on"
+          timeout: 5000
+      - tapOn: "Turn on"
+      - extendedWaitUntil:
+          notVisible:
+            id: check-intro
+          timeout: 30000
+- runFlow:
+    when:
+      visible:
+        id: recite-mode-menu
+    commands:
+      - runFlow: close-sheet.yaml
+- runFlow: reader-controls.yaml
+- extendedWaitUntil:
+    visible:
+      id: recite-mic
+    timeout: 5000
+- takeScreenshot: ${NAME}-before-film
+
+# The film.
+- startRecording: ${NAME}
+- runScript:
+    file: ../scripts/capture-hold.js
+    env:
+      MS: 3500
+- longPressOn:
+    id: recite-mic
+- extendedWaitUntil:
+    visible:
+      id: recite-mistakes-on
+    timeout: 10000
+    optional: true
+- runScript:
+    file: ../scripts/capture-hold.js
+    env:
+      MS: 1500
+- tapOn:
+    id: recite-mode-recite
+    optional: true
+# The account's first take meets the AI notice (cut from the ad; the take starts once it is agreed).
+- extendedWaitUntil:
+    visible:
+      id: "recite-notice-agree|recite-words"
+    timeout: 8000
+    optional: true
+- runFlow:
+    when:
+      visible:
+        id: recite-notice-agree
+    commands:
+      - tapOn:
+          id: recite-notice-agree
+          waitToSettleTimeoutMs: 500
+- extendedWaitUntil:
+    visible:
+      id: recite-words
+    timeout: 10000
+    optional: true
+# The take's clock starts about here. The page is hidden before its first word (7 s in).
+- runScript:
+    file: ../scripts/capture-hold.js
+    env:
+      MS: 1200
+- tapOn:
+    id: recite-eye
+    optional: true
+# The words come; the hesitation's mark lands 28.7 s in, and its line stays in the bar 8 s.
+- runScript:
+    file: ../scripts/capture-hold.js
+    env:
+      MS: 27500
+- takeScreenshot: ${NAME}-hesitated
+- tapOn:
+    id: recite-note
+    optional: true
+- runScript:
+    file: ../scripts/capture-hold.js
+    env:
+      MS: 1500
+# If the line had gone before the tap, the mark itself opens the same card.
+- runFlow:
+    when:
+      notVisible:
+        id: mark-card
+    commands:
+      - tapOn:
+          id: live-mark-word
+          optional: true
+- runScript:
+    file: ../scripts/capture-hold.js
+    env:
+      MS: 4000
+- takeScreenshot: ${NAME}-card
+- runFlow:
+    when:
+      visible:
+        id: mark-card
+    commands:
+      - runFlow: close-sheet.yaml
+# The reciter went on 37.7 s in. Nothing is said from 49 s to 57 s: the word is shown with the bar's own button in between.
+- runScript:
+    file: ../scripts/capture-hold.js
+    env:
+      MS: 12000
+- tapOn:
+    id: recite-next-word
+    optional: true
+- runScript:
+    file: ../scripts/capture-hold.js
+    env:
+      MS: 3000
+- takeScreenshot: ${NAME}-peeked
+# The take's last word is said 70 s in.
+- runScript:
+    file: ../scripts/capture-hold.js
+    env:
+      MS: 15500
+- takeScreenshot: ${NAME}-end
+- tapOn:
+    id: recite-stop
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: "recite-result|take-summary"
+    timeout: 20000
+    optional: true
+- runScript:
+    file: ../scripts/capture-hold.js
+    env:
+      MS: 3000
+- takeScreenshot: ${NAME}-result
+- runFlow:
+    when:
+      notVisible:
+        id: take-summary
+    commands:
+      - tapOn:
+          id: recite-result
+          optional: true
+- extendedWaitUntil:
+    visible:
+      id: take-summary
+    timeout: 10000
+    optional: true
+- runScript:
+    file: ../scripts/capture-hold.js
+    env:
+      MS: 5500
+- takeScreenshot: ${NAME}-summary
+- scrollUntilVisible:
+    element:
+      id: take-summary-peeked-row
+    direction: DOWN
+    timeout: 12000
+    optional: true
+- runScript:
+    file: ../scripts/capture-hold.js
+    env:
+      MS: 4000
+- takeScreenshot: ${NAME}-summary-peeked
+- tapOn:
+    id: take-summary-peeked-row
+    optional: true
+- runScript:
+    file: ../scripts/capture-hold.js
+    env:
+      MS: 5000
+- takeScreenshot: ${NAME}-peeked-on-page
+- stopRecording

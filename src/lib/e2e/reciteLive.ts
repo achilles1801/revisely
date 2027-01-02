@@ -38,6 +38,11 @@ let wentQuiet = false;
  * (revisely://e2e/recite-live?on=1&ad=similar).
  */
 let adSimilar = false;
+/**
+ * Capture only (capture/ads-b, never merged): the ads' "before you lead" take instead of the recorded one
+ * (revisely://e2e/recite-live?on=1&ad=lead).
+ */
+let adLead = false;
 
 export function handleReciteLiveLink(url: string): boolean {
   const m = /^[a-z-]+:\/\/e2e\/recite-live\?on=([01])/.exec(url);
@@ -50,6 +55,7 @@ export function handleReciteLiveLink(url: string): boolean {
   const speed = /[?&]speed=(\d+)/.exec(url);
   longSpeed = longMinutes && speed ? Math.max(1, Math.min(10, Number(speed[1]))) : 1;
   adSimilar = on && /[?&]ad=similar(&|$)/.test(url);
+  adLead = on && /[?&]ad=lead(&|$)/.test(url);
   // eslint-disable-next-line no-console
   console.log(`[e2e] recite-live ${on ? 'on' : 'off'}`);
   if (on) void putPage379();
@@ -311,12 +317,92 @@ function similarTake(): ReplayLog | null {
   return { events };
 }
 
+/**
+ * Capture only (capture/ads-b, never merged): the ads' "before you lead" film. Mark mistakes from the top of Maryam (page
+ * 305) at a reciter's pace, the page hidden by the film's finger before the first word: 19:1 to 19:6, with the two things
+ * that happen to someone who half knows a page.
+ * - A hesitation: in 19:4, after «شَيْبًا», the reciter starts the next ayah's «وَإِنِّى» before finding «وَلَمْ». What the
+ *   checker sends for that is an extra word on the word it came after (`added`, clear; revisely-internal's checker/live.py),
+ *   a second after something else is said where «وَلَمْ» goes (`off`: the hidden page's red cover). The app shows it on
+ *   «وَلَمْ», "Hesitated here" (RECITE-2). Then a wait, for the film to open the mark's card, and the reciter goes on.
+ * - A blank: in 19:5, before «عَاقِرًا», nothing is said for LEAD_BLANK seconds. The film's finger shows the word (‹,
+ *   RECITE-6), and the reciter says it and goes on to the end of 19:6.
+ */
+const LEAD_LOCK = 7;
+const LEAD_CARD = 9;
+const LEAD_BLANK = 8;
+function leadTake(): ReplayLog | null {
+  const { getQuranWords } = require('../recite/quranWords') as typeof import('../recite/quranWords');
+  const words = getQuranWords();
+  if (!words) return null;
+  const first = words.verseFirstWord(19, 1);
+  const last = words.verseRange(19, 6)[1] - 1;
+  /** «وَلَمْ», the tenth word of 19:4, which the reciter was reaching for; and «عَاقِرًا», the eighth of 19:5. */
+  const reach = words.verseFirstWord(19, 4) + 9;
+  const blank = words.verseFirstWord(19, 5) + 7;
+  const events: ReplayLog['events'] = [
+    { t: 0.3, type: 'ready', v: 2, take: 'e2e-lead', engine: 'e2e', protocol: 6 },
+    // Listening… while the film's finger hides the page; then the start found.
+    { t: LEAD_LOCK, type: 'locked', w: first, s: 19, a: 1 },
+  ];
+  const mark = { id: `${reach - 1}:added:`, w: reach - 1, ayah: [19, 4], kind: 'added', heard: words.uthmani(words.verseFirstWord(19, 5)), heardExact: true, sure: 'clear' };
+  let mistakes = 0;
+  const score = (at: number, upTo: number) =>
+    events.push({ t: at, type: 'score', reached: upTo - first + 1, mistakes, tajweed: 0, accuracy: 1 - mistakes / (upTo - first + 1) });
+  let t = LEAD_LOCK + 0.2;
+  let markAt = 0;
+  let blankAt = 0;
+  for (let w = first; w <= last; w++) {
+    if (w === reach) {
+      // «شَيْبًا» is said; something else is said where «وَلَمْ» goes; a second on, the checker has it as an extra word.
+      events.push({ t: t + 0.05, type: 'said', upTo: w - 1 });
+      score(t + 0.1, w - 1);
+      events.push({ t: t + 0.25, type: 'off', w });
+      mistakes = 1;
+      markAt = t + 1.3;
+      events.push({ t: markAt, type: 'mark', mark });
+      score(markAt + 0.05, w - 1);
+      t = markAt + LEAD_CARD;
+    } else if (w === blank) {
+      // «ٱمْرَأَتِى» is said, and then nothing: the word isn't there.
+      events.push({ t: t + 0.05, type: 'said', upTo: w - 1 });
+      score(t + 0.1, w - 1);
+      blankAt = t;
+      t += LEAD_BLANK;
+    }
+    events.push({ t, type: 'at', w });
+    if (w - 1 >= first && w !== reach && w !== blank) {
+      events.push({ t: t + 0.12, type: 'said', upTo: w - 1 });
+      score(t + 0.2, w - 1);
+    }
+    const r = words.ref(w);
+    const ayahEnd = words.verseRange(r.sura, r.ayah)[1] - 1 === w;
+    if (ayahEnd && w !== last) {
+      // The breath: the ayah's last word decided as the voice stops, then a moment of quiet.
+      events.push({ t: t + 0.85, type: 'said', upTo: w });
+      t += 1.9;
+    } else t += [0.78, 0.95, 0.84][w % 3];
+  }
+  events.push({ t, type: 'said', upTo: last });
+  score(t + 0.05, last);
+  const reached = last - first + 1;
+  events.push({
+    t: 600,
+    type: 'done',
+    result: { v: 2, take: 'e2e-lead', from: first, to: last + 1, start: first, secs: Math.round(t + 2), marks: [mark], score: { reached, mistakes, tajweed: 0, accuracy: 1 - mistakes / reached } },
+  });
+  // eslint-disable-next-line no-console
+  console.log(`[e2e] recite-live lead take: the mark at ${Math.round(markAt * 10) / 10} s, the blank from ${Math.round(blankAt * 10) / 10} s for ${LEAD_BLANK} s, the end at ${Math.round(t * 10) / 10} s`);
+  return { events };
+}
+
 /** The recorded take, played as a checker would send it (a spot test gets one of its own). */
 export function e2eLiveConnect(): LiveConnect {
   return (start, handlers) => {
     const place = start.startBy && start.s2 != null ? placeTake(start) : null;
     const similar = !place && adSimilar && start.follow !== true ? similarTake() : null;
-    return replayFeed(place ?? similar ?? take(start.follow === true))(start, handlers);
+    const lead = !place && adLead && start.follow !== true ? leadTake() : null;
+    return replayFeed(place ?? similar ?? lead ?? take(start.follow === true))(start, handlers);
   };
 }
 
