@@ -10,7 +10,7 @@ appId: com.revisionbuddy.app
 - runFlow:
     file: new-account.yaml
     env:
-      CLOCK: 2026-11-14T10:00
+      CLOCK: 2026-11-14T17:20          # the scene's own hour: a November evening after maghrib, before isha (nothing in the film may say it is morning)
       BOUNDARY: midnight
 - runScript:
     file: ../scripts/server-revo.js
