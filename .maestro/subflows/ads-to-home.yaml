@@ -1,4 +1,5 @@
-# Capture only (capture/ads-a, never merged): from the reader back to the store's Home (ads-store-home.yaml's ring).
+# Capture only (capture/ads-a, never merged): from the reader back to the store's Home (ads-store-home.yaml's ring). The
+# reader's Back (reader-back) shows with its controls: a tap on the page brings them (activity-screens.yaml does the same).
 appId: com.revisionbuddy.app
 ---
 - repeat:
@@ -12,11 +13,17 @@ appId: com.revisionbuddy.app
             visible:
               id: reader-background
             notVisible:
-              id: back
+              id: reader-back
           commands:
-            - runFlow: reader-controls.yaml
+            - tapOn:
+                point: 50%, 30%
+            - extendedWaitUntil:
+                visible:
+                  id: reader-back
+                timeout: 5000
+                optional: true
       - tapOn:
-          id: back
+          id: reader-back
           optional: true
       - extendedWaitUntil:
           visible:
@@ -26,8 +33,11 @@ appId: com.revisionbuddy.app
       - runFlow:
           when:
             notVisible:
-              id: "today-ring-button|back|reader-background"
+              id: "today-ring-button|reader-back|reader-background"
           commands:
+            - tapOn:
+                id: back
+                optional: true
             - tapOn:
                 id: tab-Home
                 optional: true

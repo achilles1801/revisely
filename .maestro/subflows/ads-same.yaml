@@ -107,17 +107,7 @@ appId: com.revisionbuddy.app
     env:
       MS: 7000
 - takeScreenshot: ${NAME}-summary
-- scrollUntilVisible:
-    element:
-      id: take-summary-history
-    direction: DOWN
-    timeout: 6000
-    optional: true
-- runScript:
-    file: ../scripts/capture-hold.js
-    env:
-      MS: 4500
-- takeScreenshot: ${NAME}-summary-history
+# The passage's progress, behind its line on the summary ("Your progress here").
 - tapOn:
     id: take-summary-progress
     optional: true
@@ -128,7 +118,19 @@ appId: com.revisionbuddy.app
 - takeScreenshot: ${NAME}-progress
 - stopRecording
 
-# Back to Home, off camera.
+# Back to Home, off camera: the progress page's Done, then the summary's.
+- runFlow:
+    when:
+      visible:
+        id: progress-sheet
+    commands:
+      - tapOn:
+          text: "Done"
+          optional: true
+      - runScript:
+          file: ../scripts/capture-hold.js
+          env:
+            MS: 1500
 - runFlow:
     when:
       visible:
